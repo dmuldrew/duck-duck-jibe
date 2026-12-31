@@ -46,6 +46,7 @@ Play with a friend, or on a TV with your phone as the controller. This is new an
 
 - **Invite a friend.** Send them the link, let them scan the QR code, or read them the six letters. Each of you plays on your own device, and either of you can start a race or three minutes of Fowl Play.
 - **Play on a TV.** Open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) on a TV or laptop, press "New game" and scan the code. One person can race the computer boats, or two can play side by side. Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here".
+- **Game controllers on the TV.** Pair one or two with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed.
 - **Join with a code.** Type the six letters from a friend or a TV.
 
 The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming your friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
@@ -60,6 +61,7 @@ The watch page can also show a game that already exists. Type its code there. In
 - Sail along the edge of the red wedge on the dial to go upwind.
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
+- Or use a game controller, such as a Switch, Xbox or PlayStation one. Pair it with your phone or computer and press a button. The left stick steers, the right stick trims, and a shoulder button eases the sail. The bottom button says sorry or gives a beer, and the top one is for the spinnaker.
 - New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.

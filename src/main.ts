@@ -27,6 +27,9 @@ import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
 import { NIGHTS, onNow } from './nights.ts';
 import { drawQR } from './qr.ts';
+import { createMenuPad, createPads, jolt, silent } from './pad.ts';
+import type { Pad } from './pad.ts';
+import { createPenance } from './penance.ts';
 import { createQuack } from './quack.ts';
 import { createScene } from './scene.ts';
 import { createSchool } from './school.ts';
@@ -912,6 +915,7 @@ function barge(dt: number) {
   } else if (camT > 0) scene.peek($('cam').getBoundingClientRect());
 }
 function deal(e: RaceEvent) {
+  if (gamepad && padded && mode === 'race') pads.rumble(gamepad.index, jolt(e, me));
   if (e.type === 'bribe') {
     scene.party.bribe(e.b, e.n);
     if (e.b.you && mode === 'race') filming(5.8);
@@ -1286,25 +1290,80 @@ const setSpin = (v: boolean) => {
 };
 $('turn1').onclick = $('turn2').onclick = () => setSpin(!autoSpin);
 setSpin(autoSpin);
-// With beer aboard, auto spin waits a moment before each penalty so there is time to pay instead. The boat sails straight on meanwhile.
-const THINK = 3;
-const REGRET = 3;
-let think = THINK;
-let regret = REGRET;
-let owed = 0; // the apology says itself if you haven't after a few seconds
-const thinking = () => autoSpin && me.owe > 0 && me.sorry && !me.part && me.beer > 0 && think > 0 && !me.finish;
+const penance = createPenance();
+const thinking = () => penance.thinking(me, autoSpin);
 const ponder = (dt: number) => {
-  if (!me.owe || me.sorry || me.owe > owed) regret = REGRET;
-  else if ((regret -= dt) <= 0) {
-    regret = REGRET;
-    sorry();
-  }
-  if (!me.owe || !me.sorry || me.part || me.owe > owed) think = THINK;
-  else if (thinking()) think -= dt;
-  else think = 0;
-  owed = me.owe;
+  if (penance.step(me, autoSpin, dt)) sorry();
 };
-const spinWay = () => (Math.abs(me.spun) > 15 ? Math.sign(me.spun) : me.side || 1); // keep going the way it's already turning, otherwise turn away from the wind first, which keeps more speed
+
+// ---- Game controllers ----
+const pads = createPads();
+const menuPad = createMenuPad();
+/** The controller that was used last, and what it is doing now. */
+let gamepad: Pad | null = null;
+/** The last thing touched was a controller, so the words should be about that. */
+let padded = false;
+const PADHOW =
+  'Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry or gives a beer, and the top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim.';
+const padSay = (t: string) => {
+  for (const id of ['padsay1', 'padsay2']) {
+    text(id, t);
+    show(id, !!t);
+  }
+};
+for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => (padded = false), true);
+// Nobody touches the screen while playing with a controller or steering by tilt, so ask it not to go dark
+let lit = false;
+let lamp: WakeLockSentinel | null = null;
+const light = (on: boolean) => {
+  if (on === lit) return;
+  lit = on;
+  lamp?.release().catch(() => {});
+  lamp = null;
+  if (on)
+    navigator.wakeLock?.request('screen').then(
+      w => {
+        if (lit && !lamp) lamp = w;
+        else w.release().catch(() => {});
+      },
+      () => {},
+    );
+};
+function handlePads(dt: number) {
+  const all = pads.poll();
+  menuPad(null, dt);
+  const mine = all.find(p => p.busy) ?? all.find(p => p.index === gamepad?.index) ?? null;
+  if (gamepad && !mine) {
+    padSay('The controller has disconnected. Press a button on it, or play without it.');
+    if (padded && mode === 'race') pause(true);
+    padded = false;
+  }
+  if (mine?.busy) {
+    if (!padded || !gamepad)
+      padSay(PADHOW + (silent() ? ' Tap the screen or press a key once to turn the sound on.' : ''));
+    if (!gamepad && mode === 'race') say('Controller connected.', 2);
+    padded = true;
+  }
+  gamepad = mine;
+  light((padded || tilt.on) && mode === 'race');
+  if (!gamepad) return;
+  const { hit } = gamepad;
+  if (mode !== 'race') {
+    if (mode === 'pause' && hit.has('pause')) {
+      if (!$('pause').hidden) $('resume').click();
+    } else menuPad(gamepad, dt);
+    return;
+  }
+  if (hit.has('pause')) return pause(true);
+  if (hit.has('view')) scene.setView(scene.view + 1);
+  if (hit.has('auto')) setAuto(!me.auto);
+  if (hit.has('kite') && canKite()) hoist();
+  if (hit.has('sorry')) {
+    const j = amends();
+    if (j === 'sorry') sorry();
+    if (j === 'bribe' && penance.settled()) bribe();
+  }
+}
 
 // Tilt steering: lean the device like a steering wheel. Only on the Cloudflare site, because itch.io's frame can block the sensor.
 const TILT = !!findRooms() && 'DeviceOrientationEvent' in window && matchMedia('(any-pointer: coarse)').matches;
@@ -1405,23 +1464,6 @@ addEventListener(
   true,
 );
 drawTilt();
-// Steering by tilt means no touches, and an untouched phone goes to sleep
-let up = false;
-let lock: WakeLockSentinel | null = null;
-const stayAwake = (v: boolean) => {
-  if (v === up) return;
-  up = v;
-  lock?.release().catch(() => {});
-  lock = null;
-  if (v)
-    navigator.wakeLock
-      ?.request('screen')
-      .then(l => {
-        if (up) lock = l;
-        else l.release().catch(() => {});
-      })
-      .catch(() => {});
-};
 {
   const el = $('ease');
   const hold = (v: boolean) => {
@@ -2391,7 +2433,10 @@ function hud(dt: number) {
           : 'One full spin',
     );
     show('sorry', !me.sorry);
-    text('sorry', `${me.victim === 'board' ? 'So sorry!' : 'Sorry, duck'} (${Math.max(1, Math.ceil(regret))})`);
+    text(
+      'sorry',
+      `${me.victim === 'board' ? 'So sorry!' : 'Sorry, duck'} (${Math.max(1, Math.ceil(penance.regret()))})`,
+    );
     show('spin', me.sorry);
     {
       const c = S.price(me);
@@ -2410,12 +2455,14 @@ function hud(dt: number) {
       me.part
         ? 'Getting clear first'
         : thinking()
-          ? `Spinning in ${Math.ceil(think)}`
+          ? `Spinning in ${Math.ceil(penance.think())}`
           : autoSpin
             ? 'Spinning for you'
             : tilt.on
               ? 'Lean to one side and hold it there'
-              : 'Hold the tiller to one side',
+              : padded
+                ? 'Hold the stick to one side'
+                : 'Hold the tiller to one side',
     );
     part('bar').style.width = Math.min(100, (Math.abs(me.spun) / me.owe) * 100) + '%';
   }
@@ -2432,11 +2479,13 @@ function hud(dt: number) {
   const strain = me.strain > 0.3 && me.kite > 0.3;
   if (danger)
     n =
-      me.kite > 0.5
-        ? `Gust! ${me.auto ? 'Hold "ease sail"' : 'Let the sail out'} until it passes.`
-        : me.auto
-          ? `Gust! Hold "ease sail", or ${spill}.`
-          : `Gust! Let the sail out, or ${spill}.`;
+      padded && me.auto
+        ? 'Gust! Hold a shoulder button until it passes.'
+        : me.kite > 0.5
+          ? `Gust! ${me.auto ? 'Hold "ease sail"' : 'Let the sail out'} until it passes.`
+          : me.auto
+            ? `Gust! Hold "ease sail", or ${spill}.`
+            : `Gust! Let the sail out, or ${spill}.`;
   else if (strain) n = 'Too close to the wind! Drop the spinnaker, or turn away from the wind.';
   else if (near && me.ease > 0.5 && me.puff > 0.5) n = 'Good. Keep it eased until the gust passes.';
   show('ease', near && me.auto);
@@ -3112,7 +3161,7 @@ let settle = 4;
 const key = (...k: string[]) => k.some(n => input.keys[n]);
 scene.app.on('update', (raw: number) => {
   const dt = Math.min(raw, 0.1);
-  stayAwake(tilt.on && mode === 'race');
+  handlePads(dt);
   if (tilt.on) {
     aim.step(dt);
     if (mode === 'pause') tuner?.show();
@@ -3128,19 +3177,17 @@ scene.app.on('update', (raw: number) => {
       keys ||
       (input.held
         ? input.tiller
-        : me.owe && me.sorry && autoSpin && !me.finish
-          ? me.part
-            ? S.clearRudder(me)
-            : thinking()
-              ? 0
-              : spinWay()
-          : tilt.on
-            ? aim.rudder()
-            : 0);
+        : gamepad?.steer ||
+          (me.owe && me.sorry && autoSpin && !me.finish
+            ? penance.rudder(S, me, autoSpin)
+            : tilt.on
+              ? aim.rudder()
+              : 0));
     me.rudder += clamp(want - me.rudder, -dt * 6, dt * 6);
-    me.easing = !!(input.ease || key('e'));
+    me.easing = !!(input.ease || key('e') || gamepad?.ease);
     const s =
-      (key('w') || (!arrowsLook && key('arrowup')) ? 1 : 0) - (key('s') || (!arrowsLook && key('arrowdown')) ? 1 : 0);
+      (key('w') || (!arrowsLook && key('arrowup')) ? 1 : 0) - (key('s') || (!arrowsLook && key('arrowdown')) ? 1 : 0) ||
+      (gamepad?.trim ?? 0);
     if (s && me.auto) setAuto(false);
     if (s) me.sheet = clamp(me.sheet + s * dt * 0.7, 0, 1);
     if (raw < 1) {

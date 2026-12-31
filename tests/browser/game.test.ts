@@ -11,6 +11,7 @@ import type { PreviewServer } from 'vite';
 import { NIGHTS } from '../../src/nights.ts';
 import type { NightId } from '../../src/types.ts';
 import { scores } from '../helpers.ts';
+import { fakePads, setPad, tapPad } from './pads.ts';
 
 let server: PreviewServer;
 let browser: Browser;
@@ -68,6 +69,40 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
       assert.match(await page.locator('#won').innerText(), /duck!|place/i);
       assert.equal(await page.locator('#list li').count(), 6);
     }));
+
+test('a game controller starts a race, sails, pauses and carries on', () =>
+  open(DESK, async page => {
+    await fakePads(page);
+    await page.reload();
+    await page.locator('#start').waitFor();
+    await tapPad(page, 0, 13); // down picks the first button
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'start');
+    await tapPad(page, 0, 15);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'school1');
+    await tapPad(page, 0, 14);
+    await page.waitForTimeout(800);
+    await tapPad(page, 0, 0);
+    await page.locator('#hud').waitFor();
+    await setPad(page, 0, [7], [-1, 0, 0, -1]);
+    await page.waitForFunction(() => {
+      const b = window.duck.S.boats[0];
+      return b.rudder < -0.9 && b.easing && !b.auto;
+    });
+    await tapPad(page, 0, 11);
+    await page.waitForFunction(() => window.duck.S.boats[0].auto);
+    await page.evaluate(() => Object.assign(window.duck.S.boats[0], { owe: 360, spun: 0, sorry: false, beer: 0 }));
+    await page.locator('#sorry').waitFor();
+    await tapPad(page, 0, 1);
+    await page.waitForFunction(() => window.duck.S.boats[0].sorry);
+    await tapPad(page, 0, 9);
+    await page.locator('#pause').waitFor();
+    assert.equal(await page.locator('#padsay2').isVisible(), true);
+    await tapPad(page, 0, 9);
+    await page.locator('#pause').waitFor({ state: 'hidden' });
+    // Losing the controller stops the race
+    await page.evaluate(() => ((window as unknown as { pads: object[] }).pads.length = 0));
+    await page.locator('#pause').waitFor();
+  }));
 
 test('Fowl Play takes points away for a startled duck', () =>
   open(DESK, async page => {
