@@ -166,7 +166,7 @@ function words() {
         const who = document.createElement('span');
         if (b.human) li.className = 'you';
         who.textContent = b.name;
-        li.append(nth(i + 1), who, S.free ? points(pts(b)) : b.finish ? mmss(b.finish) : 'Still sailing');
+        li.append(S.free ? '' : nth(i + 1), who, S.free ? points(pts(b)) : b.finish ? mmss(b.finish) : 'Still sailing');
         return li;
       }),
     );
