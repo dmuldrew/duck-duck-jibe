@@ -49,14 +49,19 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 **Play with a game controller**
 
-Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. This is new, so expect a few rough edges. Pair it with your phone or computer, open the game and press any button.
+Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. Pair it with your phone or computer, open the game and press any button. This is new, so expect a few rough edges.
 
-- Left stick: steer.
-- Any shoulder button or trigger: ease the sail while you hold it.
-- Bottom or right button: say sorry, then give a beer, if you have one, to skip the spins. In menus, choose.
-- Top or left button: spinnaker up or down.
-- Right stick: trim the sail yourself. Press it to go back to auto trim.
-- Menu or +: pause. View or −: change the view.
+| What it does                                  | Button                         |
+| --------------------------------------------- | ------------------------------ |
+| Steer                                         | Left stick                     |
+| Trim the sail yourself                        | Right stick, up or down        |
+| Go back to auto trim                          | Press the right stick          |
+| Ease the sail in a gust (hold)                | Any shoulder button or trigger |
+| Spinnaker up or down                          | Top or left button             |
+| Say sorry, then give a beer to skip the spins | Bottom or right button         |
+| Choose in menus                               | Bottom or right button         |
+| Change the view                               | View or −                      |
+| Pause                                         | Menu or +                      |
 
 If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
 
