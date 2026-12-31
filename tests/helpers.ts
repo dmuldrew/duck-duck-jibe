@@ -1,6 +1,8 @@
 // Shared by the tests: ways to set up a moment on the lake.
+import { DatabaseSync } from 'node:sqlite';
 import { D, create } from '../src/sim.ts';
 import type { Boat, EventType, Race, RaceOptions } from '../src/types.ts';
+import { createScores } from '../worker/scores.ts';
 
 export const run = (S: Race, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) S.step(1 / 60);
@@ -31,3 +33,14 @@ export function quiet(opt: RaceOptions = {}) {
 /** Puts a boat somewhere with a heading in degrees (0 = north, 90 = east) and a speed. The wind blows from about north. */
 export const put = (b: Boat, x: number, z: number, heading: number, v = 0) =>
   Object.assign(b, { x, z, h: heading * D, v, rate: 0, rudder: 0, side: Math.sin(heading * D) >= 0 ? 1 : -1 });
+
+/** The shared leaderboards, as the Cloudflare site runs them, with a database that lasts as long as the test. */
+export function scores() {
+  const db = new DatabaseSync(':memory:');
+  return createScores({
+    exec(query, ...values) {
+      const rows = db.prepare(query).all(...values);
+      return { toArray: () => rows.map(r => ({ ...r })) };
+    },
+  });
+}

@@ -9,8 +9,10 @@ declare global {
     id: string;
     data(): unknown;
   }
-  /** The database a page gets when it runs inside Claude. */
+  /** Where shared scores live: Claude's database when the page runs inside Claude, or cloud.ts on the Cloudflare site. */
   interface SharedStore {
+    /** Asks for the latest scores. Claude's database sends them by itself. */
+    refresh?(): void;
     doc(path: string): { set(value: object): Promise<void> };
     collection(name: string): {
       onSnapshot(

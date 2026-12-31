@@ -2,7 +2,7 @@
 
 For anyone changing the game, person or AI agent. The [README](README.md) says how to run it, what each file does and which units it uses. This file is about keeping it feeling like the same game.
 
-**Agents: never push or merge to `main` without asking Daniel first.** Every change to `main` is published to itch.io straight away. Work on a branch and open a pull request. A yes covers that one change, not later ones.
+**Agents: never push or merge to `main` without asking Daniel first.** Every change to `main` is published to itch.io straight away, and to Cloudflare once it is connected. Work on a branch and open a pull request. A yes covers that one change, not later ones.
 
 ## The feel
 
@@ -65,7 +65,8 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - Shared types go in `src/types.ts`. Type checking is strict, so avoid `any`.
 - Comments are short, plain sentences that say why.
 - `src/lakeunion.ts` and `src/ducks.ts` are baked data. Don't edit them by hand.
-- The game works offline and keeps scores on the player's device. Don't add trackers, accounts or files loaded from other sites.
+- The game works offline and keeps scores on the player's device. The Cloudflare site also shares them on leaderboards, and must keep working when those can't be reached. Don't add trackers, accounts or files loaded from other sites.
+- The shared leaderboards must last. Don't rename or remove `Leaderboard` in `worker/` or `wrangler.jsonc`, and don't change its table without a plan for the scores already in it. Ask Daniel first.
 
 ## Before you open a pull request
 
