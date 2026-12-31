@@ -1479,6 +1479,25 @@ button:active {
 #remote > #rease.hand {
   box-shadow: inset 0 0 0 3px var(--duck);
 }
+/* Says who has the sail in words, and by being filled in or only an outline */
+#rauto {
+  order: -1;
+  padding: 3px 8px;
+  border: 2px solid;
+  border-radius: 99px;
+  font-size: 14px;
+  font-style: normal;
+}
+#rease:not(.hand) #rauto {
+  border-color: var(--cream);
+  background: var(--cream);
+  color: var(--ink);
+}
+#rease.on:not(.hand) #rauto {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--cream);
+}
 #rease b {
   position: absolute;
   top: 12px;
@@ -1520,6 +1539,29 @@ button:active {
   height: 28px;
   border-radius: 50%;
   background: var(--cream);
+}
+/* A for auto, on the part that auto trim is moving */
+#rease:not(.hand) i::after {
+  content: 'A' / '';
+  color: var(--ink);
+  font-size: 18px;
+  font-style: normal;
+  line-height: 28px;
+}
+@media (orientation: portrait) and (max-width: 380px) {
+  #remote > #rease {
+    gap: 5px;
+    padding-left: 6px;
+    padding-right: 52px;
+  }
+  #rauto {
+    padding: 1px 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #remote #rtrim {
+    font-size: 13px;
+  }
 }
 @media (orientation: portrait) {
   #rtop {

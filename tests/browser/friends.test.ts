@@ -216,6 +216,7 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await bo.hover('#rease');
     await bo.mouse.down();
     await out(true);
+    await bo.locator('#rease span', { hasText: 'Sail is out' }).waitFor();
     await bo.mouse.up();
     await out(false);
 
@@ -224,13 +225,17 @@ test('one person plays on a TV, with a phone as the controller', () =>
     const pad = (await bo.locator('#rease').boundingBox())!;
     const [px, py] = [pad.x + 40, pad.y + pad.height / 2];
     const was = await boat();
+    const says = (words: string) => bo.locator('#rauto', { hasText: words }).waitFor();
+    await says('Auto trim on');
     await bo.mouse.move(px, py);
     await bo.mouse.down();
     await bo.mouse.move(px, py - 70, { steps: 5 });
     await bo.mouse.up();
     await tv.waitForFunction(was => !window.duck.S.boats[0].auto && window.duck.S.boats[0].sheet > was + 0.2, was);
+    await says('Auto trim off');
     await bo.mouse.dblclick(px, py);
     await tv.waitForFunction(() => window.duck.S.boats[0].auto);
+    await says('Auto trim on');
 
     // The lake can come back to the phone
     await bo.click('#rpause');
