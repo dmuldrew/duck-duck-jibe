@@ -14,7 +14,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 
 - Startling a duck is always bad. In a race you owe an apology and two full spins. In Fowl Play it costs 3 points.
 - Other animals deserve respect and cannot be harmed.
-- The goose is on our team against the paddle board horde. It took that board fair and square. In Fowl Play it is worth no points. In a race, upsetting it costs an apology and one spin.
+- The goose is on our team against the paddle board horde. It took that board fair and square. It is worth no points, in Fowl Play or toward the black duck. In a race, upsetting it costs an apology and one spin.
 - Jimothy the raccoon is doing his own thing. Nobody knows what it is. Do not ask. He can't be knocked off his board...he just wobbles. He is worth nothing in the game: no points and no penalty.
 
 ### Penalties
