@@ -1431,13 +1431,43 @@ button:active {
   align-self: start;
   padding-top: 14%;
 }
+/* a slot with an arrow at each end, so it looks like it only goes side to side */
+#rsteer b {
+  --knob: clamp(40px, 13vmin, 52px);
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  translate: -50%;
+  box-sizing: border-box;
+  width: min(88%, 300px);
+  height: calc(var(--knob) + 10px);
+  border-radius: 99px;
+  background: #17303a;
+}
+#rsteer b::before,
+#rsteer b::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 9px);
+  left: 14px;
+  width: 13px;
+  height: 18px;
+  background: var(--duck);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+#rsteer b::after {
+  left: auto;
+  right: 14px;
+  scale: -1 1;
+}
 #rsteer i {
   position: absolute;
-  left: calc(50% + var(--turn, 0) * 34%);
-  bottom: 16%;
-  width: clamp(40px, 13vmin, 52px);
-  aspect-ratio: 1;
-  transform: translateX(-50%);
+  z-index: 1;
+  top: 5px;
+  left: calc(50% + var(--turn, 0) * (50% - var(--knob) / 2 - 5px));
+  width: var(--knob);
+  height: var(--knob);
+  translate: -50%;
   border-radius: 50%;
   background: var(--cream);
 }
@@ -1479,7 +1509,7 @@ button:active {
   #rsteer span {
     padding-top: 0;
   }
-  #rsteer i {
+  #rsteer b {
     bottom: 12%;
   }
 }
