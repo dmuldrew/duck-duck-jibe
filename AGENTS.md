@@ -31,12 +31,14 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 ### Playing with friends
 
 - Only the Cloudflare site has it. itch.io stays single player, so anything for two players must be hidden there. The `duck-rooms` tag in `vite.config.ts` decides.
+- A game set up on the TV needs only one player. The phone there is a controller that nobody should have to look at: its four big pads never move, the TV gives the advice and makes the sound, and the phone stays quiet.
 
 ### Controls
 
 - W or up lets the sail out. S or down pulls it in.
 - A and D always steer. The arrow keys steer and trim by default, and turning the view with them is an option.
 - Everything must work by touch as well as by keyboard.
+- Game controllers work too. Buttons go by where they are, not by their letter, because Nintendo swaps A with B and X with Y. `src/pad.ts` says what each one does.
 - Tilt steering stays off (`TILT` in `src/main.ts`) until it has been tested more.
 
 ## Words
@@ -87,4 +89,5 @@ If players will notice the change, update these too:
 
 - The How to sail lessons in `src/school.ts`.
 - The README and `itch/page-text.md`, which share the same description. The itch.io page doesn't update itself, so remind Daniel to paste the new text in.
+- [`docs/multiplayer.md`](docs/multiplayer.md), if playing with friends or on a TV works differently.
 - `public/CREDITS.txt`, for any new sound, font, tune or data. Check that its license allows it.
