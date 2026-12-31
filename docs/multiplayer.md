@@ -80,4 +80,5 @@ A race has a code of six letters. The link, the QR code (`src/qr.ts`) and Join w
 - A device may guess where boats go, but never who gets a penalty or a place. Those only come from the server.
 - The room keeps the black duck score too, so every player and the watch page show the same points, even after a reload. In Fowl Play a boat that is sailing itself scores nothing.
 - A boat whose player goes quiet for a second (a pause, a hidden tab, a dropped connection) sails itself until they are back.
+- One network can keep rooms open for six hours a day in total, so one person can't easily use up the site's daily allowance. `worker/door.ts` counts it for whoever opened the room, however many people are in it, so a party on one Wi-Fi shares it. A flood of messages uses it up faster. Joining a race that somebody else opened is always free. When the time runs out, the race being sailed finishes and the room closes after it. Addresses are scrambled with a secret that changes daily, and yesterday's are deleted.
 - Rooms keep nothing. Once everyone has left, the race is forgotten.

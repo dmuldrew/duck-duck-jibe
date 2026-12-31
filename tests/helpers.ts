@@ -2,7 +2,9 @@
 import { DatabaseSync } from 'node:sqlite';
 import { D, create } from '../src/sim.ts';
 import type { Boat, EventType, Race, RaceOptions } from '../src/types.ts';
+import { createDoor } from '../worker/door.ts';
 import { createScores } from '../worker/scores.ts';
+import type { Sql } from '../worker/scores.ts';
 
 export const run = (S: Race, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) S.step(1 / 60);
@@ -34,13 +36,22 @@ export function quiet(opt: RaceOptions = {}) {
 export const put = (b: Boat, x: number, z: number, heading: number, v = 0) =>
   Object.assign(b, { x, z, h: heading * D, v, rate: 0, rudder: 0, side: Math.sin(heading * D) >= 0 ? 1 : -1 });
 
-/** The shared leaderboards, as the Cloudflare site runs them, with a database that lasts as long as the test. */
-export function scores() {
+/** An empty database of the kind that Cloudflare gives each small server. */
+function database(): Sql {
   const db = new DatabaseSync(':memory:');
-  return createScores({
+  return {
     exec(query, ...values) {
       const rows = db.prepare(query).all(...values);
       return { toArray: () => rows.map(r => ({ ...r })) };
     },
-  });
+  };
+}
+/** The shared leaderboards, as the Cloudflare site runs them, with a database that lasts as long as the test. */
+export const scores = () => createScores(database());
+
+/** What counts each network's time, and a look at everything it has stored. */
+export function door() {
+  const sql = database();
+  const list = (table: string) => sql.exec(`SELECT * FROM ${table}`).toArray();
+  return { take: createDoor(sql), all: () => ({ days: list('days'), used: list('used') }) };
 }

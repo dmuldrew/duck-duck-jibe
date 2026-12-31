@@ -170,6 +170,7 @@ const APART: Record<No | 'lost', string> = {
   taken: 'That did not work. Try again.',
   idle: 'Nobody started the race, so it was closed.',
   cap: 'Races with friends are closed for the day.',
+  much: 'This network has used up its races with friends for today. You can still watch one that a friend starts somewhere else.',
   down: 'Races with friends are not working right now. Try again later.',
   lost: 'Lost the connection to the race. Check your internet and try again.',
 };

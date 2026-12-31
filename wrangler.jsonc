@@ -10,6 +10,8 @@
     "Leaderboard": { "type": "durable-object", "storage": "sqlite" },
     // Races between friends. These keep nothing once everyone has left.
     "Room": { "type": "durable-object", "storage": "sqlite" },
+    // How long each network's rooms have run today. Cleared every day.
+    "Door": { "type": "durable-object", "storage": "sqlite" },
   },
   "workers_dev": true,
   "preview_urls": true,
