@@ -19,6 +19,8 @@ Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks
 
 Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced spinnaker on the way back down. Then deal with everybody else on the lake.
 
+New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
+
 **On the water**
 
 - Ducks. Startle one and you owe it an apology and two full spins.
@@ -45,19 +47,6 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Theme nights: Classic sunset, Tropical (a giant flamingo gets loose), Pirate (dodge the cannonballs, grab the treasure) and Toga (Neptune does favors).
 - Special events: Fourth of July, Halloween (shake off the ghost boat), Holiday lights (do not knock Santa in) and New Year's Eve (midnight strikes on lap two).
 
-**Play with a game controller**
-
-Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. This is new, so expect a few rough edges. Pair it with your phone or computer, open the game and press any button.
-
-- Left stick: steer.
-- Any shoulder button or trigger: ease the sail while you hold it.
-- Bottom or right button: say sorry, then give a beer, if you have one, to skip the spins. In menus, choose.
-- Top or left button: spinnaker up or down.
-- Right stick: trim the sail yourself. Press it to go back to auto trim.
-- Menu or +: pause. View or −: change the view.
-
-If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
-
 **How to play**
 
 - Drag the tiller to steer, or use A and D or the left and right arrow keys.
@@ -67,8 +56,6 @@ If there's no sound, tap the screen or press a key once. Browsers don't count a 
 - Sail along the edge of the red wedge on the dial to go upwind.
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
-- Or use a game controller, as described above.
-- New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
 A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
 
