@@ -19,7 +19,7 @@ Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks
 
 Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced spinnaker on the way back down. Then deal with everybody else on the lake.
 
-New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
+New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
 
 **On the water**
 
@@ -56,6 +56,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Sail along the edge of the red wedge on the dial to go upwind.
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
+- Got a game controller? Pair it with your phone or computer and press any button.
 
 A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
 
