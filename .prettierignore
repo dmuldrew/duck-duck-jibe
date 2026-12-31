@@ -5,3 +5,4 @@ src/ducks.ts
 src/lakeunion.ts
 package-lock.json
 public
+itch/page-text.html
