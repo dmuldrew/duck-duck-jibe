@@ -856,11 +856,15 @@ export function createScene(canvas: HTMLCanvasElement) {
   );
   const bm = Solid();
   bm.cone(0, 3.4, 0, 0.5, 0.9, 26.6, 10, [255, 255, 255]);
-  const beam = add(new pc.MeshInstance(bm.mesh(dev), beamMat));
+  const beamMesh = bm.mesh(dev);
+  beamMesh.incRefCount();
+  const beam = add(new pc.MeshInstance(beamMesh, beamMat));
   beam.enabled = false;
   const rs = Solid();
   rs.quad([-16, 0.09, 16], [16, 0.09, 16], [16, 0.09, -16], [-16, 0.09, -16], [255, 255, 255]);
-  const ring = add(new pc.MeshInstance(rs.mesh(dev), ringMat));
+  const ringMesh = rs.mesh(dev);
+  ringMesh.incRefCount();
+  const ring = add(new pc.MeshInstance(ringMesh, ringMat));
   const laneMat = glow(
     'duck-lane',
     `precision highp float; varying vec3 vP; uniform vec3 uLane; void main() { float e = smoothstep(1.0, .5, abs(abs(vP.x - uLane.x) - uLane.y)) * step(.4, fract(vP.z * .09)); gl_FragColor = vec4(1.0, .82, .25, (e * .9 + .10) * uLane.z); }`,
@@ -1018,7 +1022,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   }
   const vaneMesh = vaneSolid.mesh(dev);
   vaneMesh.incRefCount();
-  let vane: Model;
+  let vanes: { o: ReturnType<typeof makeBoat>; e: Model }[] = [];
+  let streamers: Model;
   const rigSolid = Solid();
   const rod = (a: Vec, b: Vec, w: number, col: Colour) => {
     rigSolid.quad([a[0] - w, a[1], a[2]], [a[0] + w, a[1], a[2]], [b[0] + w, b[1], b[2]], [b[0] - w, b[1], b[2]], col);
@@ -1107,8 +1112,30 @@ export function createScene(canvas: HTMLCanvasElement) {
     eye2[1] = p.y;
     eye2[2] = p.z;
   }
+  // Split screen, for watch.ts: a camera behind each boat, and the things only that boat's crew should see on a layer of their own.
+  interface Pane {
+    cam: pc.Entity;
+    boat: Boat;
+    ring: Model;
+    beam: Model;
+    h: number;
+    rush: number;
+    eye: pc.Vec3;
+    look: pc.Vec3;
+    at: pc.Vec3;
+    to: pc.Vec3;
+    snap: boolean;
+  }
+  let panes: Pane[] = [];
+  const layers: pc.Layer[] = [];
   app.scene.on('prerender', (c: pc.CameraComponent) => {
-    const p = c.entity === cam2 ? eye2 : (({ x, y, z }): Vec3 => [x, y, z])(cam.getPosition());
+    const pane = panes.find(q => q.cam === c.entity);
+    if (pane) town.look(pane.at);
+    const p = pane
+      ? [pane.at.x, pane.at.y, pane.at.z]
+      : c.entity === cam2
+        ? eye2
+        : (({ x, y, z }): Vec3 => [x, y, z])(cam.getPosition());
     skyMat.setParameter('uEye', p);
     waterMat.setParameter('uEye', p);
   }); // sky and water are worked out from where the eye is
@@ -1318,6 +1345,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   let help = false;
 
   function load(sim: Race) {
+    split([]);
     rest();
     S = sim;
     boarders.forEach(o => o.e.destroy());
@@ -1329,10 +1357,15 @@ export function createScene(canvas: HTMLCanvasElement) {
     if (fresh) outfit();
     boarders = S.boarders.map((p, i) => ({ p, ...boarder(i, p.pals) }));
     boats = S.boats.map(makeBoat);
-    vane = add(new pc.MeshInstance(vaneMesh, bright), boats[0].tilt);
-    vane.setLocalPosition(new pc.Vec3(TOP));
-    add(new pc.MeshInstance(rigMesh, bright), boats[0].tilt);
-    add(new pc.MeshInstance(ribMesh, bright), boats[0].tilt);
+    vanes = boats
+      .filter(o => o === boats[0] || o.b.you) // a split screen shows more than one player's boat
+      .map(o => {
+        const e = add(new pc.MeshInstance(vaneMesh, bright), o.tilt);
+        e.setLocalPosition(new pc.Vec3(TOP));
+        add(new pc.MeshInstance(rigMesh, bright), o.tilt);
+        return { o, e };
+      });
+    streamers = add(new pc.MeshInstance(ribMesh, bright), boats[0].tilt);
     wake.list.length = 0;
     snap = true;
     party.load(S, themed());
@@ -1354,6 +1387,113 @@ export function createScene(canvas: HTMLCanvasElement) {
     });
   }
   const quick = (b: Boat) => clamp((b.v / 1.13 - 2.2) / 5, 0, 1); // 0 at about 2 knots on the dial, 1 at about 7
+  /** Keeps a camera over the water, out of people's houses. */
+  const ashore = (at: pc.Vec3) => {
+    const r = Math.hypot(at.x, at.z - 10);
+    const lim = shore(at.x, at.z) - 3;
+    if (at.y < 30 && r > lim) {
+      at.x *= lim / r;
+      at.z = 10 + ((at.z - 10) * lim) / r;
+    }
+  };
+  const overRoofs = (at: pc.Vec3, aboard: boolean) => {
+    // houseboats stand out in the water: look over their roofs, or from on board stop short of the front door
+    const deep = edge(at.x, at.z).out - 14;
+    const r = Math.hypot(at.x, at.z - 10);
+    const gap = shore(at.x, at.z) - r;
+    if (deep > 5) {
+      if (aboard) {
+        const lim = r + gap - 19.5;
+        if (r > lim) {
+          at.x *= lim / r;
+          at.z = 10 + ((at.z - 10) * lim) / r;
+        }
+      } else at.y = Math.max(at.y, 12 * clamp((26 - gap) / 6, 0, 1));
+    }
+  };
+  const weather = (S: Race) => {
+    skyMat.setParameter('uSun', sunArr);
+    S.gusts.forEach((g, i) => gust.set([g.x, g.z, g.r, g.k], i * 4));
+    waterMat.setParameter('uSun', sunArr);
+    waterMat.setParameter('uHaze', haze);
+    waterMat.setParameter('uTime', time % 600);
+    waterMat.setParameter('uWind', [Math.sin(S.windDir), -Math.cos(S.windDir)]);
+    waterMat.setParameter('uGust[0]', gust);
+  };
+  /** Shows these boats side by side, each in its part of the picture: left, bottom, width and height, from 0 to 1. None goes back to one view. */
+  function split(list: { boat: Boat; rect: [number, number, number, number] }[]) {
+    const same = panes.length === list.length && panes.every((p, i) => p.boat === list[i].boat);
+    if (!same) {
+      for (const p of panes) for (const e of [p.cam, p.ring, p.beam]) e.destroy();
+      panes = list.map(({ boat }, i) => {
+        if (!layers[i]) app.scene.layers.push((layers[i] = new pc.Layer({ name: `pane${i}` })));
+        const only = (e: Model) => {
+          e.render.layers = [layers[i].id];
+          e.enabled = false;
+          return e;
+        };
+        const c = new pc.Entity();
+        c.addComponent('camera', { nearClip: 0.3, farClip: 2400, clearColor: new pc.Color(haze), priority: i });
+        c.camera!.layers = [...c.camera!.layers, layers[i].id];
+        root.addChild(c);
+        return {
+          cam: c,
+          boat,
+          ring: only(add(new pc.MeshInstance(ringMesh, ringMat))),
+          beam: only(add(new pc.MeshInstance(beamMesh, beamMat))),
+          h: 0,
+          rush: 0,
+          eye: new pc.Vec3(),
+          look: new pc.Vec3(),
+          at: new pc.Vec3(),
+          to: new pc.Vec3(),
+          snap: true,
+        };
+      });
+    }
+    panes.forEach((p, i) => {
+      p.cam.camera!.rect = new pc.Vec4(list[i].rect);
+    });
+    cam.enabled = !panes.length;
+  }
+  function drawPanes(S: Race, dt: number) {
+    for (const p of panes) {
+      const y = p.boat;
+      const spinning = y.owe && y.sorry && Math.abs(y.rate) > 46 * D;
+      p.h = p.snap ? y.h : p.h + wrap(y.h - p.h) * Math.min(1, dt * (spinning ? 0.25 : 2.2));
+      p.rush = p.snap ? quick(y) : p.rush + (quick(y) - p.rush) * Math.min(1, dt * 1.6);
+      const s = Math.sin(p.h);
+      const c = -Math.cos(p.h);
+      const zip = calm ? 0.5 : p.rush;
+      const { z: w, w: h } = p.cam.camera!.rect;
+      const shape = (dev.width * w) / (dev.height * h);
+      const tall = shape < 0.6 ? 1.45 : shape < 0.8 ? 1.35 : shape < 1.1 ? 1.15 : 1;
+      const back = 17 * tall * (0.97 + 0.09 * zip);
+      const f = p.snap ? 1 : Math.min(1, dt * 5);
+      p.snap = false;
+      p.eye.lerp(p.eye, new pc.Vec3(y.x - s * back, 10 * tall * (1 - 0.13 * zip), y.z - c * back), f);
+      p.look.lerp(p.look, new pc.Vec3(y.x + s * 5, 2.4, y.z + c * 5), f);
+      p.at.copy(p.eye);
+      ashore(p.at);
+      overRoofs(p.at, false);
+      p.cam.camera!.fov = 54 + 11 * zip;
+      p.cam.setPosition(p.at);
+      p.cam.lookAt(p.look);
+      const go = y.started && y.leg < 3 * S.T.laps && !y.finish;
+      p.ring.enabled = p.beam.enabled = go;
+      if (go) {
+        const m = COURSE.marks[y.leg % 3];
+        p.ring.setPosition(m.x, 0, m.z);
+        p.beam.setPosition(m.x, 0, m.z);
+        beamMat.setParameter('uTime', time);
+        ringMat.setParameter('uTime', time);
+        p.ring.render.meshInstances[0].setParameter('uMark', [m.x, m.z, 0]);
+        p.ring.render.meshInstances[0].setParameter('uOut', m.out);
+      }
+    }
+    sky.setPosition(0, 0, 0);
+    weather(S);
+  }
   function draw(dt: number) {
     if (S) drawRace(S, dt);
   }
@@ -1364,7 +1504,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       if (o.b.struck !== o.shown) {
         const b = o.b;
         o.shown = b.struck;
-        if (b.you && !calm) jolt = 1;
+        if (b.you && !calm && !panes.length) jolt = 1;
         for (let i = 0; i < 26; i++) {
           const a = i * 2.4;
           const r = 1 + i * 0.17;
@@ -1562,7 +1702,8 @@ export function createScene(canvas: HTMLCanvasElement) {
       if (e.enabled) {
         const q = calm ? 0 : time;
         e.setPosition(m.x, air ? m.drop : Math.sin(q * 1.7 + i) * 0.12, m.z);
-        const at = cam.getPosition();
+        const far = (p: Pane) => Math.hypot(p.at.x - m.x, p.at.z - m.z);
+        const at = panes.length ? panes.reduce((a, p) => (far(p) < far(a) ? p : a)).at : cam.getPosition();
         e.setEulerAngles(0, Math.atan2(at.x - m.x, at.z - m.z) / D, 0);
         e.rotateLocal(Math.sin(q * 1.3 + i) * 4, 0, 7 + Math.cos(q * 1.1 + i) * 6);
       }
@@ -1694,8 +1835,8 @@ export function createScene(canvas: HTMLCanvasElement) {
       (a, d) => (d.near > (a ? a.near : 0.05) ? d : a),
       null,
     );
-    warn.enabled = !!near;
-    if (near) {
+    warn.enabled = !!near && !panes.length;
+    if (warn.enabled && near) {
       warn.setPosition(near.x, 0, near.z);
       warnMat.setParameter('uDuck', [near.x, near.z, Math.min(1, near.near * 1.6), 0]);
     }
@@ -1719,8 +1860,8 @@ export function createScene(canvas: HTMLCanvasElement) {
       turnMat.setParameter('uTime', time);
     }
     const go = !S.free && y.started && y.leg < 3 * S.T.laps && !y.finish;
-    ring.enabled = beam.enabled = go;
-    if (go) {
+    ring.enabled = beam.enabled = go && !panes.length;
+    if (ring.enabled) {
       const m = COURSE.marks[y.leg % 3];
       ring.setPosition(m.x, 0, m.z);
       beam.setPosition(m.x, 0, m.z);
@@ -1734,13 +1875,15 @@ export function createScene(canvas: HTMLCanvasElement) {
       // the vane and the arrows point where the wind comes from
       const fx = Math.sin(S.windDir);
       const fz = -Math.cos(S.windDir);
-      vane.setLocalEulerAngles(0, -wrap(S.windDir - y.h) / D + Math.sin(time * 2.3) * 2.5, 0);
+      for (const { o, e } of vanes)
+        e.setLocalEulerAngles(0, -wrap(S.windDir - o.b.h) / D + Math.sin(time * 2.3) * 2.5, 0);
+      streamers.enabled = !panes.length; // these only follow the wind on the first boat
       ribbons(wrap(S.windDir - y.h), y.wind, dt);
       {
         const p = S.puff;
         const want = p.on && !y.finish && !y.dry && p.gap < 62 ? 1 : 0;
         blowK += clamp(want - blowK, -dt * 2, dt * 3);
-        blow.enabled = blowK > 0.02;
+        blow.enabled = blowK > 0.02 && !panes.length;
       }
       blowT = (blowT + dt * y.wind * 0.075) % 1;
       blow.setPosition(y.x, 0, y.z);
@@ -1810,6 +1953,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     wakeMesh.setPositions(P);
     wakeMesh.update(pc.PRIMITIVE_TRIANGLES, false);
 
+    if (panes.length) return drawPanes(S, dt);
     // Camera: 0 = behind the boat, 1 = high above, 2 = on board
     if (snap) camH = y.h;
     camH +=
@@ -1866,28 +2010,9 @@ export function createScene(canvas: HTMLCanvasElement) {
       at.set(y.x + (at.x - y.x) * z + mx, Math.max(2.2, at.y * z), y.z + (at.z - y.z) * z + mz);
       to.x += mx;
       to.z += mz;
-      const r = Math.hypot(at.x, at.z - 10);
-      const lim = shore(at.x, at.z) - 3;
-      if (at.y < 30 && r > lim) {
-        at.x *= lim / r;
-        at.z = 10 + ((at.z - 10) * lim) / r;
-      } // stay over the water, out of people's houses
+      ashore(at);
     }
-    {
-      // houseboats stand out in the water: look over their roofs, or from on board stop short of the front door
-      const deep = edge(at.x, at.z).out - 14;
-      const r = Math.hypot(at.x, at.z - 10);
-      const gap = shore(at.x, at.z) - r;
-      if (deep > 5) {
-        if (view === 2) {
-          const lim = r + gap - 19.5;
-          if (r > lim) {
-            at.x *= lim / r;
-            at.z = 10 + ((at.z - 10) * lim) / r;
-          }
-        } else at.y = Math.max(at.y, 12 * clamp((26 - gap) / 6, 0, 1));
-      }
-    }
+    overRoofs(at, view === 2);
     if (jolt > 0) {
       const k = jolt * jolt * 0.9;
       at.x += Math.sin(time * 47) * k;
@@ -1901,14 +2026,8 @@ export function createScene(canvas: HTMLCanvasElement) {
     if (world) world.draw(dt, time, S, at, Math.atan2(to.x - at.x, -(to.z - at.z)));
     const E = [at.x, at.y, at.z];
     skyMat.setParameter('uEye', E);
-    skyMat.setParameter('uSun', sunArr);
-    S.gusts.forEach((g, i) => gust.set([g.x, g.z, g.r, g.k], i * 4));
     waterMat.setParameter('uEye', E);
-    waterMat.setParameter('uSun', sunArr);
-    waterMat.setParameter('uHaze', haze);
-    waterMat.setParameter('uTime', time % 600);
-    waterMat.setParameter('uWind', [Math.sin(S.windDir), -Math.cos(S.windDir)]);
-    waterMat.setParameter('uGust[0]', gust);
+    weather(S);
   }
   const size = () => {
     const r = canvas.parentElement!.getBoundingClientRect();
@@ -1927,6 +2046,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     setNight,
     party,
     peek,
+    split,
     onBoom: (f: (distance: number) => void) => {
       boom = f;
     },

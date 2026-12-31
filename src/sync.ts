@@ -15,7 +15,8 @@ const ANGLES = new Set(['h']);
 
 export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed = 0) {
   const wire = createWire(S);
-  const me = wire.fleet[you];
+  const watching = you < 0; // a screen that only looks on has no boat of its own, and sends nothing
+  const me = wire.fleet[watching ? 0 : you];
   S.boats = [me, ...wire.fleet.filter(b => b !== me)]; // everything that draws expects you first
   const truth: unknown[] = wire.pack();
   let sure = 0; // the last step the server has told us about
@@ -30,7 +31,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
   let news: RaceEvent[] = [];
 
   // How far ahead to run, so that moves reach the server just before it needs them
-  let lead = 12;
+  let lead = watching ? 1 : 12;
   let starts: number[] = [];
   let spare: number[] = [];
 
@@ -68,7 +69,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
   /** One step on a guess. Only the server hands out penalties and places, so none is ever shown and then taken back. */
   function step(m: Move | undefined) {
     if (m) play(S, me, m);
-    else letGo(S, me);
+    else if (!watching) letGo(S, me); // someone else is steering the boats that a watcher sees
     const was = S.boats.map(b => [b.owe, b.spun, b.sorry, b.finish, b.struck] as const);
     S.step(STEP);
     S.boats.forEach((b, i) => {
@@ -218,6 +219,14 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
   };
 }
 export type Sync = ReturnType<typeof createSync>;
+
+/** For a screen that only watches: everyone keeps their own color and gets a player's sails, so people stand out from the computer boats. */
+export function dressPeople(fleet: Boat[], names: string[]) {
+  names.forEach((n, i) => {
+    fleet[i].name = n;
+  });
+  for (const b of fleet) b.you = b.human;
+}
 
 /** Gives you the red boat, as always, and whoever had it your color instead. Names stay as they are, except that yours is "You". */
 export function dressCrew(fleet: Boat[], names: string[], you: number) {

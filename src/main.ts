@@ -6,7 +6,7 @@ import { findCloud } from './cloud.ts';
 import { cardPicture } from './cards.ts';
 import { LATE } from './committee.ts';
 import { $ } from './dom.ts';
-import { findRooms, invited, linkTo, newCode, openLink, remember, wasIn } from './friends.ts';
+import { findRooms, invited, linkTo, newCode, openLink, remember, wasIn, watchPage } from './friends.ts';
 import type { Link } from './friends.ts';
 import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
@@ -2881,6 +2881,13 @@ function drawFriends() {
   );
   show('flink', !!crew && here < 2);
   if (link) $<HTMLInputElement>('furl').value = linkTo(link.code);
+  show('ftv', !!crew);
+  if (link) {
+    const page = watchPage();
+    text('fwatch', page.replace(/^https?:\/\//, ''));
+    $<HTMLAnchorElement>('fwatch').href = `${page}?race=${link.code}`;
+    text('fcode', link.code);
+  }
   $('fcrew').replaceChildren(
     ...(crew?.crew ?? []).map((q, i) => {
       const li = document.createElement('li');

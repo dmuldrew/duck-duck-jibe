@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Watch a race · Duck, Duck, Jibe</title>
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="stage"><canvas id="lake" aria-label="The race, seen from every player's boat"></canvas></div>
+    <div id="views"></div>
+    <div id="wclock" class="big" hidden></div>
+    <div id="wcount" class="big"></div>
+    <div id="watch" class="sheet"
+      ><div class="panel"
+        ><h2 id="wtitle">Watch a race</h2><p id="wsay" role="status"></p><ol id="wlist" hidden></ol
+        ><form id="wform" class="row"
+          ><input
+            id="wcode"
+            aria-label="Race code"
+            placeholder="Race code"
+            maxlength="6"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+          /><button class="go">Watch</button></form
+        ></div
+      ></div
+    >
+    <div id="wait"
+      ><div><h1>Duck, Duck, Jibe</h1><p id="why">Rigging the boats</p></div></div
+    >
+    <script type="module" src="/src/watch.ts"></script>
+  </body>
+</html>

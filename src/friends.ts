@@ -7,6 +7,8 @@ export const findRooms = () => document.querySelector<HTMLMetaElement>('meta[nam
 /** The race code in this page's address, when it was opened from a friend's link. */
 export const invited = () => /^[a-z]{6}$/.exec(new URLSearchParams(location.search).get('race') ?? '')?.[0] ?? null;
 export const linkTo = (code: string) => `${location.origin}${location.pathname}?race=${code}`;
+/** The page for a TV or laptop that shows everyone's view at once. */
+export const watchPage = () => new URL('watch', location.href.split('?')[0]).href;
 /** Puts the race in the page's address, so that reloading comes back to it, or takes it out. */
 export const remember = (code: string | null) => {
   try {
@@ -66,6 +68,7 @@ interface Hopes {
   back(on: boolean): void;
 }
 
+/** Connects as a player. */
 export function openLink(
   rooms: string,
   code: string,
@@ -75,6 +78,13 @@ export function openLink(
   on: Hopes,
 ): Link {
   const key = ticket();
+  return dial(rooms, code, met => ({ k: 'hi', name: name(), key, make: make && !met, easy }), on);
+}
+/** Connects as a screen that only watches. */
+export const openWatch = (rooms: string, code: string, on: Hopes) => dial(rooms, code, () => ({ k: 'watch' }), on);
+
+/** hello is what to say first. It hears whether the room has let us in before. */
+function dial(rooms: string, code: string, hello: (met: boolean) => ToRoom, on: Hopes): Link {
   let ws: WebSocket;
   let done = false;
   let met = false; // the room has let us in at least once
@@ -84,8 +94,7 @@ export function openLink(
     const url = new URL(`${rooms}/${code}`, location.href);
     url.protocol = url.protocol.replace('http', 'ws');
     const mine = (ws = new WebSocket(url));
-    mine.onopen = () =>
-      mine.send(JSON.stringify({ k: 'hi', name: name(), key, make: make && !met, easy } satisfies ToRoom));
+    mine.onopen = () => mine.send(JSON.stringify(hello(met)));
     mine.onmessage = e => {
       if (done || mine !== ws) return;
       const m: ToPlayer = JSON.parse(e.data);

@@ -5,10 +5,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
+import type { Browser } from 'playwright';
 import { build, preview } from 'vite';
+import type { ToPlayer } from '../../src/wire.ts';
 import { BEAT, createRoom } from '../../worker/room.ts';
 
-test('a friend joins by link, and both sail the same race', async () => {
+type Room = ReturnType<typeof createRoom>;
+
+type Page = Awaited<ReturnType<Browser['newPage']>>;
+/** Runs the Cloudflare site and one room, and hands over a way to open pages on it. */
+async function lake(play: (site: string, visit: (address: string) => Promise<Page>, room: Room) => Promise<void>) {
   const outDir = await mkdtemp(join(tmpdir(), 'duck-'));
   await build({ mode: 'cloudflare', logLevel: 'error', build: { outDir, emptyOutDir: true } });
   const site = await preview({ preview: { port: 4197, open: false }, build: { outDir }, logLevel: 'error' });
@@ -30,7 +36,19 @@ test('a friend joins by link, and both sail the same race', async () => {
     return page;
   };
   try {
-    const ann = await visit(site.resolvedUrls!.local[0]);
+    await play(site.resolvedUrls!.local[0], visit, room);
+    assert.deepEqual(errors, []);
+  } finally {
+    clearInterval(beat);
+    await browser.close();
+    await site.close();
+    await rm(outDir, { recursive: true });
+  }
+}
+
+test('a friend joins by link, and both sail the same race', () =>
+  lake(async (site, visit) => {
+    const ann = await visit(site);
     await ann.click('#friend1');
     await ann.fill('#fname', 'Ann');
     await ann.locator('#furl').waitFor();
@@ -65,11 +83,41 @@ test('a friend joins by link, and both sail the same race', async () => {
     await bo.click('#quit');
     await bo.locator('#menu').waitFor();
     assert.equal(await ann.locator('#hud').isVisible(), true);
-    assert.deepEqual(errors, []);
-  } finally {
-    clearInterval(beat);
-    await browser.close();
-    await site.close();
-    await rm(outDir, { recursive: true });
-  }
-});
+  }));
+
+// The players here are only names in the room, because three 3D pages at once are too much for a small test computer
+test('a TV shows every player, with a code typed in', () =>
+  lake(async (site, visit, room) => {
+    let names: string[] = [];
+    const [ann] = ['Ann', 'Bo'].map(name => {
+      const line = room.join({
+        send(text) {
+          const m: ToPlayer = JSON.parse(text);
+          if (m.k === 'room') names = m.crew.map(q => q.name);
+        },
+        close: () => {},
+      });
+      const key = name.padEnd(20, '-');
+      line.hear(JSON.stringify({ k: 'hi', name, key, make: name === 'Ann', easy: true }), Date.now());
+      return line;
+    });
+    assert.deepEqual(names, ['Ann', 'Bo']);
+
+    const tv = await visit(new URL('watch', site).href);
+    await tv.fill('#wcode', 'BCDFGH');
+    await tv.click('#wform button');
+    await tv.locator('#wsay', { hasText: 'Ann and Bo are here' }).waitFor();
+    ann.hear('{"k":"go"}', Date.now());
+    await tv.locator('.pane').nth(1).waitFor();
+    assert.deepEqual(await tv.locator('.pane b').allTextContents(), ['Ann', 'Bo']);
+    assert.equal(await tv.locator('#watch').isVisible(), false);
+    const spot = () => tv.evaluate(() => window.duck.S.boats.slice(0, 2).map(b => b.x + b.z));
+    const was = await spot();
+    await tv.waitForFunction(() => window.duck.S.t > -10);
+    const now = await spot();
+    for (const i of [0, 1]) assert.notEqual(now[i], was[i]);
+
+    // A reload comes back to the same race
+    await tv.reload();
+    await tv.locator('.pane').nth(1).waitFor();
+  }));

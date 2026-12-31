@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { create, wrap } from '../src/sim.ts';
-import { createSync, dressCrew } from '../src/sync.ts';
+import { createSync, dressCrew, dressPeople } from '../src/sync.ts';
 import type { Sync } from '../src/sync.ts';
 import type { Boat, RaceEvent } from '../src/types.ts';
-import { DO, createWire } from '../src/wire.ts';
+import { DO, WATCHERS, createWire } from '../src/wire.ts';
 import type { ToPlayer, ToRoom } from '../src/wire.ts';
 import { BEAT, createRoom } from '../worker/room.ts';
 
@@ -32,7 +32,7 @@ function world(delay: number, jitter = 0) {
     free.at = Math.max(free.at, now + delay + dice() * jitter);
     post.push({ at: free.at, go });
   };
-  function player(key: string) {
+  function player(key: string, watch = false) {
     const up = { at: 0 };
     const down = { at: 0 };
     const p = {
@@ -57,7 +57,8 @@ function world(delay: number, jitter = 0) {
           if (m.k !== 's') p.got.push(m);
           if (m.k === 'go') {
             const S = create({ seed: m.seed, easy: m.easy, night: 'classic', friends: m.names.length - 1 });
-            dressCrew(S.boats, m.names, m.you);
+            if (watch) dressPeople(S.boats, m.names);
+            else dressCrew(S.boats, m.names, m.you);
             p.sync = createSync(S, m.you, p.send);
           }
           if (m.k === 's') p.sync?.take(m, now);
@@ -65,7 +66,7 @@ function world(delay: number, jitter = 0) {
         }),
       close: () => {},
     });
-    p.send({ k: 'hi', name: key, key: key.padEnd(20, '-'), make: key === 'Ann', easy: true });
+    p.send(watch ? { k: 'watch' } : { k: 'hi', name: key, key: key.padEnd(20, '-'), make: key === 'Ann', easy: true });
     return p;
   }
   let beat = now;
@@ -195,6 +196,63 @@ test('a room turns away a third person, and a link to an old race', () => {
   const third = w.player('Di');
   w.run(1, []);
   assert.deepEqual(third.got, [{ k: 'no', why: 'full' }]);
+});
+
+test('a screen that watches sees both boats where they are, and cannot touch anything', () => {
+  const { run, player, a, b } = start(50, 20);
+  run(20, [a, b]);
+  const tv = player('TV', true);
+  tv.asleep = true;
+  run(2, [a, b, tv]);
+  assert.ok(tv.sync, 'nothing to watch');
+  assert.deepEqual(
+    tv.sync.S.boats.filter(q => q.you).map(q => q.name),
+    ['Ann', 'Bo'],
+  );
+  const sent = tv.sent;
+  const [ann, bo] = tv.sync.S.boats;
+  tv.send({ k: 'in', n: 99999, i: [[1, 1, 1, 0, DO.sorry]] });
+  tv.send({ k: 'go' });
+  tv.send({ k: 'name', name: 'Me' });
+  let apart = 0;
+  let jerk = 0;
+  let was = { x: ann.x, z: ann.z };
+  run(60, [a, b, tv], () => {
+    apart = Math.max(apart, Math.hypot(ann.x - a.sync.me.x, ann.z - a.sync.me.z));
+    apart = Math.max(apart, Math.hypot(bo.x - b.sync.me.x, bo.z - b.sync.me.z));
+    jerk = Math.max(jerk, Math.hypot(ann.x - was.x, ann.z - was.z));
+    was = { x: ann.x, z: ann.z };
+  });
+  assert.equal(ann.robot, false);
+  assert.ok(apart < 2.5, `a boat was drawn ${apart.toFixed(2)} m from where it is`); // it is a moment behind
+  assert.ok(jerk < 0.35, `moved ${jerk.toFixed(2)} in one frame`);
+  assert.equal(tv.sent, sent + 3, 'watching sent something');
+  const crew = a.got.filter(m => m.k === 'room').at(-1)!;
+  assert.deepEqual(
+    crew.crew.map(q => q.name),
+    ['Ann', 'Bo'],
+  );
+});
+
+test('watching works before the race, takes no seat and does not keep the room open', () => {
+  const w = world(10);
+  const early = w.player('TV', true);
+  w.run(1, []);
+  assert.deepEqual(early.got, [{ k: 'no', why: 'gone' }]);
+  const a = w.player('Ann');
+  w.run(1, []);
+  const tvs = Array.from({ length: WATCHERS + 1 }, () => w.player('TV', true));
+  w.run(1, []);
+  assert.deepEqual(tvs.pop()!.got, [{ k: 'no', why: 'full' }]);
+  const b = w.player('Bo');
+  w.run(1, []);
+  a.send({ k: 'go' });
+  w.run(1, [a, b]);
+  for (const p of [a, b, ...tvs]) assert.ok(p.sync, 'someone missed the start');
+  a.send({ k: 'bye' });
+  b.send({ k: 'bye' });
+  w.run(1, []);
+  for (const p of tvs) assert.deepEqual(p.got.at(-1), { k: 'no', why: 'gone' });
 });
 
 test('everything that changes on the lake is sent', () => {

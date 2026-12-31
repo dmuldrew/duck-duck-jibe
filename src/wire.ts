@@ -10,6 +10,8 @@ export type Act = (typeof DO)[keyof typeof DO];
 /** From the player's device to the room. */
 export type ToRoom =
   | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean }
+  /** Only wants to look on, instead of hi. */
+  | { k: 'watch' }
   | { k: 'name'; name: string }
   | { k: 'go' }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
@@ -17,7 +19,7 @@ export type ToRoom =
   | { k: 'bye' };
 /** Why there is no place in a room. cap = Cloudflare's free allowance for the day is used up, down = its server isn't working. */
 export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down';
-/** From the room to the player's device. */
+/** From the room to the player's device, or to one that only watches, which gets you = -1. */
 export type ToPlayer =
   | { k: 'no'; why: No }
   | { k: 'room'; crew: { name: string; here: boolean }[]; you: number; racing: boolean }
@@ -28,6 +30,8 @@ export type ToPlayer =
 
 /** People in one race. */
 export const SEATS = 2;
+/** Screens that can watch one race. */
+export const WATCHERS = 4;
 
 // Everything that changes during a race and that the other end can't work out for itself.
 const BOAT = [
