@@ -150,6 +150,7 @@ export type Wire = ReturnType<typeof createWire>;
 
 /** Does what a player did on one step. Both ends use this, so they agree. */
 export function play(S: Race, b: Boat, [, rudder, sheet, flags, act]: Move) {
+  if (b.robot) b.hold = false; // a boat that waits for the start by itself would go on waiting
   b.robot = false;
   b.rudder = rudder;
   b.easing = !!(flags & 1);

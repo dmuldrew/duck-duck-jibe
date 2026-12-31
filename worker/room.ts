@@ -119,7 +119,7 @@ export function createRoom(dice: () => number = Math.random) {
     } else if (m.k === 'go') go(now);
     else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {
       s.heard = now;
-      if (s.boat.robot) s.boat.robot = false;
+      if (s.boat.robot) Object.assign(s.boat, { robot: false, hold: false });
       const ok = m.i
         .slice(0, 60)
         .filter(q => Array.isArray(q) && q.length === 5 && q.every(Number.isFinite) && q[0] <= tick + 240);

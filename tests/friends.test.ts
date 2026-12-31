@@ -161,6 +161,15 @@ test('a boat sails itself while its player is away, and comes back with them', (
   assert.equal(bo.robot, false);
 });
 
+test('a boat whose player was slow to arrive still sets off', () => {
+  const { run, a, b } = start(40);
+  b.asleep = true;
+  run(6, [a, b]);
+  b.asleep = false;
+  run(20, [a, b]);
+  assert.ok(b.sync.me.v > 1, 'Bo never got going');
+});
+
 test('someone who loses their connection gets the same boat back', () => {
   const { run, player, a, b } = start(40);
   run(20, [a, b]);
