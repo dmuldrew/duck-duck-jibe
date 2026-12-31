@@ -987,9 +987,6 @@ button:active {
   font-weight: 800;
   overflow-wrap: anywhere;
 }
-#fopen {
-  padding: 10px 0;
-}
 #friends input:focus-visible {
   outline: 3px solid var(--ink);
 }

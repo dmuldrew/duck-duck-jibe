@@ -60,7 +60,7 @@ sequenceDiagram
 
 ## Watching on a big screen
 
-`/watch` shows every player's view at once, for a TV or laptop that everybody can see. Press New game there to set one up, or type in the code of a race that already exists. The code can also go in the address: `/watch?race=code`.
+`/watch` shows every player's view at once, for a TV or laptop that everybody can see. Play on a TV (under Raft up on the start screen) goes straight to it. Press New game there to set one up, or type in the code of a race that already exists. The code can also go in the address: `/watch?race=code`.
 
 A screen that watches says `watch` to the room instead of `hi`. It hears everything the players hear but has no seat, so it can't steer or start a race. The players do that on their own devices, or with [controllers plugged into the TV](#controllers-plugged-into-the-tv), so nobody has to walk up to it.
 

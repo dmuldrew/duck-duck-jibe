@@ -3003,7 +3003,7 @@ type Go = Extract<ToPlayer, { k: 'go' }>;
 let crew: Extract<ToPlayer, { k: 'room' }> | null = null;
 let invite: string | null = null; // the code from a friend's link, until it is used
 /** Joining with a code, from a friend or from the player's own TV. */
-let typing: '' | 'code' | 'tv' = '';
+let typing = false;
 let snag = ''; // what went wrong last, if anything
 const rooms = findRooms();
 const fname = $<HTMLInputElement>('fname');
@@ -3035,7 +3035,7 @@ const reopens = () =>
 function drawFriends() {
   const here = crew?.crew.filter(q => q.here).length ?? 0;
   const tv = !!crew?.tv; // set up from a TV, which has the code on it
-  text('fh', tv || typing === 'tv' ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite friends');
+  text('fh', tv ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite friends');
   text(
     'fsay',
     crew
@@ -3052,18 +3052,14 @@ function drawFriends() {
           (invite
             ? 'A friend wants to race you around the lake.'
             : typing
-              ? typing === 'tv'
-                ? 'On the TV or laptop, open this page and press New game. Then scan the code there, or type it here.'
-                : 'Type the six letters from the other screen.'
+              ? 'Type the six letters from the other screen.'
               : ''),
   );
   show('fscan', !!crew && here < SEATS && !tv);
-  show('ftype', !!typing && !link);
+  show('ftype', typing && !link);
   show('ftv', !!crew && !tv);
-  show('fopen', typing === 'tv' && !link);
   const page = watchPage();
-  for (const id of ['fopen', 'fwatch']) text(id, page.replace(/^https?:\/\//, ''));
-  $<HTMLAnchorElement>('fopen').href = page;
+  text('fwatch', page.replace(/^https?:\/\//, ''));
   if (link) {
     drawQR($('fqr'), linkTo(link.code));
     text('fbig', link.code);
@@ -3085,13 +3081,12 @@ function drawFriends() {
   text('fback', link ? 'Leave' : 'Back');
 }
 // With a mouse, the watch page opens in a window of its own, to drag onto a TV. On a phone or tablet it's a new tab.
-for (const id of ['fopen', 'fwatch'])
-  $(id).addEventListener('click', e => {
-    if (!matchMedia('(pointer: fine)').matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    e.preventDefault();
-    const size = `width=${Math.round(screen.availWidth * 0.8)},height=${Math.round(screen.availHeight * 0.8)}`;
-    open($<HTMLAnchorElement>(id).href, '_blank', `popup,noopener,${size}`);
-  });
+$('fwatch').addEventListener('click', e => {
+  if (!matchMedia('(pointer: fine)').matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  const size = `width=${Math.round(screen.availWidth * 0.8)},height=${Math.round(screen.availHeight * 0.8)}`;
+  open($<HTMLAnchorElement>('fwatch').href, '_blank', `popup,noopener,${size}`);
+});
 function connect(code: string, make: boolean) {
   snag = '';
   wear(NIGHTS.classic);
@@ -3099,7 +3094,7 @@ function connect(code: string, make: boolean) {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
-        typing = '';
+        typing = false;
         remember(code);
       }
       if (m.k === 'go') {
@@ -3146,21 +3141,20 @@ const openFriends = () => {
 $('friend1').onclick = () => {
   master();
   snag = '';
-  typing = '';
+  typing = false;
   openFriends();
   connect(newCode(), true);
 };
 const codeBox = $<HTMLInputElement>('fin');
-const askCode = (from: 'code' | 'tv') => {
+$('join1').onclick = () => {
   master();
   snag = '';
-  typing = from;
+  typing = true;
   codeBox.value = '';
   openFriends();
-  if (from === 'code') codeBox.focus();
+  codeBox.focus();
 };
-$('join1').onclick = () => askCode('code');
-$('tv1').onclick = () => askCode('tv');
+$('tv1').onclick = () => location.assign(watchPage());
 $('raft1').onclick = () => {
   show('menu', false);
   show('raft', true);
@@ -3189,7 +3183,7 @@ $('ffowl').onclick = () => {
 };
 $('fback').onclick = () => {
   leave();
-  typing = '';
+  typing = false;
   show('friends', false);
   menu();
 };
