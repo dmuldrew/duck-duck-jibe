@@ -168,13 +168,12 @@ test('a TV sets up a game, and a friend joins by typing its code', () =>
 
 test('one person plays on a TV, with a phone as the controller', () =>
   lake(async (site, visit) => {
-    // The link on the start screen opens the watch page in its own window
-    const bo = await visit(site);
-    await bo.click('#raft1');
-    await bo.click('#tv1');
-    const [tv] = await Promise.all([bo.context().waitForEvent('page'), bo.click('#fopen')]);
-    assert.equal(tv.url(), new URL('watch', site).href);
-    assert.equal(await bo.locator('#fopen').isVisible(), true);
+    // The button on the start screen goes straight to the watch page
+    const tv = await visit(site);
+    await tv.click('#raft1');
+    await tv.click('#tv1');
+    await tv.waitForURL(new URL('watch', site).href);
+    const bo = await visit('about:blank');
     await tv.click('#wnew');
     const code = await tv.locator('#wbig', { hasText: /./ }).textContent();
     await bo.goto(`${site}?race=${code}`);
