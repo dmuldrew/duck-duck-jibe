@@ -13,7 +13,11 @@
 - **Generative AI:** Yes. Tick code, graphics, sound and text: Claude wrote the code that draws the boats and plays the music, and wrote the words. Only the duck recording and the old tunes came from people.
 - **Pictures:** cover, banner, run-game background and screenshots are in this folder
 
-## Description (copy from here down)
+## Description
+
+To update the page, paste [`page-text.html`](page-text.html) into the HTML view of itch.io's editor, which keeps the bold text and tables. It says the same as the text below, so change both together.
+
+---
 
 **Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks who were here first.**
 
