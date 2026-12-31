@@ -295,6 +295,11 @@ button:active {
   font-size: 16px;
   padding: 6px 10px;
 }
+/* The spin has started. A beer still works, but it no longer asks for one. */
+#bribe.quiet {
+  background: none;
+  box-shadow: inset 0 0 0 2px #17303a40;
+}
 #dry {
   margin: 0;
   font-size: 13px;
@@ -1421,8 +1426,9 @@ button:active {
   background: var(--duck);
   color: var(--ink);
 }
-/* These two always work, so they never look switched off */
+/* These still work, so they don't look switched off */
 #rsteer,
+#remote > #rsorry.quiet,
 #remote > #rease:not(.on) {
   background: #24505d;
   color: var(--cream);

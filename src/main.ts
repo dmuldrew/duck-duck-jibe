@@ -1305,6 +1305,7 @@ $('turn1').onclick = $('turn2').onclick = () => setSpin(!autoSpin);
 setSpin(autoSpin);
 const penance = createPenance();
 const thinking = () => penance.thinking(me, autoSpin);
+const spinning = () => penance.spinning(me, autoSpin);
 const ponder = (dt: number) => {
   if (penance.step(me, autoSpin, dt)) sorry();
 };
@@ -1672,14 +1673,18 @@ const chore = (): Job => {
   if (owed === 'sorry') return owed;
   if (!me.finish && seen('ease')) return 'ease';
   if (canKite() && $('kite').classList.contains('alarm')) return 'kite';
-  return owed || (canKite() && !me.owe ? 'kite' : '');
+  if (owed) return spinning() ? '' : owed;
+  return canKite() && !me.owe ? 'kite' : '';
 };
 const face = (j: Job) => (j ? $(j).textContent!.trim() : '');
 const changed: Record<string, number> = {};
+const uncounted = (words: string) => words.replace(/ \(\d+\)$/, '');
 const pad = (id: string, words: string, on: boolean) => {
   const label = part(id);
   if (label.textContent !== words) {
-    if (!words.startsWith('Sorry') && !words.startsWith('So ')) changed[id] = performance.now();
+    // a countdown ticking over is still the same button
+    const same = uncounted(label.textContent!) === uncounted(words);
+    if (!same && !words.startsWith('Sorry') && !words.startsWith('So ')) changed[id] = performance.now();
     label.textContent = words;
   }
   $(id).classList.toggle('on', on);
@@ -1691,7 +1696,9 @@ function relay() {
   if (job && job !== was) buzz(40);
   input.ease = easing; // any time, because letting the sail out also slows you down
   const owed = amends();
-  pad('rsorry', face(owed) || 'Sorry', !!owed);
+  const late = owed === 'bribe' && spinning();
+  pad('rsorry', face(owed) || 'Sorry', !!owed && !late);
+  $('rsorry').classList.toggle('quiet', late);
   pad('rkite', canKite() ? face('kite') : 'Spinnaker', canKite());
   // under a sliding thumb the words stay put
   pad(
@@ -2500,10 +2507,13 @@ function hud(dt: number) {
       show('bribe', me.sorry && n > 0);
       text(
         'bribe',
-        n < c
+        (n < c
           ? 'Give 1 beer to skip one spin'
-          : `Give ${n} beer${n > 1 ? 's' : ''} to skip ${me.owe > 400 && n > 1 ? 'both' : 'it'}`,
+          : `Give ${n} beer${n > 1 ? 's' : ''} to skip ${me.owe > 400 && n > 1 ? 'both' : 'it'}`) +
+          (thinking() ? ` (${Math.ceil(penance.think())})` : ''),
       );
+      // a beer still works once the spin starts, but the moment to choose has passed
+      $('bribe').classList.toggle('quiet', spinning());
       show('dry', me.sorry && !me.beer);
     }
     text(

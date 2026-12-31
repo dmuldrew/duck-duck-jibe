@@ -70,6 +70,25 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
       assert.equal(await page.locator('#list li').count(), 6);
     }));
 
+test('the beer button counts down, then goes quiet when the spin starts but still works', () =>
+  open(DESK, async page => {
+    await page.click('#start');
+    await page.locator('#hud').waitFor();
+    await page.evaluate(() => {
+      const { S } = window.duck;
+      S.t = 30;
+      Object.assign(S.boats[0], { started: true, x: 0, z: 0, owe: 720, spun: 0, sorry: true, beer: 2 });
+    });
+    const beer = page.locator('#bribe');
+    await page.waitForFunction(() => /both \([123]\)$/.test(document.querySelector('#bribe')!.textContent!));
+    assert.equal(await beer.evaluate(e => e.classList.contains('quiet')), false);
+    await page.locator('#bribe.quiet').waitFor();
+    assert.equal(await beer.innerText(), 'Give 2 beers to skip both');
+    assert.equal(await page.locator('#how').innerText(), 'Spinning for you');
+    await beer.click();
+    await page.waitForFunction(() => window.duck.S.boats[0].owe === 0);
+  }));
+
 test('a game controller starts a race, sails, pauses and carries on', () =>
   open(DESK, async page => {
     await fakePads(page);
