@@ -125,7 +125,7 @@ test('a TV shows every player, with a code typed in', () =>
     const now = await spot();
     for (const i of [0, 1, 2, 3]) assert.notEqual(now[i], was[i]);
 
-    // Words for a player show at the upper right of that player's own view, clear of the clock and the button
+    // Words for a player show at the upper left of that player's own view, clear of the clock and the button
     PEOPLE.forEach((_, b) => {
       const words = { k: 'tell', t: 'You knocked a paddle boarder in', act: 'Bottom button: so sorry!', bad: true };
       lines[b].hear(JSON.stringify(words), Date.now());
@@ -135,7 +135,7 @@ test('a TV shows every player, with a code typed in', () =>
     const [clock, full] = [await box('#wclock'), await box('#wfull')];
     for (const i of [0, 1, 2, 3]) {
       const [pane, tell, card] = [await box('.pane', i), await box('.pane .tell', i), await box('.pane .card', i)];
-      assert.ok(tell.x >= pane.x && pane.x + pane.width - tell.x - tell.width < 20);
+      assert.ok(tell.x >= pane.x && tell.x - pane.x < 20 && tell.x + tell.width <= pane.x + pane.width);
       assert.ok(tell.y > pane.y && tell.y + tell.height < card.y);
       if (i < 2) assert.ok(tell.y >= Math.max(clock.y + clock.height, full.y + full.height));
     }
