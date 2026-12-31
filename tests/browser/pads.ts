@@ -9,16 +9,20 @@ export const fakePads = (page: Page) =>
     navigator.getGamepads = () => pads as Gamepad[];
   });
 /** Sets what a controller is doing now: buttons held down, and the sticks. */
-export const setPad = (page: Page, index: number, held: number[] = [], axes = [0, 0, 0, 0]) =>
+export const setPad = (page: Page, index: number, held: number[] = [], axes = [0, 0, 0, 0], pair = false) =>
   page.evaluate(
-    ([index, held, axes]) => {
-      const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: held.includes(i), value: +held.includes(i) }));
+    ([index, held, axes, pair]) => {
+      const buttons = Array.from({ length: pair ? 22 : 17 }, (_, i) => ({
+        pressed: held.includes(i),
+        value: +held.includes(i),
+      }));
       const all = (window as unknown as { pads: object[] }).pads;
-      all[index] = { index, connected: true, mapping: 'standard', id: 'Pretend', axes, buttons };
+      all[index] = { index, connected: true, mapping: 'standard', id: pair ? 'Joy-Con L+R' : 'Pretend', axes, buttons };
     },
-    [index, held, axes] as const,
+    [index, held, axes, pair] as const,
   );
-const frames = (page: Page) =>
+/** Lets the page look at the controllers. */
+export const frames = (page: Page) =>
   page.evaluate(() => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 export async function tapPad(page: Page, index: number, button: number) {
   await setPad(page, index, [button]);

@@ -51,6 +51,8 @@ Play with a friend, or on a TV with your phone as the controller. This is new an
 
 The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming your friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
 
+Two people can share a pair of Joy-Cons on the TV in Chrome. The watch page tells you which buttons to press.
+
 ## How to play
 
 - Drag the tiller to steer, or use A and D or the left and right arrow keys.

@@ -4,7 +4,7 @@
 import type { Boat, RaceEvent } from './types.ts';
 
 /** One press: the four directions also count when the stick is pushed. */
-export type Press = 'sorry' | 'kite' | 'pause' | 'view' | 'auto' | 'up' | 'down' | 'left' | 'right';
+export type Press = 'sorry' | 'kite' | 'pause' | 'view' | 'auto' | 'join' | 'up' | 'down' | 'left' | 'right';
 export interface Grip {
   /** -1 left to 1 right. */
   steer: number;
@@ -47,14 +47,47 @@ export function read(g: Raw): Grip {
   };
 }
 
+// ---- Sharing a pair of Joy-Cons ----
+// Chrome joins a left and a right Joy-Con into one controller as soon as both are connected. The TV can split them again, using the
+// Switch's own gesture. The rail buttons come last in the list, and nothing is turned for sideways use, so that happens here.
+const RAIL = { left: [18, 19], right: [20, 21] };
+/** Where each button of a sideways Joy-Con, rail up, is in the pair's list. The numbers in front are a normal controller's. */
+const HALF = {
+  left: { 0: 14, 1: 13, 2: 12, 3: 15, 4: 18, 5: 19, 6: 6, 8: 4, 9: 8 } as Record<number, number>,
+  right: { 0: 1, 1: 3, 2: 0, 3: 2, 4: 20, 5: 21, 7: 7, 8: 5, 9: 9 } as Record<number, number>,
+};
+type Side = keyof typeof HALF;
+export const isPair = (g: Raw & { id: string }) =>
+  g.mapping === 'standard' && g.buttons.length >= 22 && /joy-?con|057e/i.test(g.id);
+/** One half of a pair, as a controller of its own. */
+export function half(g: Raw, side: Side): Raw {
+  const [lx = 0, ly = 0, rx = 0, ry = 0] = g.axes;
+  const off = { pressed: false, value: 0 };
+  return {
+    mapping: 'standard',
+    axes: side === 'left' ? [ly, -lx] : [-ry, rx],
+    buttons: Array.from({ length: 17 }, (_, i) => g.buttons[HALF[side][i]] ?? off),
+  };
+}
+const both = (g: Raw, [a, b]: number[]) => !!g.buttons[a]?.pressed && !!g.buttons[b]?.pressed;
+/** Halves get numbers of their own: this much more than the pair's. */
+const APART = { left: 100, right: 200 };
+export const isHalf = (index: number) => index >= APART.left;
+/** Whole, left or right. */
+export const kind = (index: number) => Math.floor(index / 100);
+
 export interface Pad extends Grip {
   index: number;
   /** Pressed since the last look. */
   hit: Set<Press>;
   /** Somebody is using it right now. */
   busy: boolean;
+  /** A pair of Joy-Cons, and whether its players have yet to say if they are sharing it. */
+  pair?: 'undecided' | 'decided';
 }
-export function createPads() {
+/** swap hears that whoever held any of these controllers now holds another. */
+export function createPads(swap?: (was: number[], now: number) => void) {
+  const shared = new Map<number, boolean>();
   const was = new Map<number, Set<Press>>();
   const list = () => {
     try {
@@ -64,12 +97,32 @@ export function createPads() {
     }
   };
   return {
-    /** Call it once a frame. */
-    poll(): Pad[] {
-      const pads = list().map(g => {
+    /** Call it once a frame. choosing = players may split or join a pair now, when there is a swap to hear about it. */
+    poll(choosing = false): Pad[] {
+      const see = (g: Raw, index: number, join = false, pair?: Pad['pair']): Pad => {
         const grip = read(g);
-        const hit = new Set([...grip.down].filter(p => !was.get(g.index)?.has(p)));
-        return { ...grip, index: g.index, hit, busy: !!(grip.steer || grip.trim || grip.ease || grip.down.size) };
+        if (join) grip.down.add('join');
+        const hit = new Set([...grip.down].filter(p => !was.get(index)?.has(p)));
+        return { ...grip, index, hit, busy: !!(grip.steer || grip.trim || grip.ease || grip.down.size), pair };
+      };
+      const pads = list().flatMap(g => {
+        const i = g.index;
+        if (!swap || !isPair(g)) return see(g, i);
+        const sides = (['left', 'right'] as const).filter(side => both(g, RAIL[side]));
+        const whole = both(g, [4, 5]);
+        if (choosing || !shared.has(i)) {
+          if (sides.length && !shared.get(i)) {
+            shared.set(i, true);
+            swap([i], i + APART[sides[0]]);
+          } else if (whole && !sides.length && shared.get(i) !== false) {
+            shared.set(i, false);
+            swap([i + APART.left, i + APART.right], i);
+          }
+        }
+        if (!shared.get(i)) return see(g, i, whole, shared.has(i) ? 'decided' : 'undecided');
+        return (['left', 'right'] as const).map(side =>
+          see(half(g, side), i + APART[side], both(g, RAIL[side]), 'decided'),
+        );
       });
       was.clear();
       for (const p of pads) was.set(p.index, p.down);
