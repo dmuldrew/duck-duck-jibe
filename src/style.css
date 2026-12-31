@@ -1053,6 +1053,7 @@ button:active {
   flex: 1;
   text-align: left;
 }
+#pad2,
 .panel .row button {
   background: #17303a1f;
 }
