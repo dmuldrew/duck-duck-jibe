@@ -1471,7 +1471,8 @@ button:active {
   border-radius: 50%;
   background: var(--cream);
 }
-/* The same slot stood on end. It's faint while auto trim has the sail, and lit once the player has it. */
+/* The same slot stood on end. The slot is faint while auto trim has the sail, and lit once
+   the player has it. The knob is always bright, so it can be found at a glance. */
 #remote > #rease {
   padding-right: 56px;
 }
@@ -1485,11 +1486,10 @@ button:active {
   right: 12px;
   width: 36px;
   border-radius: 99px;
-  background: #17303a;
-  opacity: 0.55;
+  background: #17303a8c;
 }
 #rease.hand b {
-  opacity: 1;
+  background: #17303a;
 }
 #rease b::before,
 #rease b::after {
@@ -1499,7 +1499,7 @@ button:active {
   left: calc(50% - 8px);
   width: 16px;
   height: 11px;
-  background: var(--cream);
+  background: #fff4dc8c;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 #rease b::after {
@@ -1519,9 +1519,6 @@ button:active {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #9db3b5;
-}
-#rease.hand i {
   background: var(--cream);
 }
 @media (orientation: portrait) {
