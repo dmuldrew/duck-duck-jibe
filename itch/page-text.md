@@ -72,7 +72,6 @@ If there's no sound, tap the screen or press a key once. Browsers don't count a 
 - To go upwind, sail along the edge of the red wedge on the dial.
 - When a strong gust hits, hold "ease sail" until it passes.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
-- Or use a game controller, as described above.
 
 **Keyboard**
 
