@@ -1412,6 +1412,17 @@ button:active {
   border-radius: 50%;
   background: var(--cream);
 }
+@media (orientation: portrait) {
+  #rtop {
+    flex-wrap: wrap;
+    align-content: start;
+  }
+  #rtop p {
+    order: 1;
+    flex: 1 0 100%;
+    text-align: center;
+  }
+}
 @media (orientation: landscape) {
   #remote {
     grid-template-rows: auto 2fr 3fr;
