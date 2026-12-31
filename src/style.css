@@ -908,6 +908,29 @@ button:active {
 #flink input {
   flex: 1 1 200px;
 }
+.code {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.scan {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.scan svg {
+  width: clamp(150px, 30vmin, 420px);
+  background: #fff;
+  fill: #000;
+  border-radius: 12px;
+}
+/* Big enough to scan from the sofa */
+#wscan svg {
+  width: clamp(150px, 46vmin, 640px);
+}
+.scan b {
+  font-size: clamp(24px, 5vmin, 64px);
+  line-height: 1.1;
+}
 #fgo:disabled,
 #ffowl:disabled {
   opacity: 0.45;

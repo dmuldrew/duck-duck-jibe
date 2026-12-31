@@ -157,8 +157,8 @@
               /></svg
             ><span><small>Themes and events</small><b id="night0">Classic sunset</b></span></button
           ><button id="hot1" hidden><small id="hot2"></small><b id="hot0"></b></button
-          ><button id="friend1" hidden>Race a friend</button><button id="board1">Leaderboards</button
-          ><button id="rules1">Who gives way?</button
+          ><button id="friend1" hidden>Race a friend</button><button id="join1" hidden>Join with a code</button
+          ><button id="board1">Leaderboards</button><button id="rules1">Who gives way?</button
           ><button id="arrows1" aria-pressed="false" hidden>Arrow keys: steer</button
           ><button id="help1" aria-pressed="true">Right-of-way help on</button
           ><button id="tune1" aria-pressed="true">Music on</button
@@ -200,10 +200,23 @@
           >Your sailor name <input id="fname" maxlength="16" autocomplete="off" enterkeyhint="done" /></label
         ><div id="flink" class="row"
           ><input id="furl" readonly aria-label="Link to this race" /><button id="fcopy">Copy link</button></div
+        ><div id="fscan" class="scan"
+          ><svg id="fqr" role="img" aria-label="Code to scan with a phone camera"></svg
+          ><b id="fbig" class="code"></b></div
+        ><label id="ftype" class="who"
+          >Race code
+          <input
+            id="fin"
+            class="code"
+            maxlength="7"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            enterkeyhint="go" /></label
         ><ol id="fcrew"></ol
         ><small id="ftv" hidden
           >To watch on a TV or laptop, open <a id="fwatch" target="_blank"></a> there and type
-          <b id="fcode"></b>.</small
+          <b id="fcode" class="code"></b>.</small
         ><button class="go" id="fgo">Start race</button><button class="go" id="ffowl" hidden>Fowl Play</button
         ><div class="row"><button id="fback">Back</button></div></div
       ></div

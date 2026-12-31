@@ -1,14 +1,16 @@
 // The page for a TV or laptop that everyone looks at: each player's view of the race, side by side. It only watches, so nothing here steers.
 import { points, pts } from './deeds.ts';
 import { $ } from './dom.ts';
-import { findRooms, invited, openWatch } from './friends.ts';
+import { findRooms, invited, linkTo, newCode, openWatch, readCode } from './friends.ts';
 import type { Link } from './friends.ts';
 import { NIGHTS } from './nights.ts';
+import { drawQR } from './qr.ts';
 import { createScene } from './scene.ts';
 import { create } from './sim.ts';
 import { createSync, dressPeople } from './sync.ts';
 import type { Sync } from './sync.ts';
 import type { Boat, Race } from './types.ts';
+import { SEATS } from './wire.ts';
 import type { No, ToPlayer } from './wire.ts';
 
 const show = (id: string, on: boolean) => {
@@ -107,10 +109,11 @@ const APART: Record<No | 'lost', string> = {
   down: 'Races with friends are not working right now. Try again later.',
   lost: 'Lost the connection to the race. Check your internet and try again.',
 };
-function join(race: string) {
+const HOW = 'Scan this with a phone, or open the game there, tap Join with a code and type the letters.';
+function join(race: string, make = false) {
   snag = '';
   link?.leave();
-  link = openWatch(rooms!, race, {
+  link = openWatch(rooms!, race, make, {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
@@ -139,17 +142,27 @@ function join(race: string) {
 }
 $('wform').onsubmit = e => {
   e.preventDefault();
-  const race = code.value.trim().toLowerCase();
-  if (/^[a-z]{6}$/.test(race) && rooms) return join(race);
+  const race = readCode(code.value);
+  if (race && rooms) return join(race);
   snag = 'A race code is six letters. Players see it on the Race a friend screen.';
   words();
 };
+
+$('wnew').onclick = () => join(newCode(), true);
 
 /** The panel in the middle: a code to type in, who is here, or who won. Away while they race. */
 function words() {
   const done = !!sync && (ended || views.every(v => v.boat.finish));
   show('watch', !sync || done);
-  show('wform', !link);
+  const names = crew?.crew.filter(q => q.here).map(q => q.name) ?? [];
+  const room = !!crew && names.length < SEATS; // somebody can still join
+  show('wform', !link && !!rooms);
+  show('wnew', !link && !!rooms);
+  show('wscan', room);
+  if (room && link) {
+    drawQR($('wqr'), linkTo(link.code));
+    text('wbig', link.code);
+  }
   show('wlist', done);
   show('wclock', !!sync);
   if (done) {
@@ -159,7 +172,10 @@ function words() {
     const people = order.filter(b => b.human).map(pts);
     if (S.free) text('wtitle', people.length > 1 && people[0] === people[1] ? 'A tie!' : `${name} won!`);
     else text('wtitle', !finish ? 'The race is over' : best ? `${name} came in ${nth(best + 1)}` : `${name} won!`);
-    text('wsay', 'The next one will show up here when somebody starts it.');
+    text(
+      'wsay',
+      room ? `${HOW} The next one will show up here.` : 'The next one will show up here when somebody starts it.',
+    );
     $('wlist').replaceChildren(
       ...order.map((b, i) => {
         const li = document.createElement('li');
@@ -172,17 +188,19 @@ function words() {
     );
     return;
   }
-  text('wtitle', crew ? 'Waiting for the start' : 'Watch a race');
-  const names = crew?.crew.filter(q => q.here).map(q => q.name) ?? [];
+  text('wtitle', !crew ? 'Watch a race' : room ? 'Join the race' : 'Waiting for the start');
   text(
     'wsay',
     !rooms
       ? 'Races with friends are not part of this copy of the game.'
       : crew
-        ? `${names.join(' and ')} ${names.length === 1 ? 'is' : 'are'} here. The race will show up when somebody starts it.`
+        ? room
+          ? `${names.length ? `${names.join(' and ')} is here, and needs somebody to race.` : 'Two people can play.'} ${HOW}`
+          : `${names.join(' and ')} are here. Either of them can start, and it will show up here.`
         : link
           ? 'Rowing out to the start.'
-          : snag || "See every player's view on one screen. Type the code from the Race a friend screen.",
+          : snag ||
+            "See every player's view on one screen. Start a new game here for two people to join on their phones, or type the code of a race to watch it.",
   );
 }
 function doing(b: Boat) {

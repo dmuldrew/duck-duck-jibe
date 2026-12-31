@@ -15,16 +15,21 @@
     <div id="watch" class="sheet"
       ><div class="panel"
         ><h2 id="wtitle">Watch a race</h2><p id="wsay" role="status"></p><ol id="wlist" hidden></ol
+        ><div id="wscan" class="scan" hidden
+          ><svg id="wqr" role="img" aria-label="Code to scan with a phone camera"></svg
+          ><b id="wbig" class="code"></b></div
+        ><button class="go" id="wnew" autofocus>New game</button
         ><form id="wform" class="row"
           ><input
             id="wcode"
+            class="code"
             aria-label="Race code"
             placeholder="Race code"
-            maxlength="6"
+            maxlength="7"
             autocomplete="off"
             autocapitalize="none"
             spellcheck="false"
-          /><button class="go">Watch</button></form
+          /><button>Watch</button></form
         ></div
       ></div
     >

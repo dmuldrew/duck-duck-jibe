@@ -44,9 +44,9 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 Two people can share the lake, each on their own device. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io.
 
-- Tap "Race a friend" and send them the link. When they arrive, either of you can start a race or three minutes of Fowl Play.
+- Tap "Race a friend", then send them the link or let them scan the QR code. They can also tap "Join with a code" and type the six letters. When they arrive, either of you can start a race or three minutes of Fowl Play.
 - The computer boats sail too. In Fowl Play, ramming your friend scores every time.
-- To show both views side by side on a TV or laptop, open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there and type the code from the Race a friend screen.
+- To show both views side by side on a TV or laptop, open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there and press "New game". Both of you join from your phones. To watch a game that already exists, type its code instead.
 - Games with a friend are always on the Classic sunset night, and their scores don't go on the leaderboards.
 
 ## How to play
@@ -108,26 +108,26 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 
 ## Where things are
 
-| File               | What's in it                                                                            |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| `src/sim.ts`       | The race: wind, boats, penalties, computer sailors, ducks, planes. No drawing, no page  |
-| `src/nights.ts`    | Race nights such as Halloween, and the visitor each one brings                          |
-| `src/types.ts`     | The shapes shared between files. Start here to see what a race is made of               |
-| `src/main.ts`      | Controls, on-screen instruments, messages, menus and the flow of a race                 |
-| `src/scene.ts`     | Draws the lake, boats, ducks and camera                                                 |
-| `src/looks.ts`     | Shapes of sailors, dogs, birds and paddle boarders                                      |
-| `src/dress.ts`     | Costumes, scenery and visitors for race nights                                          |
-| `src/committee.ts` | The race committee's barge                                                              |
-| `src/seattle.ts`   | The shore, bridges, Space Needle and Mount Rainier                                      |
-| `src/solid.ts`     | The boxes, cones, balls and tubes everything is built from                              |
-| `src/music.ts`     | The tunes. `ambience.ts` and `quack.ts` are the lake and the ducks                      |
-| `src/board.ts`     | Leaderboards                                                                            |
-| `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them      |
-| `src/deeds.ts`     | What each bad deed scores                                                               |
-| `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, and `wire.ts` lists what is sent |
-| `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`                      |
-| `src/school.ts`    | The How to sail pages                                                                   |
-| `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks              |
+| File               | What's in it                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `src/sim.ts`       | The race: wind, boats, penalties, computer sailors, ducks, planes. No drawing, no page                             |
+| `src/nights.ts`    | Race nights such as Halloween, and the visitor each one brings                                                     |
+| `src/types.ts`     | The shapes shared between files. Start here to see what a race is made of                                          |
+| `src/main.ts`      | Controls, on-screen instruments, messages, menus and the flow of a race                                            |
+| `src/scene.ts`     | Draws the lake, boats, ducks and camera                                                                            |
+| `src/looks.ts`     | Shapes of sailors, dogs, birds and paddle boarders                                                                 |
+| `src/dress.ts`     | Costumes, scenery and visitors for race nights                                                                     |
+| `src/committee.ts` | The race committee's barge                                                                                         |
+| `src/seattle.ts`   | The shore, bridges, Space Needle and Mount Rainier                                                                 |
+| `src/solid.ts`     | The boxes, cones, balls and tubes everything is built from                                                         |
+| `src/music.ts`     | The tunes. `ambience.ts` and `quack.ts` are the lake and the ducks                                                 |
+| `src/board.ts`     | Leaderboards                                                                                                       |
+| `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them                                 |
+| `src/deeds.ts`     | What each bad deed scores                                                                                          |
+| `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, `wire.ts` lists what is sent, and `qr.ts` draws the QR code |
+| `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`                                                 |
+| `src/school.ts`    | The How to sail pages                                                                                              |
+| `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks                                         |
 
 `sim.ts` moves the race on 60 times a second and lists what happened as events. `scene.ts` and `main.ts` read it to draw, make noise and talk to you, and never change where the boats go except through the controls. The same seed always gives the same race, which makes problems easy to repeat.
 

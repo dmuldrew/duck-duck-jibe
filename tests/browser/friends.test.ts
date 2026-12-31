@@ -125,6 +125,31 @@ test('a TV shows every player, with a code typed in', () =>
     await tv.locator('.pane').nth(1).waitFor();
   }));
 
+test('a TV sets up a game, and a friend joins by typing its code', () =>
+  lake(async (site, visit, room) => {
+    const tv = await visit(new URL('watch', site).href);
+    await tv.click('#wnew');
+    await tv.locator('#wqr path').waitFor();
+    const code = (await tv.textContent('#wbig'))!;
+    assert.match(code, /^[a-z]{6}$/);
+    assert.equal(await tv.getAttribute('#wqr', 'data-link'), `${site}?race=${code}`);
+
+    const bo = await visit(site);
+    await bo.click('#join1');
+    await bo.fill('#fin', 'abc');
+    await bo.click('#fgo');
+    await bo.locator('#fsay', { hasText: 'six letters' }).waitFor();
+    await bo.fill('#fname', 'Bo');
+    await bo.fill('#fin', code.toUpperCase());
+    await bo.press('#fin', 'Enter');
+    await tv.locator('#wsay', { hasText: 'Bo is here' }).waitFor();
+    crew(room, 'Ann', 'join');
+    await tv.locator('#wscan').waitFor({ state: 'hidden' });
+    await bo.locator('#fgo:enabled').click();
+    await bo.locator('#hud').waitFor();
+    await tv.locator('.pane').nth(1).waitFor();
+  }));
+
 test('friends can play Fowl Play, with both scores on show', () =>
   lake(async (site, visit, room) => {
     crew(room, 'Ann', 'make');

@@ -10,8 +10,8 @@ export type Act = (typeof DO)[keyof typeof DO];
 /** From the player's device to the room. */
 export type ToRoom =
   | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean }
-  /** Only wants to look on, instead of hi. */
-  | { k: 'watch' }
+  /** Only wants to look on, instead of hi. make = a big screen setting up a game for others to join. */
+  | { k: 'watch'; make?: boolean }
   | { k: 'name'; name: string }
   /** Start a race, or Fowl Play. */
   | { k: 'go'; fowl?: boolean }
