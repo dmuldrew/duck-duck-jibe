@@ -96,9 +96,22 @@ Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in 
 
 If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
 
+## Raft up: party mode (experimental)
+
+Play with up to three friends, or on a TV with your phones as the controllers. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
+
+- **Invite friends.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
+- **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here".
+- **Game controllers on the TV.** Pair up to four with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed. [Joy-Cons](#joy-cons-on-the-tv) join in their own way.
+- **Join with a code.** Type the six letters from a friend or a TV.
+
+The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
+
+Each home network can keep these games open for six hours a day in total. The time counts for whoever sets a game up, so joining a friend's game somewhere else is free.
+
 ### Joy-Cons on the TV
 
-In Chrome, one person can play with the pair, or two can share it. To play as one, press L and R together to join, then use the buttons above. To share, turn each Joy-Con sideways with its rail up:
+In Chrome, one person can play with the pair, or two can share it. To play as one, press L and R together to join, then use the [usual buttons](#play-with-a-game-controller). To share, turn each Joy-Con sideways with its rail up:
 
 | What it does                                  | Left Joy-Con, sideways | Right Joy-Con, sideways |
 | --------------------------------------------- | ---------------------- | ----------------------- |
@@ -109,19 +122,6 @@ In Chrome, one person can play with the pair, or two can share it. To play as on
 | Say sorry, then give a beer to skip the spins | ◀ or ▼                 | A or X                  |
 
 A sideways Joy-Con stays on auto trim.
-
-## Raft up: party mode (experimental)
-
-Play with up to three friends, or on a TV with your phones as the controllers. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
-
-- **Invite friends.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
-- **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here".
-- **Game controllers on the TV.** Pair up to four with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed.
-- **Join with a code.** Type the six letters from a friend or a TV.
-
-The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
-
-Each home network can keep these games open for six hours a day in total. The time counts for whoever sets a game up, so joining a friend's game somewhere else is free.
 
 ## Credits
 
