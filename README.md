@@ -8,6 +8,8 @@ Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced s
 
 [Or play it on itch.io](https://dmuldrew.itch.io/duck-duck-jibe)
 
+Got a game controller? Pair it and press a button. [Here's what the buttons do](#play-with-a-game-controller).
+
 ![Racing downwind under a duck-faced spinnaker, with Mount Rainier and the Space Needle behind](itch/screenshot-1.png)
 
 ## On the water
@@ -40,6 +42,25 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 ![Pirate night: a pirate ship fires cannonballs at your boat while ducks in bandanas paddle past](itch/screenshot-4.png)
 
+## Play with a game controller
+
+Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. This is new, so expect a few rough edges.
+
+- **On your phone or computer:** pair the controller with it, open the game and press any button. This works on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev) and on itch.io.
+- **On a TV:** pair the controller with the computer showing [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch), press "New game", then press a button on the controller to join. You can race the computer boats alone, with no phone needed. This is only on the main site.
+
+| Control                                            | What it does                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Left stick, or left and right on the direction pad | Steer                                                                             |
+| Any shoulder button or trigger                     | Ease the sail while you hold it                                                   |
+| Bottom or right button                             | Say sorry, then give a beer, if you have one, to skip the spins. In menus, choose |
+| Top or left button                                 | Spinnaker up or down                                                              |
+| Right stick, or up and down on the direction pad   | Trim the sail yourself. Press the stick to go back to auto trim                   |
+| Menu or +                                          | Pause (not on the TV)                                                             |
+| View or −                                          | Change the view (not on the TV)                                                   |
+
+If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
+
 ## Raft up: party mode (experimental)
 
 Play with a friend, or on a TV with your phone as the controller. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
@@ -60,7 +81,7 @@ The watch page can also show a game that already exists. Type its code there. In
 - Sail along the edge of the red wedge on the dial to go upwind.
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
-- Or use a game controller, such as a Switch, Xbox or PlayStation one. Pair it with your phone or computer and press a button. The left stick steers, the right stick trims, and a shoulder button eases the sail. The bottom button says sorry or gives a beer, and the top one is for the spinnaker.
+- Or use a game controller. [Here's what the buttons do](#play-with-a-game-controller).
 - New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
