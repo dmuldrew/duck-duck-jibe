@@ -61,6 +61,11 @@ Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in 
 
 If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
 
+**Joy-Cons on the TV:** in Chrome, one person can play with the pair, or two can share it.
+
+- **As one controller:** press L and R together to join.
+- **One each:** turn your Joy-Con sideways with its rail up, then press SL and SR on it to join. The stick steers, and SL or SR eases the sail. The other buttons go by where they are, as in the table. The sail stays on auto trim.
+
 ## Raft up: party mode (experimental)
 
 Play with up to three friends, or on a TV with your phones as the controllers. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
@@ -72,7 +77,7 @@ Play with up to three friends, or on a TV with your phones as the controllers. T
 
 The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
 
-Two people can share a pair of Joy-Cons on the TV in Chrome. The watch page tells you which buttons to press.
+Each home network can keep these games open for six hours a day in total. The time counts for whoever sets a game up, so joining a friend's game somewhere else is free.
 
 ## How to play
 
@@ -158,6 +163,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`. `speaker.ts` is its sound                      |
 | `src/school.ts`    | The How to sail pages                                                                                              |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks                                         |
+| `worker/`          | The Cloudflare site. `room.ts` runs races with friends, `scores.ts` the leaderboards and `door.ts` the daily limit |
 
 `sim.ts` moves the race on 60 times a second and lists what happened as events. `scene.ts` and `main.ts` read it to draw, make noise and talk to you, and never change where the boats go except through the controls. The same seed always gives the same race, which makes problems easy to repeat.
 
