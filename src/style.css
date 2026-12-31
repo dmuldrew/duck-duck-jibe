@@ -1622,6 +1622,59 @@ button:active {
 .pane .act i[data-pad='3'] {
   --d: var(--duck);
 }
+/* one strip for everyone, with the clock in the middle of it */
+#wlead {
+  position: fixed;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: clamp(28px, 5vmin, 72px);
+  padding: 0 2.2vmin;
+  background: #17303ae6;
+  color: var(--cream);
+  font-size: clamp(13px, 2.4vmin, 34px);
+  white-space: nowrap;
+}
+#wlead > div {
+  display: flex;
+  gap: 1.6vmin;
+  align-items: baseline;
+  min-width: 0;
+  max-width: calc(50% - 9vmin);
+}
+#wlead b {
+  color: #9fe3f2;
+  font-size: 0.87em;
+}
+#wlead ol {
+  display: flex;
+  gap: 1.8vmin;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+#wlead li {
+  display: flex;
+  gap: 0.6vmin;
+  min-width: 0;
+  font-weight: 700;
+}
+#wlead li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#wlead li.you {
+  color: var(--duck);
+}
+/* no room for both lists on a tall, narrow screen */
+@media (max-aspect-ratio: 1) {
+  #wlead #lduck {
+    display: none;
+  }
+}
 #wclock {
   position: fixed;
   top: 0;

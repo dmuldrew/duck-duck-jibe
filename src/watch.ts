@@ -4,6 +4,8 @@ import { badTrim, drawDial } from './dial.ts';
 import { $ } from './dom.ts';
 import { PARTY, findRooms, invited, linkTo, newCode, openWatch, readCode } from './friends.ts';
 import type { Link } from './friends.ts';
+import { three } from './leaders.ts';
+import type { Row } from './leaders.ts';
 import { NIGHTS } from './nights.ts';
 import { drawQR } from './qr.ts';
 import { createScene } from './scene.ts';
@@ -213,6 +215,7 @@ function words() {
   show('wsound', !!crew?.tv);
   show('wlist', done);
   show('wclock', !!sync);
+  if (!sync || done) show('wlead', false);
   if (done) {
     const order = S.free ? [...S.boats].sort((a, b) => +!!b.human - +!!a.human || pts(b) - pts(a)) : S.order();
     const best = order.findIndex(b => b.human);
@@ -265,8 +268,27 @@ function doing(b: Boat) {
   }
   return `${lap}, ${b.robot ? 'sailing itself' : knots}`;
 }
+/** The top three, and any player further back. */
+const ahead = (order: Boat[], value: (b: Boat) => string) =>
+  order.flatMap((b, i): Row[] => (i < 3 || b.human ? [[`${i + 1}`, b.name, value(b), !!b.human]] : []));
+function leaders(order: Boat[]) {
+  const worst = [...S.boats].sort((a, b) => pts(b) - pts(a));
+  text('lt1', S.free ? 'Fowl Play' : 'This race');
+  three('l1', S.free ? ahead(worst, b => `${pts(b)}`) : ahead(order, () => ''), '');
+  show('lduck', !S.free);
+  three(
+    'l2',
+    worst
+      .filter(b => pts(b) > 0)
+      .slice(0, 3)
+      .map((b, i) => [`${i + 1}`, b.name, `${pts(b)}`, !!b.human]),
+    'All behaving',
+  );
+}
 function labels() {
   const order = S.order();
+  show('wlead', S.t >= 0);
+  leaders(order);
   for (const v of views) {
     if (S.free) put(v.place, points(pts(v.boat)).split(' ')[0]);
     else put(v.place, nth(v.boat.finish ? v.boat.place! : order.indexOf(v.boat) + 1));

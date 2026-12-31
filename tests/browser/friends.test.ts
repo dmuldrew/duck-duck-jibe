@@ -122,6 +122,10 @@ test('a TV shows every player, with a code typed in', () =>
     const now = await spot();
     for (const i of [0, 1]) assert.notEqual(now[i], was[i]);
 
+    // Once they are off, the strip along the top lists both players, wherever they are
+    await tv.waitForFunction(() => window.duck.S.t > 0.5);
+    assert.deepEqual((await tv.locator('#l1 .you span').allTextContents()).sort(), ['Ann', 'Bo']);
+
     // A reload comes back to the same race
     await tv.reload();
     await tv.locator('.pane').nth(1).waitFor();

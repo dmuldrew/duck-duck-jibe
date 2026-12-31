@@ -11,6 +11,7 @@ import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
 import { findRooms, invited, linkTo, newCode, openLink, readCode, remember, wasIn, watchPage } from './friends.ts';
 import type { Link } from './friends.ts';
+import { three } from './leaders.ts';
 import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
 import { NIGHTS, onNow } from './nights.ts';
@@ -2273,23 +2274,6 @@ function pin(dt: number) {
 let slow = 0;
 // Top three during the race. In the countdown it shows the all-time boards, then the race as it stands.
 let leadT = 0;
-type Row = [rank: string, name: string, value: string, mine?: boolean];
-const three = (id: string, rows: Row[], none: string) => {
-  const sig = JSON.stringify(rows) + none;
-  if ($(id).dataset.sig === sig) return;
-  $(id).dataset.sig = sig;
-  $(id).replaceChildren(
-    ...(rows.length ? rows : [['', none, ''] as Row]).map(([n, name, v, mine]) => {
-      const li = document.createElement('li');
-      const s = document.createElement('span');
-      if (mine) li.className = 'you';
-      s.textContent = name;
-      li.style.flexShrink = name.length > 10 ? '1' : '0';
-      li.append(n, s, v);
-      return li;
-    }),
-  );
-};
 function leaders(o: Boat[]) {
   if (S.free) {
     text('lt1', !sync ? 'All time' : solo() ? 'You' : 'You two');
