@@ -1,0 +1,215 @@
+// Races with friends: a room and two players, joined by a pretend network with a delay. No real clock, so it runs fast.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { create, wrap } from '../src/sim.ts';
+import { createSync, dressCrew } from '../src/sync.ts';
+import type { Sync } from '../src/sync.ts';
+import type { Boat, RaceEvent } from '../src/types.ts';
+import { DO, createWire } from '../src/wire.ts';
+import type { ToPlayer, ToRoom } from '../src/wire.ts';
+import { BEAT, createRoom } from '../worker/room.ts';
+
+/** Sails like a simple player: along the good course, with the odd wobble. */
+function helm(b: Boat, sync: Sync, now: number, wobble: number) {
+  const { S } = sync;
+  const want =
+    b.owe && b.sorry ? (b.part ? S.clearRudder(b) : 1) : Math.max(-1, Math.min(1, S.guide(b).off * 2.5)) + wobble;
+  b.rudder += Math.max(-0.1, Math.min(0.1, Math.max(-1, Math.min(1, want)) - b.rudder));
+  b.auto = Math.floor(now / 20_000) % 2 === 0;
+  if (!b.auto) b.sheet = 0.5 + 0.4 * Math.sin(now / 900);
+  b.easing = S.puff.on && b.puff > 0.5;
+  if (!b.sorry) sync.act(DO.sorry);
+}
+
+function world(delay: number, jitter = 0) {
+  let now = 1000;
+  let n = 7;
+  const dice = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  const room = createRoom(dice);
+  const post: { at: number; go: () => void }[] = [];
+  const later = (free: { at: number }, go: () => void) => {
+    // messages on one connection are late together, never out of order
+    free.at = Math.max(free.at, now + delay + dice() * jitter);
+    post.push({ at: free.at, go });
+  };
+  function player(key: string) {
+    const up = { at: 0 };
+    const down = { at: 0 };
+    const p = {
+      got: [] as ToPlayer[],
+      events: [] as RaceEvent[],
+      sync: null as Sync | null,
+      asleep: false,
+      bytes: 0,
+      sent: 0,
+      send: (m: ToRoom) => {
+        const text = JSON.stringify(m);
+        p.sent++;
+        later(up, () => line.hear(text, now));
+      },
+      drop: () => line.gone(now),
+    };
+    const line = room.join({
+      send: text =>
+        later(down, () => {
+          const m: ToPlayer = JSON.parse(text);
+          p.bytes += text.length;
+          if (m.k !== 's') p.got.push(m);
+          if (m.k === 'go') {
+            const S = create({ seed: m.seed, easy: m.easy, night: 'classic', friends: m.names.length - 1 });
+            dressCrew(S.boats, m.names, m.you);
+            p.sync = createSync(S, m.you, p.send);
+          }
+          if (m.k === 's') p.sync?.take(m, now);
+          if (m.k === 'over') p.sync?.over();
+        }),
+      close: () => {},
+    });
+    p.send({ k: 'hi', name: key, key: key.padEnd(20, '-'), make: key === 'Ann', easy: true });
+    return p;
+  }
+  let beat = now;
+  /** Runs everything for some seconds, at 60 frames a second. */
+  const run = (seconds: number, players: ReturnType<typeof player>[], each?: () => void) => {
+    for (const end = now + seconds * 1000; now < end;) {
+      now += 1000 / 60;
+      for (const m of post.filter(m => m.at <= now)) m.go();
+      for (let i = post.length; i--;) if (post[i].at <= now) post.splice(i, 1);
+      if (now >= beat) {
+        room.beat(now);
+        beat += BEAT;
+      }
+      players.forEach((p, i) => {
+        if (!p.sync) return;
+        const { me, S } = p.sync;
+        if (!p.asleep && S.t > -10) helm(me, p.sync, now, 0.4 * Math.sin(now / (1500 + 400 * i)));
+        p.events.push(...p.sync.frame(now, !p.asleep));
+      });
+      each?.();
+    }
+  };
+  return { run, player };
+}
+function start(delay: number, jitter = 0) {
+  const w = world(delay, jitter);
+  const a = w.player('Ann');
+  w.run(0.5, []);
+  const b = w.player('Bo');
+  w.run(1, []);
+  a.send({ k: 'go' });
+  w.run(1, [a, b]);
+  assert.ok(a.sync && b.sync);
+  return { ...w, a: a as typeof a & { sync: Sync }, b: b as typeof b & { sync: Sync } };
+}
+
+test('two friends sail the same race, and each has the red boat', () => {
+  const { run, a, b } = start(50, 20);
+  assert.equal(a.sync.me.name, 'You');
+  assert.equal(a.sync.S.boats.filter(q => q.human).length, 2);
+  assert.equal(a.sync.S.boats.length, 6);
+  assert.equal(a.sync.me.color, b.sync.me.color);
+  const bo = a.sync.S.boats.find(q => q.name === 'Bo')!;
+  assert.notEqual(bo.color, a.sync.me.color);
+  let apart = 0;
+  run(60, [a, b], () => (apart = Math.max(apart, Math.hypot(bo.x - b.sync.me.x, bo.z - b.sync.me.z))));
+  assert.ok(apart < 1.5, `Bo was drawn ${apart.toFixed(2)} m from where Bo is`);
+});
+
+for (const [delay, jitter] of [
+  [20, 5],
+  [60, 40],
+  [150, 80],
+])
+  test(`your own boat stays smooth, ${delay} to ${delay + jitter} ms from the server`, () => {
+    const { run, a, b } = start(delay, jitter);
+    run(14, [a, b]);
+    const { me, stats } = a.sync;
+    let jerk = 0;
+    let was = { x: me.x, z: me.z, h: me.h };
+    run(100, [a, b], () => {
+      jerk = Math.max(jerk, Math.hypot(me.x - was.x, me.z - was.z), Math.abs(wrap(me.h - was.h)));
+      was = { x: me.x, z: me.z, h: me.h };
+    });
+    const mean = stats.sum / stats.n;
+    assert.ok(mean < 0.02, `corrected by ${mean.toFixed(3)} m on average`);
+    assert.ok(jerk < 0.35, `moved ${jerk.toFixed(2)} in one frame`); // a boat at full speed moves about 0.1
+  });
+
+test('both devices agree with the server about the whole race', () => {
+  const { run, a, b } = start(40);
+  for (let i = 0; i < 15 && !(a.sync.me.finish && b.sync.me.finish); i++) run(30, [a, b]);
+  for (const p of [a, b]) assert.ok(p.sync.me.finish, 'nobody finished');
+  const places = (s: Sync) => s.S.results.map(q => q.color + q.place);
+  assert.equal(places(a.sync).length, places(b.sync).length);
+  assert.notEqual(a.sync.me.place, b.sync.me.place);
+  assert.equal(a.sync.S.boats.find(q => q.name === 'Bo')!.finish, b.sync.me.finish);
+  assert.equal(a.events.filter(e => e.type === 'gun').length, 1);
+  assert.equal(a.events.filter(e => e.type === 'finish' && e.b.you).length, 1);
+  assert.equal(a.events.length, b.events.length);
+});
+
+test('a boat sails itself while its player is away, and comes back with them', () => {
+  const { run, a, b } = start(40);
+  run(20, [a, b]);
+  b.asleep = true;
+  run(40, [a, b]);
+  const bo = a.sync.S.boats.find(q => q.name === 'Bo')!;
+  assert.equal(bo.robot, true);
+  assert.ok(bo.v > 1, 'Bo stopped');
+  b.asleep = false;
+  run(3, [a, b]);
+  assert.equal(bo.robot, false);
+});
+
+test('someone who loses their connection gets the same boat back', () => {
+  const { run, player, a, b } = start(40);
+  run(20, [a, b]);
+  b.drop();
+  run(5, [a]);
+  const again = player('Bo');
+  run(5, [a, again]);
+  assert.ok(again.sync);
+  const bo = a.sync.S.boats.find(q => q.name === 'Bo')!;
+  assert.ok(Math.hypot(bo.x - again.sync.me.x, bo.z - again.sync.me.z) < 1.5);
+  assert.equal(bo.robot, false);
+});
+
+test('a room turns away a third person, and a link to an old race', () => {
+  const w = world(10);
+  const lost = w.player('Cy');
+  w.run(1, []);
+  assert.deepEqual(lost.got, [{ k: 'no', why: 'gone' }]);
+  w.player('Ann');
+  w.run(1, []);
+  w.player('Bo');
+  w.run(1, []);
+  const third = w.player('Di');
+  w.run(1, []);
+  assert.deepEqual(third.got, [{ k: 'no', why: 'full' }]);
+});
+
+test('everything that changes on the lake is sent', () => {
+  const opt = { seed: 3, easy: true, night: 'classic', friends: 1 } as const;
+  const here = create(opt);
+  const there = create(opt);
+  for (const b of here.boats) if (b.human) b.robot = true;
+  const wire = createWire(here);
+  const other = createWire(there);
+  // Left out on purpose: worked out at the other end, or only used by the server
+  const skip = /^(near|gang|to|part|flung|by|b|at|p|mates|trip|play|rest|t|gap|got|touch|panic|dodge.)$/;
+  for (let i = 0; i < 12; i++) {
+    for (let k = 0; k < 60 * 20; k++) here.step(1 / 60);
+    other.unpack(JSON.parse(JSON.stringify(wire.pack())));
+    const lists = (S: typeof here) => [S.boats, S.ducks, S.boarders, S.gangs, S.gusts, S.beers, [S.gull], [S.plane]];
+    lists(here).forEach((list, n) =>
+      list.forEach((o, j) => {
+        const q = lists(there)[n][j] as unknown as Record<string, unknown>;
+        for (const [key, v] of Object.entries(o)) {
+          if (skip.test(key)) continue;
+          if (typeof v === 'number') assert.ok(Math.abs(v - (q[key] as number)) < 0.001, `${key} of list ${n}`);
+          else assert.equal(q[key] ?? null, v ?? null, `${key} of list ${n}`);
+        }
+      }),
+    );
+  }
+});

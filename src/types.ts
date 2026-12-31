@@ -47,11 +47,13 @@ export type Bank = '' | 'homes' | 'marina' | 'dock';
 export interface Boat extends Point {
   name: string;
   color: string;
-  /** The player's boat. */
+  /** The boat of whoever is playing on this device. */
   you?: boolean;
+  /** Sailed by a person, on this device or a friend's. */
+  human?: boolean;
   /** Steered by the computer. */
   ai?: boolean;
-  /** The player's boat steering itself, as it does behind the menu. */
+  /** A person's boat steering itself, as it does behind the menu or when a friend's connection drops. */
   robot?: boolean;
 
   // Sailing
@@ -253,6 +255,8 @@ export interface Gust extends Point {
   k: number;
 }
 export interface Puff extends Gust {
+  /** Whose boat it is aimed at. */
+  at: Boat;
   on: boolean;
   next: number;
   hit: number;
@@ -418,7 +422,8 @@ export type Rule = 10 | 11 | 12 | 13 | 21;
 export type RaceEvent =
   | { type: 'tick'; s: number }
   | { type: 'gun' | 'takeoff' | 'touch' }
-  | { type: 'puff' | 'delivery' | 'flamingo'; from: number }
+  | { type: 'puff'; b: Boat; from: number }
+  | { type: 'delivery' | 'flamingo'; from: number }
   | { type: 'lights'; landing: boolean }
   | { type: 'brace'; b: Boat; landing: boolean }
   | { type: 'plop'; m: Beer }
@@ -494,13 +499,15 @@ export interface RaceOptions {
   night?: NightId;
   /** Seconds of Fowl Play. 0 or missing = a normal race. */
   free?: number;
+  /** How many other people are sailing. They take the place of computer boats. */
+  friends?: number;
 }
 
 export interface Race {
   /** Seconds since the start signal. Negative during the countdown. */
   t: number;
   free: number;
-  /** The player is always boats[0]. */
+  /** The player on this device is always boats[0]. */
   boats: Boat[];
   ducks: Duck[];
   boarders: Boarder[];

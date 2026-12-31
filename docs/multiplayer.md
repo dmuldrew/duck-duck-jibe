@@ -1,0 +1,57 @@
+# How races with friends work
+
+The server runs the one true race. Each player's device runs the same race code slightly ahead of it, so your own boat answers at once, and corrects itself whenever the server says how things really stood.
+
+```mermaid
+flowchart TB
+  subgraph A["Your device"]
+    direction TB
+    A1["<b>main.ts</b><br/>Tiller, sail and buttons<br/>Words, sound and scores"]
+    A2["<b>sync.ts</b> + sim.ts<br/>Your copy of the lake,<br/>a moment ahead of the server"]
+    A3["<b>scene.ts</b><br/>Draws the lake"]
+    A1 -- "steering" --> A2
+    A2 -- "what happened" --> A1
+    A2 --> A3
+  end
+
+  subgraph C["Cloudflare"]
+    direction TB
+    C0["<b>worker/index.ts</b><br/>Finds the room for a race code"]
+    C1["<b>Room</b>: one per race, in memory only<br/>worker/room.ts + sim.ts<br/>The true race: wind, ducks, computer boats,<br/>bumps, penalties and places"]
+    C2[("<b>Leaderboard</b><br/>Solo scores only, for now")]
+    C0 --> C1
+    C0 --> C2
+  end
+
+  B1["<b>Your friend's device</b><br/>The same game, with<br/>its own copy of the lake"]
+
+  A2 -- "steering and sail trim,<br/>up to 20 times a second" --> C1
+  C1 -- "what changed on the lake,<br/>15 times a second" --> A2
+  B1 -- "steering" --> C1
+  C1 -- "what changed" --> B1
+```
+
+`worker/index.ts` only handles the first connection. After that, each device talks straight to its room over a WebSocket.
+
+## What happens when you steer
+
+```mermaid
+sequenceDiagram
+  participant You as Your device
+  participant Room as Room on Cloudflare
+  participant Friend as Friend's device
+  You->>You: Turn your boat at once
+  You->>Room: "Tiller left on step 640"
+  Note over Room: Reaches step 640 and<br/>sails everyone forward
+  Room->>You: The lake after step 640
+  Room->>Friend: The lake after step 640
+  Note over You: Go back to step 640, replay your<br/>steering since, slide any difference away
+  Note over Friend: The same, so your boat<br/>turns there too
+```
+
+## Rules of the road
+
+- Both ends build the race from the same seed with `src/sim.ts`, so only changes have to be sent. `src/wire.ts` lists what travels.
+- A device may guess where boats go, but never who gets a penalty or a place. Those only come from the server.
+- A boat whose player goes quiet for a second (a pause, a hidden tab, a dropped connection) sails itself until they are back.
+- Rooms keep nothing. Once everyone has left, the race is forgotten.

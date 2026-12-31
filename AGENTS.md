@@ -62,6 +62,8 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - The race moves in steps of 1/60 second. Don't tie the rules to the frame rate.
 - When something happens on the lake, emit an event. `src/main.ts` turns events into words, sound and points.
 - Numbers that set how sailing feels are in `T` at the top of `src/sim.ts`. Points for mischief are in `DEEDS` in `src/main.ts`.
+- Two people can be in one race. In the rules, `human` means any person's boat and `you` only means the one on this device, so rules use `human`.
+- Anything new that changes during a race has to be listed in `src/wire.ts`, or friends won't see it. A test checks this. See [`docs/multiplayer.md`](docs/multiplayer.md).
 - Shared types go in `src/types.ts`. Type checking is strict, so avoid `any`.
 - Comments are short, plain sentences that say why.
 - `src/lakeunion.ts` and `src/ducks.ts` are baked data. Don't edit them by hand.

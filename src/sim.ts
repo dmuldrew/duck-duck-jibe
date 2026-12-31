@@ -158,6 +158,7 @@ function trimPower(boom: number, deg: number) {
 function create(opt: RaceOptions = {}): Race {
   const R = rng(opt.seed ?? 1);
   const easy = opt.easy ? 0.92 : 1;
+  const friends = opt.friends ?? 0;
   const ph = [R() * 6, R() * 6, R() * 6];
   const S = {
     t: opt.free ? -4 : -T.countdown,
@@ -242,21 +243,27 @@ function create(opt: RaceOptions = {}): Race {
     roundT: -99,
     ...o,
   });
-  S.boats.push(boat({ name: 'You', you: true, color: '#e23d2e', x: 14, z: 104, rudder: 0 }));
-  FLEET.forEach((f, i) =>
-    S.boats.push(
-      boat({
-        ...f,
-        skill: f.skill * easy,
-        ai: true,
-        x: [-26, -12, 0, 26, 38][i],
-        z: [86, 92, 86, 90, 98][i],
-        tack: i % 2 ? -1 : 1,
-        lastTack: -99,
-        stage: 0,
-      }),
-    ),
-  );
+  S.boats.push(boat({ name: 'You', you: true, human: true, color: '#e23d2e', x: 14, z: 104, rudder: 0 }));
+  FLEET.forEach((f, i) => {
+    // friends take the place of the slowest computer boats
+    const x = [-26, -12, 0, 26, 38][i];
+    const z = [86, 92, 86, 90, 98][i];
+    if (i < friends) S.boats.push(boat({ name: 'Friend', human: true, color: f.color, x: x + 12, z: 104 }));
+    else
+      S.boats.push(
+        boat({
+          ...f,
+          skill: f.skill * easy,
+          ai: true,
+          x,
+          z,
+          tack: i % 2 ? -1 : 1,
+          lastTack: -99,
+          stage: 0,
+        }),
+      );
+  });
+  const people = S.boats.filter(b => b.human);
 
   if (S.free) S.boats[0].started = true; // Fowl Play: no line to cross and no buoys for you. The others race on, round and round.
   for (let i = 0; i < 7; i++)
@@ -373,9 +380,19 @@ function create(opt: RaceOptions = {}): Race {
     S.events.push({ type, ...data } as unknown as RaceEvent);
   };
 
-  // Strong gusts. One at a time rolls down the wind and is aimed to cross your boat, but it hits whoever is in the way.
+  // Strong gusts. One at a time rolls down the wind and is aimed to cross your boat, but it hits whoever is in the way. Friends take turns being aimed at.
   const keen = easy >= 1;
-  const puff: Puff = { x: 0, z: 900, r: 32, k: 0, on: false, next: 34 + R() * 10, hit: 0, gap: Infinity };
+  const puff: Puff = {
+    at: S.boats[0],
+    x: 0,
+    z: 900,
+    r: 32,
+    k: 0,
+    on: false,
+    next: 34 + R() * 10,
+    hit: 0,
+    gap: Infinity,
+  };
   S.puff = puff;
   S.gusts.push(puff);
   const inPuff = (x: number, z: number) => {
@@ -383,7 +400,7 @@ function create(opt: RaceOptions = {}): Race {
     return puff.on && d < 1 ? puff.k * T.wind * (1 - d * d * d) : 0;
   };
   function blow(dt: number) {
-    const y = S.boats[0];
+    const y = puff.at;
     const ux = Math.sin(S.windDir);
     const uz = -Math.cos(S.windDir); // u points upwind
     if (!puff.on) {
@@ -399,8 +416,8 @@ function create(opt: RaceOptions = {}): Race {
         const tz = y.z - Math.cos(y.h) * y.v * 6;
         Object.assign(puff, { on: true, k: keen ? 0.85 : 0.65, x: tx + ux * 74, z: tz + uz * 74, hit: 0 });
         for (const b of S.boats) b.clumsy = b.ai && R() < 0.22;
-        emit('puff', { from: wrap(S.windDir - y.h) });
-      }
+        emit('puff', { b: y, from: wrap(S.windDir - y.h) });
+      } else if (S.t > puff.next && people.length > 1) puff.at = people[(people.indexOf(y) + 1) % people.length];
       return;
     }
     const dx = y.x - puff.x;
@@ -409,7 +426,7 @@ function create(opt: RaceOptions = {}): Race {
     const gone = dx * ux + dz * uz; // side = how far it will miss by; gone > 0 once it has blown past
     puff.x += (-ux * 11 + uz * clamp(side, -5, 5) * 0.9) * dt;
     puff.z += (-uz * 11 - ux * clamp(side, -5, 5) * 0.9) * dt;
-    puff.gap = Math.hypot(dx, dz);
+    puff.gap = Math.hypot(S.boats[0].x - puff.x, S.boats[0].z - puff.z);
     if (y.puff > 1.5 && (y.ease > 0.3 || y.load > 2.2)) puff.hit = 1;
     if (gone > 40) {
       puff.on = false;
@@ -945,7 +962,7 @@ function create(opt: RaceOptions = {}): Race {
       ((b.ai ? (b.puff > 1 && !b.clumsy ? 1 : 0) : b.robot ? (b.puff > 1 ? 1 : 0) : Math.max(b.easing ? 1 : 0, slack)) -
         b.ease) *
       Math.min(1, dt * 5);
-    b.power = trimPower(b.boom, deg) * (b.auto && b.you ? T.autoTrim : 1) * (1 - 0.3 * b.ease * (b.auto ? 1 : 0));
+    b.power = trimPower(b.boom, deg) * (b.auto && b.human ? T.autoTrim : 1) * (1 - 0.3 * b.ease * (b.auto ? 1 : 0));
     b.load =
       b.flat > 0
         ? 0
@@ -1054,7 +1071,7 @@ function create(opt: RaceOptions = {}): Race {
       if (b.z > L.z) b.below = true;
       if (S.t < b.gun) {
         if (b.z < L.z) {
-          if (b.below && b.you) emit('early', { b });
+          if (b.below && b.human) emit('early', { b });
           b.below = false;
         }
         return;
@@ -1269,7 +1286,7 @@ function create(opt: RaceOptions = {}): Race {
         d.h = Math.atan2(d.tx - d.x, -(d.tz - d.z));
         b.owe = Math.max(b.owe, 720);
         b.spun = 0;
-        if (b.you) {
+        if (b.human) {
           b.sorry = false;
           b.victim = 'duck';
         }
@@ -1344,12 +1361,12 @@ function create(opt: RaceOptions = {}): Race {
     for (const b of S.boats) {
       if (b.finish || b.hold) continue;
       const q = Math.hypot(b.x - p.x, b.z - p.z);
-      if (b.you && q < 24 && p.pals === 'raccoon' && !p.met && S.t > 3) {
+      if (b.human && q < 24 && p.pals === 'raccoon' && !p.met && S.t > 3) {
         p.met = true;
         emit('sighting', { b });
       }
-      if (b.you && q < T.duckWarn) {
-        p.near = 1 - q / T.duckWarn;
+      if (b.human && q < T.duckWarn) {
+        if (b.you) p.near = 1 - q / T.duckWarn;
         if (q < 10 && p.pals === 'goose' && !(p.honk > S.t)) {
           p.honk = S.t + 15;
           emit('honk', { b });
@@ -1372,7 +1389,7 @@ function create(opt: RaceOptions = {}): Race {
         b.owe = 360;
         b.spun = 0;
       }
-      if (b.you && !more) {
+      if (b.human && !more) {
         b.sorry = false;
         b.victim = 'board';
         b.pals = p.pals;
@@ -1435,8 +1452,7 @@ function create(opt: RaceOptions = {}): Race {
   // One float plane: lands, taxis to its dock, waits, taxis out, takes off, comes back.
   const inLane = (b: Point, extra = 0) => Math.abs(b.x - LANE.x) < LANE.half + extra && b.z > LANE.z0 && b.z < LANE.z1;
   function fly(p: Plane, dt: number) {
-    const me = S.boats[0];
-    const live = S.t > 0 && !me.finish;
+    const live = (b: Boat) => !!b.human && S.t > 0 && !b.finish;
     const next = (mode: Plane['mode'], t = 0) => {
       p.mode = mode;
       p.t = t;
@@ -1473,7 +1489,7 @@ function create(opt: RaceOptions = {}): Race {
         p.y = clamp((p.z - 118) * 0.142, 0.0, 74);
         if (p.z < 265 && !p.ok) {
           p.ok = true;
-          if (live && inLane(me)) emit('brace', { b: me, landing: true });
+          for (const b of people) if (live(b) && inLane(b)) emit('brace', { b, landing: true });
         } // too late to stop: move, or be hit
         if (p.mode === 'approach' && p.y <= 0) {
           p.ok = false;
@@ -1511,7 +1527,7 @@ function create(opt: RaceOptions = {}): Race {
         p.h = wrap(p.h - clamp(p.h, -0.6 * dt, 0.6 * dt)); // turns into the wind with its lights on
         if (p.t < 0) {
           const block =
-            S.boats.some(b => !(b.you && live && p.held > 6) && inLane(b, 3) && b.z < p.z) ||
+            S.boats.some(b => !(live(b) && p.held > 6) && inLane(b, 3) && b.z < p.z) ||
             S.boarders.some(b => inLane(b, 3) && b.z < p.z);
           if (!block) {
             p.held = 0;
@@ -1520,9 +1536,10 @@ function create(opt: RaceOptions = {}): Race {
             emit('takeoff', {});
           } else {
             p.held += dt;
-            if (live && inLane(me) && p.held > 3 && !p.told) {
+            const late = people.filter(b => live(b) && inLane(b));
+            if (late.length && p.held > 3 && !p.told) {
               p.told = true;
-              emit('brace', { b: me, landing: false });
+              for (const b of late) emit('brace', { b, landing: false });
             }
           }
         }
@@ -1558,7 +1575,7 @@ function create(opt: RaceOptions = {}): Race {
             b.x += (dx / n) * (5.2 - d);
             b.z += (dz / n) * (5.2 - d);
             b.v *= 1 - 3 * dt;
-            if (live && b.you && (S.free ? !p.rammed : b.owe <= 0 && b.cool < S.t)) {
+            if (live(b) && (S.free ? !p.rammed : b.owe <= 0 && b.cool < S.t)) {
               p.rammed = true;
               foul(b, 'ram');
             }
@@ -1574,7 +1591,7 @@ function create(opt: RaceOptions = {}): Race {
           b.z += Math.sin(p.h) * out * 16 * dt;
           b.v *= 1 - 1.5 * dt;
         } // a near miss: the wash shoves you aside
-        if (live && b.you && (S.free ? !p.buzzed : b.owe < 720 && b.cool < S.t) && ahead < 3) {
+        if (live(b) && (S.free ? !p.buzzed : b.owe < 720 && b.cool < S.t) && ahead < 3) {
           p.buzzed = true;
           foul(b, 'close', 720);
         }

@@ -1,0 +1,168 @@
+// How a race with friends travels: the server's copy of the lake as a flat list of values, and only the ones that changed are sent.
+// Both ends build the same race from the same seed, so the lists line up. worker/room.ts packs and sync.ts unpacks.
+import type { Beer, Boarder, Boat, Duck, Gang, Gull, Gust, Plane, Puff, Race, RaceEvent } from './types.ts';
+
+/** Moves in one step, 60 to a second: when, tiller, sail, 1 = easing + 2 = auto trim, and something done on that step (see DO). */
+export type Move = [tick: number, rudder: number, sheet: number, flags: number, act: number];
+export const DO = { none: 0, sorry: 1, bribe: 2, hoist: 3, drop: 4 } as const;
+export type Act = (typeof DO)[keyof typeof DO];
+
+/** From the player's device to the room. */
+export type ToRoom =
+  | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean }
+  | { k: 'name'; name: string }
+  | { k: 'go' }
+  /** Moves up to step n. Steps that are left out were the same as the one before. */
+  | { k: 'in'; n: number; i: Move[] }
+  | { k: 'bye' };
+export type No = 'gone' | 'full' | 'taken' | 'idle';
+/** From the room to the player's device. */
+export type ToPlayer =
+  | { k: 'no'; why: No }
+  | { k: 'room'; crew: { name: string; here: boolean }[]; you: number; racing: boolean }
+  | { k: 'go'; seed: number; easy: boolean; names: string[]; you: number }
+  /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
+  | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
+  | { k: 'over' };
+
+/** People in one race. */
+export const SEATS = 2;
+
+// Everything that changes during a race and that the other end can't work out for itself.
+const BOAT = [
+  ...(['x', 'z', 'h', 'v', 'rudder', 'rate', 'boom', 'side', 'heel', 'power', 'sheet', 'auto', 'wind', 'twa'] as const),
+  ...(['robot', 'tackEnd', 'hold', 'started', 'below', 'leg', 'crossed', 'finish', 'place', 'owe', 'spun'] as const),
+  ...([
+    'still',
+    'sorry',
+    'cool',
+    'aground',
+    'victim',
+    'pals',
+    'beer',
+    'lost',
+    'puff',
+    'load',
+    'ease',
+    'easing',
+  ] as const),
+  ...(['tip', 'flat', 'dry', 'clumsy', 'kiteOn', 'kite', 'fill', 'jib', 'strain', 'wet', 'kiteT', 'flew'] as const),
+  ...(['broke', 'struck', 'flung', 'twirl', 'part', 'partEnd', 'partH', 'partRest', 'tack', 'lastTack'] as const),
+  ...(['stage', 'back', 'asked', 'wasLeg', 'legT', 'slow', 'bail', 'round', 'roundT', 'kiteLeg', 'keenKite'] as const),
+  'oops',
+] as const satisfies (keyof Boat)[];
+const DUCK = [
+  ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'to', 'radar', 'till'] as const),
+  ...(['fx', 'fy', 'fz', 'tx', 'ty', 'tz'] as const),
+] as const satisfies (keyof Duck)[];
+const BOARD = [
+  ...(['x', 'z', 'h', 'v', 'to', 'swim', 'cool', 'rest', 'kx', 'kz', 'honk', 'wob', 'met'] as const),
+] as const satisfies (keyof Boarder)[];
+const GANG = ['x', 'z', 'by', 'at'] as const satisfies (keyof Gang)[];
+const GUST = ['x', 'z', 'k'] as const satisfies (keyof Gust)[];
+const PUFF = ['on', 'next', 'hit', 'at'] as const satisfies (keyof Puff)[];
+const BEER = ['x', 'z', 'gone'] as const satisfies (keyof Beer)[];
+const GULL = ['mode', 'x', 'y', 'z', 'h', 't', 'a', 'climb', 'can', 'b'] as const satisfies (keyof Gull)[];
+const PLANE = [
+  ...(['mode', 't', 'x', 'y', 'z', 'h', 'v', 'held', 'hot', 'hurt', 'ok', 'told'] as const),
+] as const satisfies (keyof Plane)[];
+
+/** Timers that run on below zero without meaning anything. Stopping them at zero saves sending them. */
+const IDLE = new Set(['rest', 't']);
+
+export function createWire(S: Race) {
+  // Taken now, because sync.ts moves the player's boat to the front afterwards
+  const fleet = [...S.boats];
+  const slots: { o: Record<string, unknown>; key: string; idle: boolean }[] = [];
+  const add = (o: object, keys: readonly string[]) => {
+    for (const key of keys) slots.push({ o: o as Record<string, unknown>, key, idle: o !== S && IDLE.has(key) });
+  };
+  add(S, ['t', 'windDir']);
+  for (const b of fleet) add(b, BOAT);
+  for (const d of S.ducks) add(d, DUCK);
+  for (const p of S.boarders) add(p, BOARD);
+  for (const g of S.gangs) add(g, GANG);
+  for (const g of S.gusts) add(g, GUST);
+  add(S.puff, PUFF);
+  for (const m of S.beers) add(m, BEER);
+  add(S.gull, GULL);
+  add(S.plane, PLANE);
+
+  // Things that values and events point at travel as a letter and a number
+  const things: Record<string, object[]> = {
+    b: fleet,
+    d: S.ducks,
+    p: S.boarders,
+    m: S.beers,
+    k: S.COURSE.marks,
+  };
+  const out = (v: unknown): unknown => {
+    if (typeof v === 'number') return Math.round(v * 1000) / 1000;
+    if (v === undefined || v === null) return null;
+    if (typeof v !== 'object') return v;
+    for (const k in things) {
+      const i = things[k].indexOf(v);
+      if (i >= 0) return { [k]: i };
+    }
+    return Array.isArray(v) ? v.map(out) : Object.fromEntries(Object.entries(v).map(([k, q]) => [k, out(q)]));
+  };
+  const back = (v: unknown): unknown => {
+    if (!v || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return [...v];
+    for (const k in things) if (k in v) return things[k][(v as Record<string, number>)[k]];
+    return { ...v };
+  };
+  const same = (a: unknown, b: unknown) =>
+    a === b || (!!a && !!b && typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b));
+
+  return {
+    fleet,
+    /** The whole lake, in order. */
+    pack: () =>
+      slots.map(({ o, key, idle }) => {
+        const v = o[key];
+        return out(idle ? Math.max(0, v as number) : v);
+      }),
+    /** What changed, as place, value, place, value. */
+    diff(was: unknown[] | null, now: unknown[]) {
+      const w: unknown[] = [];
+      now.forEach((v, i) => {
+        if (!was || !same(v, was[i])) w.push(i, v);
+      });
+      return w;
+    },
+    merge(all: unknown[], w: unknown[]) {
+      for (let i = 0; i < w.length; i += 2) all[w[i] as number] = w[i + 1];
+    },
+    /** Puts the race back to how the list says it was. */
+    unpack(all: unknown[]) {
+      slots.forEach(({ o, key }, i) => {
+        o[key] = back(all[i]);
+      });
+      S.results = fleet.filter(b => b.finish).sort((a, b) => (a.place ?? 9) - (b.place ?? 9));
+    },
+    tell: (e: RaceEvent) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, out(v)])),
+    hear: (e: unknown) =>
+      Object.fromEntries(Object.entries(e as object).map(([k, v]) => [k, back(v)])) as unknown as RaceEvent,
+  };
+}
+export type Wire = ReturnType<typeof createWire>;
+
+/** Does what a player did on one step. Both ends use this, so they agree. */
+export function play(S: Race, b: Boat, [, rudder, sheet, flags, act]: Move) {
+  b.robot = false;
+  b.rudder = rudder;
+  b.easing = !!(flags & 1);
+  b.auto = !!(flags & 2);
+  if (!b.auto) b.sheet = sheet;
+  if (act === DO.sorry) S.apologise(b);
+  if (act === DO.bribe) S.bribe(b);
+  if (act === DO.hoist) S.hoist(b, true);
+  if (act === DO.drop) S.hoist(b, false);
+}
+/** Lets a boat sail itself when nobody is steering it. */
+export function letGo(S: Race, b: Boat) {
+  if (b.robot) return;
+  const rel = Math.sin(b.h - S.windDir);
+  Object.assign(b, { robot: true, auto: true, easing: false, tack: rel < 0 ? -1 : 1, lastTack: -99, stage: 0 });
+}

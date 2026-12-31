@@ -156,7 +156,8 @@
                 fill="currentColor"
               /></svg
             ><span><small id="night2">Themes and events</small><b id="night0">Classic sunset</b></span></button
-          ><button id="board1">Leaderboards</button><button id="rules1">Who gives way?</button
+          ><button id="friend1" hidden>Race a friend</button><button id="board1">Leaderboards</button
+          ><button id="rules1">Who gives way?</button
           ><button id="arrows1" aria-pressed="false" hidden>Arrow keys: steer</button
           ><button id="help1" aria-pressed="true">Right-of-way help on</button
           ><button id="tune1" aria-pressed="true">Music on</button
@@ -174,7 +175,7 @@
     ></div>
     <div id="pause" class="sheet" hidden
       ><div class="panel"
-        ><h2>Paused</h2><p id="fps" style="margin: 0"></p><p id="sound" style="margin: 0"></p
+        ><h2 id="paused">Paused</h2><p id="fps" style="margin: 0"></p><p id="sound" style="margin: 0"></p
         ><button class="go" id="resume">Keep sailing</button
         ><div class="row" style="justify-content: center"
           ><button id="help2" aria-pressed="true">Right-of-way help on</button
@@ -189,6 +190,17 @@
           >Shoreline buildings: City of Seattle, Office of Planning and Community Development (2015), simplified. Hills
           and trees: USGS and King County laser scans (2021). Mount Rainier: USGS elevation data.</small
         ></div
+      ></div
+    >
+    <div id="friends" class="sheet" hidden
+      ><div class="panel" role="dialog" aria-labelledby="fh"
+        ><h2 id="fh">Race a friend</h2><p id="fsay" role="status"></p
+        ><label class="who"
+          >Your sailor name <input id="fname" maxlength="16" autocomplete="off" enterkeyhint="done" /></label
+        ><div id="flink" class="row"
+          ><input id="furl" readonly aria-label="Link to this race" /><button id="fcopy">Copy link</button></div
+        ><ol id="fcrew"></ol><button class="go" id="fgo">Start race</button
+        ><div class="row"><button id="fback">Back</button></div></div
       ></div
     >
     <div id="rules" class="sheet" hidden
@@ -288,7 +300,7 @@
       ><div class="panel"
         ><div id="stick"></div><h2 id="won"></h2><ol id="list"></ol
         ><div id="black"><div id="stick2"></div><p id="blackwho"></p></div
-        ><label id="who"
+        ><label id="who" class="who"
           >Your sailor name <input id="sailor" maxlength="16" autocomplete="off" enterkeyhint="done" /></label
         ><p id="rank" role="status"></p><button class="go" id="again">Race again</button
         ><div class="row"><button id="board2">Leaderboards</button></div
