@@ -1619,7 +1619,7 @@ button:active {
   outline: 2px solid var(--ink);
   pointer-events: none;
 }
-/* Words stay in the corners, so the middle of the view is clear: the place at the lower left, what to do at the upper left */
+/* Words stay in the corners, so the middle of the view is clear: the place at the lower left, tips at the upper left, trouble at the upper right */
 .pane .side {
   position: absolute;
   left: 2.2vmin;
@@ -1630,11 +1630,16 @@ button:active {
   position: absolute;
   top: 2.2vmin;
   left: 2.2vmin;
-  /* the left half, to leave room for the wind arrow on the mast, unless that is too narrow to read */
+  /* half the view, to leave room for the wind arrow on the mast, unless that is too narrow to read */
   max-width: max(50% - 4vmin, min(100% - 4.4vmin, 200px));
   display: grid;
   justify-items: start;
   gap: 1vmin;
+}
+.pane .tell:has(.bad) {
+  left: auto;
+  right: 2.2vmin;
+  justify-items: end;
 }
 /* below the strip, the clock and the full screen button */
 .pane.top .tell {

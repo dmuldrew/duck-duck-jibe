@@ -206,7 +206,7 @@ function join(race: string, make = false) {
         put(v.act, m.act);
         v.note.hidden = !m.t;
         v.act.hidden = !m.act;
-        v.note.classList.toggle('bad', m.bad);
+        v.note.classList.toggle('bad', m.bad && !!m.t); // red, and on the other side, with what to press under it
         return;
       }
       if (m.k === 'over') {
