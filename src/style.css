@@ -1471,12 +1471,32 @@ button:active {
   border-radius: 50%;
   background: var(--cream);
 }
-/* The same slot stood on end. It's faint while auto trim has the sail, and lit once the player has it. */
+/* The same slot stood on end. The slot is faint while auto trim has the sail, and lit once
+   the player has it. The knob is always bright, so it can be found at a glance. */
 #remote > #rease {
   padding-right: 56px;
 }
 #remote > #rease.hand {
   box-shadow: inset 0 0 0 3px var(--duck);
+}
+/* Says who has the sail in words, and by being filled in or only an outline */
+#rauto {
+  order: -1;
+  padding: 3px 8px;
+  border: 2px solid;
+  border-radius: 99px;
+  font-size: 14px;
+  font-style: normal;
+}
+#rease:not(.hand) #rauto {
+  border-color: var(--cream);
+  background: var(--cream);
+  color: var(--ink);
+}
+#rease.on:not(.hand) #rauto {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--cream);
 }
 #rease b {
   position: absolute;
@@ -1485,11 +1505,10 @@ button:active {
   right: 12px;
   width: 36px;
   border-radius: 99px;
-  background: #17303a;
-  opacity: 0.55;
+  background: #17303a8c;
 }
 #rease.hand b {
-  opacity: 1;
+  background: #17303a;
 }
 #rease b::before,
 #rease b::after {
@@ -1499,7 +1518,7 @@ button:active {
   left: calc(50% - 8px);
   width: 16px;
   height: 11px;
-  background: var(--cream);
+  background: #fff4dc8c;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 #rease b::after {
@@ -1519,10 +1538,30 @@ button:active {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #9db3b5;
-}
-#rease.hand i {
   background: var(--cream);
+}
+/* A for auto, on the part that auto trim is moving */
+#rease:not(.hand) i::after {
+  content: 'A' / '';
+  color: var(--ink);
+  font-size: 18px;
+  font-style: normal;
+  line-height: 28px;
+}
+@media (orientation: portrait) and (max-width: 380px) {
+  #remote > #rease {
+    gap: 5px;
+    padding-left: 6px;
+    padding-right: 52px;
+  }
+  #rauto {
+    padding: 1px 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #remote #rtrim {
+    font-size: 13px;
+  }
 }
 @media (orientation: portrait) {
   #rtop {

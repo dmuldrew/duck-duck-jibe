@@ -1701,6 +1701,7 @@ function relay() {
   );
   $('rease').classList.toggle('hand', !me.auto);
   $('rease').style.setProperty('--sheet', me.sheet.toFixed(3));
+  text('rauto', me.auto ? 'Auto trim on' : 'Auto trim off');
   text('rtrim', me.auto ? 'Slide to trim' : 'Double tap for auto trim');
   const bad = seen('say') && $('say').classList.contains('bad');
   const words =
