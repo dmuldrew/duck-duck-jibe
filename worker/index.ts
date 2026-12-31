@@ -2,9 +2,13 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Context, State } from 'cloudflare:workers';
 import type { ToPlayer } from '../src/wire.ts';
+import { createDoor, createTally } from './door.ts';
 import { BEAT, createRoom } from './room.ts';
 import { reason } from './refuse.ts';
 import { createScores } from './scores.ts';
+
+const IP = 'cf-connecting-ip';
+const mayCall = createTally();
 
 /** One small server with its own database. Every pull request preview gets a separate one, so test scores never reach the real boards. */
 export class Leaderboard extends DurableObject {
@@ -18,11 +22,38 @@ export class Leaderboard extends DurableObject {
   }
 }
 
+/** Counts how long each network's rooms have run today, so that nobody can use up the allowance for everyone. Its address arrives in the same header that Cloudflare sets. */
+export class Door extends DurableObject {
+  take;
+  constructor(state: State, env: unknown) {
+    super(state, env);
+    this.take = createDoor(state.storage.sql);
+  }
+  async fetch(request: Request) {
+    return Response.json(await this.take(request.headers.get(IP) ?? ''));
+  }
+}
+
 /** One race between friends. It lives in memory only, and is forgotten when everyone has left. */
 export class Room extends DurableObject {
-  room = createRoom();
+  room;
   timer: ReturnType<typeof setInterval> | null = null;
-  fetch() {
+  constructor(state: State, env: unknown) {
+    super(state, env);
+    this.room = createRoom(Math.random, async who => {
+      const door = state.exports.Door.getByName('main');
+      return (await door.fetch(new Request('https://door/', { headers: { [IP]: who } }))).json();
+    });
+  }
+  /** Keeps the room going until everyone has left. */
+  run() {
+    this.timer ??= setInterval(() => {
+      if (this.room.beat(Date.now())) return;
+      clearInterval(this.timer!);
+      this.timer = null;
+    }, BEAT);
+  }
+  fetch(request: Request) {
     const { 0: theirs, 1: ours } = new WebSocketPair();
     ours.accept();
     const line = this.room.join({
@@ -34,10 +65,11 @@ export class Room extends DurableObject {
         }
       },
       close: () => ours.close(1000),
+      from: request.headers.get(IP) ?? '',
     });
     setTimeout(() => {
       if (!line.met()) ours.close(1008);
-    }, 10_000);
+    }, 5000);
     let second = 0;
     let count = 0;
     ours.addEventListener('message', e => {
@@ -47,14 +79,11 @@ export class Room extends DurableObject {
         count = 0;
       }
       if (++count > 90) return ours.close(1008); // the game sends about 20 a second
-      if (typeof e.data === 'string') line.hear(e.data, now);
+      if (typeof e.data !== 'string') return;
+      line.hear(e.data, now);
+      if (line.met()) this.run(); // not before, or the room could stop while a slow phone is still saying hi
     });
     for (const k of ['close', 'error'] as const) ours.addEventListener(k, () => line.gone(Date.now()));
-    this.timer ??= setInterval(() => {
-      if (this.room.beat(Date.now())) return;
-      clearInterval(this.timer!);
-      this.timer = null;
-    }, BEAT);
     return new Response(null, { status: 101, webSocket: theirs } as ResponseInit);
   }
 }
@@ -76,6 +105,7 @@ export default {
     if (code) {
       if (request.headers.get('upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
       if (request.headers.get('origin') !== url.origin) return new Response('Wrong site', { status: 403 });
+      if (!mayCall(request.headers.get(IP) ?? '')) return new Response('Too many connections', { status: 429 });
       try {
         return await ctx.exports.Room.getByName(code).fetch(request);
       } catch (e) {

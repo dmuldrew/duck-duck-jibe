@@ -2939,7 +2939,7 @@ const leave = () => {
   remember(null);
   wear(NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic);
 };
-const APART: Record<Exclude<No, 'cap'> | 'lost', string> = {
+const APART: Record<Exclude<No, 'cap' | 'much'> | 'lost', string> = {
   gone: 'That race is over. Start a new one and send your friend the link.',
   full: 'That race already has two sailors.',
   taken: 'That did not work. Try again.',
@@ -3038,9 +3038,11 @@ function connect(code: string, make: boolean) {
       snag =
         why === 'cap'
           ? `The lake is full for today, so races with friends are closed until ${reopens()}. You can still race the computer boats.`
-          : why === 'gone' && typing
-            ? 'There is no race with that code right now. Check the letters and try again.'
-            : APART[why];
+          : why === 'much'
+            ? `This network has used up its races with friends for today. You can start more after ${reopens()}, or join one that a friend starts somewhere else.`
+            : why === 'gone' && typing
+              ? 'There is no race with that code right now. Check the letters and try again.'
+              : APART[why];
       if (sailing) menu();
       if (mode === 'end') sync?.over();
       else {

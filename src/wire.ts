@@ -20,8 +20,8 @@ export type ToRoom =
   /** For the TV, when this device is the controller: what to know now and what to press. */
   | { k: 'tell'; t: string; act: string; bad: boolean }
   | { k: 'bye' };
-/** Why there is no place in a room. cap = Cloudflare's free allowance for the day is used up, down = its server isn't working. */
-export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down';
+/** Why there is no place in a room. cap = Cloudflare's free allowance for the day is used up, down = its server isn't working, much = whoever opened the room has used up their network's share of the day. */
+export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down' | 'much';
 /** From the room to the player's device, or to one that only watches, which gets you = -1. */
 export type ToPlayer =
   | { k: 'no'; why: No }
