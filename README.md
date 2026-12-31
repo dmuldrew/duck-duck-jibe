@@ -42,6 +42,39 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 ![Pirate night: a pirate ship fires cannonballs at your boat while ducks in bandanas paddle past](itch/screenshot-4.png)
 
+## How to play
+
+A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
+
+**New to sailing?** Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
+
+- Drag the tiller to steer, and drag the water to look around.
+- Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
+- To go upwind, sail along the edge of the red wedge on the dial.
+- When a strong gust hits, hold "ease sail" until it passes.
+- Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
+
+### Keyboard
+
+| What it does                   | Key                 |
+| ------------------------------ | ------------------- |
+| Start the race                 | Enter               |
+| Steer                          | A and D, or ← and → |
+| Let the sail out               | W or ↑              |
+| Pull the sail in               | S or ↓              |
+| Auto trim on or off            | T                   |
+| Ease the sail in a gust (hold) | E                   |
+| Spinnaker up or down           | K                   |
+| Say sorry                      | Space               |
+| Bribe the committee            | B                   |
+| Look left and right            | Z and X             |
+| Look straight ahead again      | R                   |
+| Change the view                | C                   |
+| Sound on or off                | M                   |
+| Pause or carry on              | P or Esc            |
+
+The arrow keys can turn the view instead of sailing the boat. Switch them with the "Arrow keys" button on the start screen or pause menu, and sail with W, A, S and D.
+
 ## Play with a game controller
 
 Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. This is new, so expect a few rough edges.
@@ -49,22 +82,33 @@ Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in 
 - **On your phone or computer:** pair the controller with it, open the game and press any button. This works on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev) and on itch.io.
 - **On a TV:** pair the controller with the computer showing [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch), press "New game", then press a button on the controller to join. You can race the computer boats alone, with no phone needed. This is only on the main site.
 
-| Control                                            | What it does                                                                      |
-| -------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Left stick, or left and right on the direction pad | Steer                                                                             |
-| Any shoulder button or trigger                     | Ease the sail while you hold it                                                   |
-| Bottom or right button                             | Say sorry, then give a beer, if you have one, to skip the spins. In menus, choose |
-| Top or left button                                 | Spinnaker up or down                                                              |
-| Right stick, or up and down on the direction pad   | Trim the sail yourself. Press the stick to go back to auto trim                   |
-| Menu or +                                          | Pause (not on the TV)                                                             |
-| View or −                                          | Change the view (not on the TV)                                                   |
+| What it does                                  | Button                                     |
+| --------------------------------------------- | ------------------------------------------ |
+| Steer                                         | Left stick or direction pad, left or right |
+| Trim the sail yourself                        | Right stick or direction pad, up or down   |
+| Go back to auto trim                          | Press the right stick                      |
+| Ease the sail in a gust (hold)                | Any shoulder button or trigger             |
+| Spinnaker up or down                          | Top or left button                         |
+| Say sorry, then give a beer to skip the spins | Bottom or right button                     |
+| Choose in menus                               | Bottom or right button                     |
+| Change the view (not on the TV)               | View or −                                  |
+| Pause (not on the TV)                         | Menu or +                                  |
 
 If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
 
-**Joy-Cons on the TV:** in Chrome, one person can play with the pair, or two can share it.
+### Joy-Cons on the TV
 
-- **As one controller:** press L and R together to join.
-- **One each:** turn your Joy-Con sideways with its rail up, then press SL and SR on it to join. The stick steers, and SL or SR eases the sail. The other buttons go by where they are, as in the table. The sail stays on auto trim.
+In Chrome, one person can play with the pair, or two can share it. To play as one, press L and R together to join, then use the buttons above. To share, turn each Joy-Con sideways with its rail up:
+
+| What it does                                  | Left Joy-Con, sideways | Right Joy-Con, sideways |
+| --------------------------------------------- | ---------------------- | ----------------------- |
+| Join                                          | SL and SR together     | SL and SR together      |
+| Steer                                         | Stick                  | Stick                   |
+| Ease the sail in a gust (hold)                | SL, SR or ZL           | SL, SR or ZR            |
+| Spinnaker up or down                          | ▲ or ▶                 | B or Y                  |
+| Say sorry, then give a beer to skip the spins | ◀ or ▼                 | A or X                  |
+
+A sideways Joy-Con stays on auto trim.
 
 ## Raft up: party mode (experimental)
 
@@ -79,23 +123,9 @@ The watch page can also show a game that already exists. Type its code there. In
 
 Each home network can keep these games open for six hours a day in total. The time counts for whoever sets a game up, so joining a friend's game somewhere else is free.
 
-## How to play
-
-- Drag the tiller to steer, or use A and D or the left and right arrow keys.
-- Drag the water to look around. To do it with the arrow keys instead, click "Arrow keys" on the start screen or pause menu.
-- Auto trim sets the sail for you. To do it yourself, press W or the up arrow to let it out, and S or the down arrow to pull it in. If the sail on the dial turns red, move it to the yellow line.
-- Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
-- Sail along the edge of the red wedge on the dial to go upwind.
-- When a strong gust hits, hold "ease sail" or press E.
-- Press K for the spinnaker and B to bribe the committee.
-- Or use a game controller. [Here's what the buttons do](#play-with-a-game-controller).
-- New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
-
-A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
+## Credits
 
 Inspired by Seattle's Duck Dodge sailboat race, but not connected with it. The right-of-way rules are simplified, so please learn the real ones before you sail a real boat.
-
-## Credits
 
 Made with PlayCanvas. Duck quacks from a public-domain recording by squashy555 on Freesound. Sea tunes, Yankee Doodle and Auld Lang Syne are traditional. Jingle Bells is by James Pierpont and In the Hall of the Mountain King is by Edvard Grieg. The code, art, music arrangements and words were made with Claude, an AI model.
 
