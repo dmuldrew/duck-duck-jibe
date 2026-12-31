@@ -17,17 +17,22 @@ export type ToRoom =
   | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
   | { k: 'in'; n: number; i: Move[] }
+  /** For the TV, when this device is the controller: what to know now and what to press. */
+  | { k: 'tell'; t: string; act: string; bad: boolean }
   | { k: 'bye' };
 /** Why there is no place in a room. cap = Cloudflare's free allowance for the day is used up, down = its server isn't working. */
 export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down';
 /** From the room to the player's device, or to one that only watches, which gets you = -1. */
 export type ToPlayer =
   | { k: 'no'; why: No }
-  | { k: 'room'; crew: { name: string; here: boolean }[]; you: number; racing: boolean }
+  /** tv = set up from the watch page, and still on it. Then one player is enough. */
+  | { k: 'room'; crew: { name: string; here: boolean }[]; you: number; racing: boolean; tv: boolean }
   /** free = seconds of Fowl Play, or 0 for a race. */
   | { k: 'go'; seed: number; easy: boolean; free: number; names: string[]; you: number }
   /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
   | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
+  /** What the player of boat b should know, for a screen that watches. */
+  | { k: 'tell'; b: number; t: string; act: string; bad: boolean }
   | { k: 'over' };
 
 /** People in one race. */

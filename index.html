@@ -120,6 +120,22 @@
         ></div
       >
     </div>
+    <div id="remote" hidden
+      ><div id="rtop"
+        ><p id="rsay" role="status" hidden>The TV has gone</p><button id="rlake">Show the lake here</button
+        ><button id="rpause">Pause</button></div
+      ><div id="rwind"
+        ><canvas
+          id="rdial"
+          aria-label="Wind dial. The blue arrow is the wind, red is where you cannot sail, orange is the next buoy. If you trim by hand, your sail turns red when it is off and a yellow line shows where it should be."
+        ></canvas></div
+      ><button id="rsorry"><span>Sorry</span><small id="rbeer"></small></button
+      ><button id="rkite"><span>Spinnaker</span></button
+      ><div id="rsteer"
+        ><b><i></i></b><span>Slide to steer</span></div
+      ><button id="rease"
+        ><span>Hold to ease sail</span><small id="rtrim">Slide to trim</small><b><i></i></b></button
+    ></div>
     <div id="menu" class="sheet" hidden
       ><div>
         <h1>Duck, Duck, Jibe</h1>
@@ -157,7 +173,7 @@
               /></svg
             ><span><small>Themes and events</small><b id="night0">Classic sunset</b></span></button
           ><button id="hot1" hidden><small id="hot2"></small><b id="hot0"></b></button
-          ><button id="friend1" hidden>Race a friend</button><button id="join1" hidden>Join with a code</button
+          ><button id="raft1" hidden><b>Raft up</b><small>Party mode</small></button
           ><button id="board1">Leaderboards</button><button id="rules1">Who gives way?</button
           ><button id="arrows1" aria-pressed="false" hidden>Arrow keys: steer</button
           ><button id="help1" aria-pressed="true">Right-of-way help on</button
@@ -177,7 +193,7 @@
     <div id="pause" class="sheet" hidden
       ><div class="panel"
         ><h2 id="paused">Paused</h2><p id="fps" style="margin: 0"></p><p id="sound" style="margin: 0"></p
-        ><button class="go" id="resume">Keep sailing</button
+        ><button class="go" id="resume">Keep sailing</button><button id="pad2" hidden>Use as a controller</button
         ><div class="row" style="justify-content: center"
           ><button id="help2" aria-pressed="true">Right-of-way help on</button
           ><button id="tune2" aria-pressed="true">Music on</button
@@ -193,16 +209,27 @@
         ></div
       ></div
     >
+    <div id="raft" class="sheet" hidden
+      ><div class="panel" role="dialog" aria-labelledby="rh"
+        ><h2 id="rh">Raft up</h2
+        ><button class="choice" id="friend1"
+          ><b>Invite a friend</b><small>Each of you plays on your own device</small></button
+        ><button class="choice" id="tv1"
+          ><b>Play on a TV</b><small>One or two people, with phones as controllers</small></button
+        ><button class="choice" id="join1"
+          ><b>Join with a code</b><small>Six letters from a friend or a TV</small></button
+        ><div class="row"><button id="rback">Back</button></div></div
+      ></div
+    >
     <div id="friends" class="sheet" hidden
       ><div class="panel" role="dialog" aria-labelledby="fh"
         ><h2 id="fh">Race a friend</h2><p id="fsay" role="status"></p
+        ><a id="fopen" target="_blank" rel="noopener" hidden></a
+        ><div id="fscan" class="scan"
+          ><b id="fbig" class="code"></b><svg id="fqr" role="img" aria-label="Code to scan with a phone camera"></svg
+          ><button id="fcopy">Send link</button></div
         ><label class="who"
           >Your sailor name <input id="fname" maxlength="16" autocomplete="off" enterkeyhint="done" /></label
-        ><div id="flink" class="row"
-          ><input id="furl" readonly aria-label="Link to this race" /><button id="fcopy">Copy link</button></div
-        ><div id="fscan" class="scan"
-          ><svg id="fqr" role="img" aria-label="Code to scan with a phone camera"></svg
-          ><b id="fbig" class="code"></b></div
         ><label id="ftype" class="who"
           >Race code
           <input
@@ -215,7 +242,7 @@
             enterkeyhint="go" /></label
         ><ol id="fcrew"></ol
         ><small id="ftv" hidden
-          >To watch on a TV or laptop, open <a id="fwatch" target="_blank"></a> there and type
+          >To watch on a TV or laptop, open <a id="fwatch" target="_blank" rel="noopener"></a> there and type
           <b id="fcode" class="code"></b>.</small
         ><button class="go" id="fgo">Start race</button><button class="go" id="ffowl" hidden>Fowl Play</button
         ><div class="row"><button id="fback">Back</button></div></div

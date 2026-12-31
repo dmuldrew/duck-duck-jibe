@@ -10,6 +10,9 @@
   <body>
     <div id="stage"><canvas id="lake" aria-label="The race, seen from every player's boat"></canvas></div>
     <div id="views"></div>
+    <div id="wlead" hidden
+      ><div><b id="lt1">This race</b><ol id="l1"></ol></div><div id="lduck"><b>Black duck</b><ol id="l2"></ol></div
+    ></div>
     <div id="wclock" class="big" hidden></div>
     <div id="wcount" class="big"></div>
     <div id="watch" class="sheet"
@@ -19,6 +22,7 @@
           ><svg id="wqr" role="img" aria-label="Code to scan with a phone camera"></svg
           ><b id="wbig" class="code"></b></div
         ><button class="go" id="wnew" autofocus>New game</button
+        ><button id="wsound" aria-pressed="true" hidden>Sound on</button
         ><form id="wform" class="row"
           ><input
             id="wcode"

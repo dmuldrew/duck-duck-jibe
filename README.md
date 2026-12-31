@@ -40,14 +40,15 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 ![Pirate night: a pirate ship fires cannonballs at your boat while ducks in bandanas paddle past](itch/screenshot-4.png)
 
-## Play with a friend (experimental)
+## Raft up: party mode (experimental)
 
-Two people can share the lake, each on their own device. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io.
+Play with a friend, or on a TV with your phone as the controller. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
 
-- Tap "Race a friend", then send them the link or let them scan the QR code. They can also tap "Join with a code" and type the six letters. When they arrive, either of you can start a race or three minutes of Fowl Play.
-- The computer boats sail too. In Fowl Play, ramming your friend scores every time.
-- To show both views side by side on a TV or laptop, open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there and press "New game". Both of you join from your phones. To watch a game that already exists, type its code instead.
-- Games with a friend are always on the Classic sunset night, and their scores don't go on the leaderboards.
+- **Invite a friend.** Send them the link, let them scan the QR code, or read them the six letters. Each of you plays on your own device, and either of you can start a race or three minutes of Fowl Play.
+- **Play on a TV.** Open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) on a TV or laptop, press "New game" and scan the code. One person can race the computer boats, or two can play side by side. Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here".
+- **Join with a code.** Type the six letters from a friend or a TV.
+
+The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming your friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
 
 ## How to play
 
@@ -120,12 +121,12 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/committee.ts` | The race committee's barge                                                                                         |
 | `src/seattle.ts`   | The shore, bridges, Space Needle and Mount Rainier                                                                 |
 | `src/solid.ts`     | The boxes, cones, balls and tubes everything is built from                                                         |
-| `src/music.ts`     | The tunes. `ambience.ts` and `quack.ts` are the lake and the ducks                                                 |
+| `src/music.ts`     | The tunes. `ambience.ts` and `quack.ts` are the lake and the ducks, and `effects.ts` the short sounds              |
 | `src/board.ts`     | Leaderboards                                                                                                       |
 | `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them                                 |
 | `src/deeds.ts`     | What each bad deed scores                                                                                          |
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, `wire.ts` lists what is sent, and `qr.ts` draws the QR code |
-| `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`                                                 |
+| `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`. `speaker.ts` is its sound                      |
 | `src/school.ts`    | The How to sail pages                                                                                              |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks                                         |
 

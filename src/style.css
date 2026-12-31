@@ -902,12 +902,6 @@ button:active {
 #friends p {
   margin: 0;
 }
-#flink {
-  justify-content: center;
-}
-#flink input {
-  flex: 1 1 200px;
-}
 .code {
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -915,7 +909,10 @@ button:active {
 .scan {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 8px;
+}
+#fcopy {
+  background: #17303a1f;
 }
 .scan svg {
   width: clamp(150px, 30vmin, 420px);
@@ -930,6 +927,9 @@ button:active {
 .scan b {
   font-size: clamp(24px, 5vmin, 64px);
   line-height: 1.1;
+}
+#fscan b {
+  font-size: clamp(38px, 8vmin, 64px);
 }
 #fgo:disabled,
 #ffowl:disabled {
@@ -981,6 +981,14 @@ button:active {
 }
 #sailor:focus-visible,
 #watch input:focus-visible,
+#friends a {
+  color: inherit;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+#fopen {
+  padding: 10px 0;
+}
 #friends input:focus-visible {
   outline: 3px solid var(--ink);
 }
@@ -1045,6 +1053,7 @@ button:active {
   flex: 1;
   text-align: left;
 }
+#pad2,
 .panel .row button {
   background: #17303a1f;
 }
@@ -1219,21 +1228,25 @@ button:active {
   height: 27px;
   flex: none;
 }
-#hot1 {
+#hot1,
+#raft1 {
   min-height: 50px;
   padding: 5px 16px;
   text-align: left;
 }
 #night1 b,
 #hot1 b,
+#raft1 b,
 #menu #night1 small,
-#menu #hot1 small {
+#menu #hot1 small,
+#menu #raft1 small {
   display: block;
   margin: 0;
   line-height: 1.2;
 }
 #menu #night1 small,
-#menu #hot1 small {
+#menu #hot1 small,
+#menu #raft1 small {
   font-size: 13px;
   font-weight: 700;
 }
@@ -1321,6 +1334,240 @@ button:active {
   font-size: 56px;
 }
 
+/* One button on the start screen, and the ways to play together behind it */
+#raft {
+  background: #17303a59;
+}
+.choice b,
+.choice small {
+  display: block;
+}
+.choice {
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--duck);
+}
+.choice b {
+  font-size: 20px;
+}
+
+/* A phone as a controller for a race on a TV: four pads that never move, big enough to find without looking.
+   Upright they are square and sit low, where thumbs reach. */
+#remote {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr) repeat(2, min(calc(50vw - 15px), calc(36svh - 30px)));
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: var(--ink);
+  color: var(--cream);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#rtop {
+  grid-column: 1 / 3;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+}
+#rwind {
+  grid-column: 1 / 3;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#rdial {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #24505d;
+  width: min(100cqw, 100cqh - 10px);
+  height: min(100cqw, 100cqh - 10px);
+}
+#rease,
+#rsorry {
+  align-content: center;
+  gap: 8px;
+}
+#remote small {
+  font-size: 15px;
+}
+#rtop p {
+  margin: 0;
+  flex: 1;
+  line-height: 44px;
+}
+#rsteer,
+#remote > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 26px;
+  font-size: clamp(17px, 5.4vmin, 22px);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  touch-action: none;
+}
+#remote > button {
+  background: #2b3f47;
+  color: #fff4dcb0;
+}
+#remote > button.on {
+  background: var(--duck);
+  color: var(--ink);
+}
+/* These two always work, so they never look switched off */
+#rsteer,
+#remote > #rease:not(.on) {
+  background: #24505d;
+  color: var(--cream);
+}
+#rsteer span {
+  align-self: start;
+  padding-top: 14%;
+}
+/* a slot with an arrow at each end, so it looks like it only goes side to side */
+#rsteer b {
+  --knob: clamp(40px, 13vmin, 52px);
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  translate: -50%;
+  box-sizing: border-box;
+  width: min(88%, 300px);
+  height: calc(var(--knob) + 10px);
+  border-radius: 99px;
+  background: #17303a;
+}
+#rsteer b::before,
+#rsteer b::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 9px);
+  left: 14px;
+  width: 13px;
+  height: 18px;
+  background: var(--duck);
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+#rsteer b::after {
+  left: auto;
+  right: 14px;
+  scale: -1 1;
+}
+#rsteer i {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: calc(50% + var(--turn, 0) * (50% - var(--knob) / 2 - 5px));
+  width: var(--knob);
+  height: var(--knob);
+  translate: -50%;
+  border-radius: 50%;
+  background: var(--cream);
+}
+/* The same slot stood on end. It's faint while auto trim has the sail, and lit once the player has it. */
+#remote > #rease {
+  padding-right: 56px;
+}
+#remote > #rease.hand {
+  box-shadow: inset 0 0 0 3px var(--duck);
+}
+#rease b {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  right: 12px;
+  width: 36px;
+  border-radius: 99px;
+  background: #17303a;
+  opacity: 0.55;
+}
+#rease.hand b {
+  opacity: 1;
+}
+#rease b::before,
+#rease b::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 11px;
+  background: var(--cream);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+#rease b::after {
+  top: auto;
+  bottom: 9px;
+  scale: 1 -1;
+}
+#rease.hand b::before,
+#rease.hand b::after {
+  background: var(--duck);
+}
+#rease i {
+  position: absolute;
+  z-index: 1;
+  left: 4px;
+  bottom: calc(4px + var(--sheet, 0) * (100% - 36px));
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #9db3b5;
+}
+#rease.hand i {
+  background: var(--cream);
+}
+@media (orientation: portrait) {
+  #rtop {
+    flex-wrap: wrap;
+  }
+  #rtop p {
+    order: 1;
+    flex: 1 0 100%;
+    text-align: center;
+  }
+}
+@media (orientation: landscape) {
+  #remote {
+    grid-template-rows: auto 2fr 3fr;
+  }
+  /* no room above the pads, so the dial sits where the four meet */
+  #rwind {
+    grid-area: 2 / 1 / 4 / 3;
+    place-self: center;
+    z-index: 1;
+    width: 34svh;
+    height: 34svh;
+    margin-top: -8svh;
+  }
+  #rsorry {
+    grid-area: 2 / 1;
+  }
+  #rkite {
+    grid-area: 2 / 2;
+  }
+  #rsteer {
+    grid-area: 3 / 1;
+  }
+  #rease {
+    grid-area: 3 / 2;
+  }
+  #rsteer span {
+    padding-top: 0;
+  }
+  #rsteer b {
+    bottom: 12%;
+  }
+}
+
 /* watch.html: everyone's view at once, sized to be read from across a room */
 .pane {
   position: fixed;
@@ -1328,11 +1575,23 @@ button:active {
   outline: 2px solid var(--ink);
   pointer-events: none;
 }
-.pane > div {
+/* Everything to read is in one corner, so the middle of the view stays clear */
+.pane .side {
   position: absolute;
   left: 2.2vmin;
   bottom: 2.2vmin;
   max-width: calc(100% - 4.4vmin);
+  display: grid;
+  justify-items: start;
+  gap: 1vmin;
+}
+.pane .side:has(+ canvas:not([hidden])) {
+  max-width: calc(100% - 6.6vmin - clamp(96px, 24vmin, 340px));
+}
+.pane .card {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 1.8vmin;
@@ -1340,6 +1599,9 @@ button:active {
   border-radius: 14px;
   background: #17303ae0;
   color: var(--cream);
+}
+.pane section {
+  min-width: 0;
 }
 .pane .big {
   font-size: clamp(26px, 6.4vmin, 90px);
@@ -1357,6 +1619,86 @@ button:active {
   margin: 0;
   font-size: clamp(13px, 2.2vmin, 32px);
   font-variant-numeric: tabular-nums;
+}
+/* When the players' phones are controllers, everything they need to know is here */
+.pane canvas {
+  position: absolute;
+  right: 2.2vmin;
+  bottom: 2.2vmin;
+  width: clamp(96px, 24vmin, 340px);
+  height: clamp(96px, 24vmin, 340px);
+}
+.pane .note,
+.pane .act {
+  max-width: 56vmin;
+  padding: 0.9vmin 1.8vmin;
+  border-radius: 10px;
+  background: #17303ab8;
+  color: var(--cream);
+  font-size: clamp(14px, 2.6vmin, 38px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+/* a penalty is the one thing nobody should miss */
+.pane .note.bad {
+  padding: 1.4vmin 2.4vmin;
+  background: #e23d2e;
+  color: #fff;
+  font-size: clamp(18px, 3.8vmin, 54px);
+  font-weight: 800;
+}
+/* one strip for everyone, with the clock in the middle of it */
+#wlead {
+  position: fixed;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: clamp(28px, 5vmin, 72px);
+  padding: 0 2.2vmin;
+  background: #17303ae6;
+  color: var(--cream);
+  font-size: clamp(13px, 2.4vmin, 34px);
+  white-space: nowrap;
+}
+#wlead > div {
+  display: flex;
+  gap: 1.6vmin;
+  align-items: baseline;
+  min-width: 0;
+  max-width: calc(50% - 9vmin);
+}
+#wlead b {
+  color: #9fe3f2;
+  font-size: 0.87em;
+}
+#wlead ol {
+  display: flex;
+  gap: 1.8vmin;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+#wlead li {
+  display: flex;
+  gap: 0.6vmin;
+  min-width: 0;
+  font-weight: 700;
+}
+#wlead li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#wlead li.you {
+  color: var(--duck);
+}
+/* no room for both lists on a tall, narrow screen */
+@media (max-aspect-ratio: 1) {
+  #wlead #lduck {
+    display: none;
+  }
 }
 #wclock {
   position: fixed;
