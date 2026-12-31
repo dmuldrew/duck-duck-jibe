@@ -31,14 +31,14 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 ### Playing with friends
 
 - Only the Cloudflare site has it. itch.io stays single player, so anything for two players must be hidden there. The `duck-rooms` tag in `vite.config.ts` decides.
-- A game set up on the TV needs only one player. The phone there is a controller that nobody should have to look at: its four big pads never move, the TV gives the advice and makes the sound, and the phone stays quiet.
 
 ### Controls
 
+- On the TV, the phone is a controller that nobody should have to look at. Its four big pads never move, the TV gives the advice and makes the sound, and the phone stays quiet.
 - W or up lets the sail out. S or down pulls it in.
 - A and D always steer. The arrow keys steer and trim by default, and turning the view with them is an option.
-- Everything must work by touch as well as by keyboard.
 - Game controllers work too. Buttons go by where they are, not by their letter, because Nintendo swaps A with B and X with Y. `src/pad.ts` says what each one does.
+- Everything must work by touch as well as by keyboard.
 - Tilt steering stays off (`TILT` in `src/main.ts`) until it has been tested more.
 
 ## Words
