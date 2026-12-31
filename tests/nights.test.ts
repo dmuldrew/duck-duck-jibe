@@ -33,3 +33,7 @@ test('events are on during their dates, including across the new year', () => {
   assert.ok(!on('newyear', 6, 1));
   assert.ok(!on('classic', 7, 4));
 });
+
+test('every event with dates has a line for the start page', () => {
+  for (const n of Object.values(NIGHTS)) assert.equal(!!n.hint, !!n.when, n.name);
+});

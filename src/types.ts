@@ -336,6 +336,8 @@ export interface NightInfo {
   pitch: string;
   /** First and last day as [month, day]. */
   when?: [[number, number], [number, number]];
+  /** What the start page says between those days, when another night is picked. */
+  hint?: string;
 }
 export interface Night extends NightInfo, NightLook {
   id: NightId;
