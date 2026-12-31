@@ -117,6 +117,9 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/nights.ts`    | Race nights such as Halloween, and the visitor each one brings                                                     |
 | `src/types.ts`     | The shapes shared between files. Start here to see what a race is made of                                          |
 | `src/main.ts`      | Controls, on-screen instruments, messages, menus and the flow of a race                                            |
+| `src/pad.ts`       | Reads game controllers, in the normal game and on the TV                                                           |
+| `src/penance.ts`   | Times the sorry that says itself and the spins that sail themselves                                                |
+| `src/dial.ts`      | The wind dial. `leaders.ts` lists who is ahead, and `cards.ts` draws the race night cards                          |
 | `src/scene.ts`     | Draws the lake, boats, ducks and camera                                                                            |
 | `src/looks.ts`     | Shapes of sailors, dogs, birds and paddle boarders                                                                 |
 | `src/dress.ts`     | Costumes, scenery and visitors for race nights                                                                     |
@@ -128,6 +131,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them                                 |
 | `src/deeds.ts`     | What each bad deed scores                                                                                          |
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, `wire.ts` lists what is sent, and `qr.ts` draws the QR code |
+| `src/helm.ts`      | Sails a boat for each controller plugged into the TV                                                               |
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`. `speaker.ts` is its sound                      |
 | `src/school.ts`    | The How to sail pages                                                                                              |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks                                         |
