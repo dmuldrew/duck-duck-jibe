@@ -5,7 +5,7 @@ import type { BoardKind, Run } from './board.ts';
 import { findCloud } from './cloud.ts';
 import { cardPicture } from './cards.ts';
 import { LATE } from './committee.ts';
-import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
+import { DEEDS, boatOf, credit, deedOf, points, pts, worth } from './deeds.ts';
 import { CREAM, DUCK, INK, WIND, badTrim, drawDial, pen } from './dial.ts';
 import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
@@ -1138,7 +1138,7 @@ function tease() {
   const by = (d: Duck | Boarder) => d.near > 0.15 && Math.abs(wrap(Math.atan2(d.x - me.x, me.z - d.z) - me.h)) < 0.8;
   const left = S.free - S.t;
   if (S.plane.hot && S.laneFor(me)) return 'A plane is coming. You could move. You could also not.';
-  if (S.boarders.some(p => p.pals !== 'raccoon' && by(p))) return 'Paddle boarder ahead! They look far too dry.';
+  if (S.boarders.some(p => worth(p) && by(p))) return 'Paddle boarder ahead! They look far too dry.';
   if (S.ducks.some(by)) return 'Duck ahead! Steer clear, or lose 3 points.';
   if (me.wet) return 'Hauling the soggy spinnaker back in.';
   if (rel < 33) return 'Pointing into the wind. Turn until the sail fills.';

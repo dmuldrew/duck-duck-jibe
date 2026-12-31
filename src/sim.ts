@@ -1,5 +1,6 @@
 // Duck, Duck, Jibe prototype: wind, sailing and race rules. No drawing here, so it can run in Node for tests.
 // Units: metres, seconds, radians. x = east, z = south. Heading 0 = north, clockwise positive.
+import { worth } from './deeds.ts';
 import { visit } from './nights.ts';
 import type {
   Approach,
@@ -468,7 +469,7 @@ function create(opt: RaceOptions = {}): Race {
   const preyOf = new Map<Boat, Boarder | null>();
   /** Someone playing Fowl Play. A person's boat that is sailing itself goes round the buoys instead, and scores nothing. */
   const loose = (b: Boat) => !!S.free && !!b.human && !b.robot;
-  const ripe = (o: Boarder) => o.pals !== 'raccoon' && !(o.swim > 0) && !(o.cool > S.t);
+  const ripe = (o: Boarder) => worth(o) && !(o.swim > 0) && !(o.cool > S.t);
   const hunt = (b: Boat): Target => {
     const far = (o: Point) => Math.hypot(o.x - b.x, o.z - b.z);
     const prey = preyOf.get(b);
