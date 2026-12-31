@@ -1718,6 +1718,14 @@ button:active {
 #watch p {
   margin: 0;
 }
+/* above the code to scan, so that a small screen shows it too */
+#wtitle,
+#wsay {
+  order: -2;
+}
+#wpair {
+  order: -1;
+}
 #watch #wgo {
   background: var(--duck);
 }
