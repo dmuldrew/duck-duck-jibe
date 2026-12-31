@@ -63,7 +63,9 @@ The full list, with licenses and the City of Seattle, King County and USGS map d
 
 Free to play, share and change, but not for commercial use. The code is under [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.md), and the art, music and words are under [CC BY-NC 4.0](LICENSES/CC-BY-NC-4.0.txt). The engine, fonts, duck recordings and map data have terms of their own. [`LICENSE.md`](LICENSE.md) says what covers what.
 
-Want to help? Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.
+### Contributions
+
+You own what you add. By opening a pull request, you agree to share it under the same noncommercial licenses as the rest of the game, and nobody can use it commercially without asking you. [`CONTRIBUTING.md`](CONTRIBUTING.md) has the details.
 
 # Working on the game
 
