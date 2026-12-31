@@ -45,7 +45,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 Play with a friend, or on a TV with your phone as the controller. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
 
 - **Invite a friend.** Send them the link, let them scan the QR code, or read them the six letters. Each of you plays on your own device, and either of you can start a race or three minutes of Fowl Play.
-- **Play on a TV.** Open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) on a TV or laptop, press "New game" and scan the code. One person can race the computer boats, or two can play side by side. Your phone is the controller: slide a thumb on the left to steer, and press the right side when a yellow button shows up on the TV. If you'd rather see the lake on your phone, tap "Show the lake here".
+- **Play on a TV.** Open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) on a TV or laptop, press "New game" and scan the code. One person can race the computer boats, or two can play side by side. Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV shows which one to press, so you never have to look down. If you'd rather see the lake on your phone, tap "Show the lake here".
 - **Join with a code.** Type the six letters from a friend or a TV.
 
 The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming your friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.

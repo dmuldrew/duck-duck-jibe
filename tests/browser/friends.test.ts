@@ -168,12 +168,22 @@ test('one person plays on a TV, with a phone as the controller', () =>
     assert.equal(await tv.locator('.pane').count(), 1);
 
     // Sliding steers from wherever the thumb lands, and the TV sees it
-    await bo.mouse.move(80, 200);
+    const at = (await bo.locator('#rsteer').boundingBox())!;
+    const [x, y] = [at.x + 60, at.y + at.height / 2];
+    await bo.mouse.move(x, y);
     await bo.mouse.down();
-    await bo.mouse.move(180, 200, { steps: 4 });
+    await bo.mouse.move(x + 100, y, { steps: 4 });
     await tv.waitForFunction(() => window.duck.S.boats[0].rudder > 0.9);
     await bo.mouse.up();
     await tv.waitForFunction(() => Math.abs(window.duck.S.boats[0].rudder) < 0.1);
+
+    // The sail stays out for as long as the thumb is down
+    const out = (on: boolean) => tv.waitForFunction(on => window.duck.S.boats[0].easing === on, on);
+    await bo.hover('#rease');
+    await bo.mouse.down();
+    await out(true);
+    await bo.mouse.up();
+    await out(false);
 
     // The lake can come back to the phone
     await bo.click('#rpause');

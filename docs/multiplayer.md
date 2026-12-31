@@ -62,7 +62,7 @@ A room set up by a player closes when the players leave. A room set up from the 
 
 ## A phone as the controller
 
-In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has two big places to touch, so nobody has to look at it: the left steers, and the right does whatever the boat needs most just then, such as saying sorry or easing the sail.
+In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has four big pads that never move, so nobody has to look at it: steer and ease the sail at the bottom, where thumbs rest, and sorry (or a beer) and the spinnaker above them.
 
 The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. The TV makes the sound and the phone stays quiet.
 

@@ -51,7 +51,7 @@ interface View {
   name: Element;
   now: Element;
   dial: HTMLCanvasElement;
-  /** What the player should know, and what the right side of their phone does. */
+  /** What the player should know, and which of the four pads on their phone to press. */
   note: HTMLElement;
   act: HTMLElement;
 }
@@ -118,7 +118,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       const box = document.createElement('div');
       box.className = 'pane';
       box.innerHTML =
-        '<div><span class="big"></span><section><b></b><p></p></section></div><canvas></canvas><div class="words"><p class="note" hidden></p><p class="act" hidden></p></div>';
+        '<div><span class="big"></span><section><b></b><p></p></section></div><canvas></canvas><div class="words"><p class="note" hidden></p><p class="act" hidden><i></i><span></span></p></div>';
       const [place, name, now] = ['span', 'b', 'p'].map(q => box.querySelector(q)!);
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
@@ -155,7 +155,8 @@ function join(race: string, make = false) {
         const v = views.find(v => v.boat === S.boats[m.b]);
         if (!v) return;
         put(v.note, m.t);
-        put(v.act, m.act);
+        put(v.act.lastElementChild!, m.act);
+        (v.act.firstElementChild as HTMLElement).dataset.pad = String(m.pad);
         v.note.hidden = !m.t;
         v.act.hidden = !m.act;
         v.note.classList.toggle('bad', m.bad);

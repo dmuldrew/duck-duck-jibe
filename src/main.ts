@@ -21,7 +21,7 @@ import { createSchool } from './school.ts';
 import { COURSE, D, LANE, bestBoom, clamp, create, polar, shore, trimPower, wrap } from './sim.ts';
 import { createSync, dressCrew } from './sync.ts';
 import type { Sync } from './sync.ts';
-import { DO } from './wire.ts';
+import { DO, PADS } from './wire.ts';
 import type { Act, No, ToPlayer } from './wire.ts';
 import type { Bank, Boarder, Boat, Duck, NightId, PlaneTrouble, Race, RaceEvent, Rule } from './types.ts';
 
@@ -1534,21 +1534,21 @@ $('hush').onclick = () => {
 };
 hush();
 // ---- This phone as a controller, for a race on a TV ----
-// Nobody looks at it, so there are only two places to touch: the left side steers from wherever the thumb lands, and the right side does
-// whatever the boat needs now. The words go to the TV. The lake isn't drawn here, which saves the battery.
+// Nobody looks at it, so it has four big pads that never move: steer and ease under the thumbs, sorry and spinnaker above
+// them. Steering starts from wherever the thumb lands. The words go to the TV. The lake isn't drawn here, which saves the battery.
 let remote = false;
-let holding = false; // a thumb is on the right side
-let job = ''; // the button of the full game that the right side stands for now
-let jobAt = 0;
+let easing = false; // a thumb is on the ease pad
+type Job = '' | 'sorry' | 'bribe' | 'ease' | 'kite';
+let job: Job = ''; // the button of the full game that matters most now
 let told = '';
 let awake: WakeLockSentinel | null = null;
 const buzz = (...ms: number[]) => navigator.vibrate?.(ms); // iPhones can't
 const setRemote = (on: boolean) => {
-  if (remote && !on) link?.send({ k: 'tell', t: '', act: '', bad: false }); // the words are on this phone again
+  if (remote && !on) link?.send({ k: 'tell', t: '', act: '', pad: 0, bad: false }); // the words are on this phone again
   remote = on;
   onTv = on;
   job = told = '';
-  holding = input.held = input.ease = false;
+  easing = input.held = input.ease = false;
   scene.app.autoRender = !on;
   show('remote', on);
   show('hud', !on && (mode === 'race' || mode === 'pause'));
@@ -1573,44 +1573,53 @@ const putDown = () => {
   hush();
 };
 const seen = (id: string) => !$(id).hidden;
-/** What the right side does now, most pressing first. hud() has already worked out which buttons make sense. */
-const chore = () => {
-  if (me.finish) return '';
-  const owing = seen('debt');
-  if (owing && seen('sorry')) return 'sorry';
-  if (seen('ease')) return 'ease';
-  const kite = seen('kite') && !$<HTMLButtonElement>('kite').disabled;
-  if (kite && $('kite').classList.contains('alarm')) return 'kite';
-  if (owing) return seen('bribe') ? 'bribe' : '';
-  return kite ? 'kite' : '';
+// hud() has already worked out which of the full game's buttons make sense, so the pads copy those
+/** What the top left pad does now: say sorry, then offer a beer. */
+const amends = (): Job => (me.finish || !seen('debt') ? '' : seen('sorry') ? 'sorry' : seen('bribe') ? 'bribe' : '');
+const canKite = () => !me.finish && seen('kite') && !$<HTMLButtonElement>('kite').disabled;
+/** What matters most now, for the TV to show. */
+const chore = (): Job => {
+  const owed = amends();
+  if (owed === 'sorry') return owed;
+  if (!me.finish && seen('ease')) return 'ease';
+  if (canKite() && $('kite').classList.contains('alarm')) return 'kite';
+  return owed || (canKite() && !me.owe ? 'kite' : '');
 };
-/** Keeps the right side, the buzzing and the words on the TV up to date. */
+const face = (j: Job) => (j ? $(j).textContent!.trim() : '');
+const changed: Record<string, number> = {};
+const pad = (id: string, words: string, on: boolean) => {
+  if ($(id).textContent !== words) {
+    if (!words.startsWith('Sorry') && !words.startsWith('So ')) changed[id] = performance.now();
+    text(id, words);
+  }
+  $(id).classList.toggle('on', on);
+};
+/** Keeps the pads, the buzzing and the words on the TV up to date. */
 function relay() {
   const was = job;
   job = chore();
-  if (job !== was) {
-    jobAt = performance.now();
-    if (job) buzz(40);
-  }
-  input.ease = holding && job === 'ease';
-  const face = job ? $(job).textContent!.trim() : '';
+  if (job && job !== was) buzz(40);
+  input.ease = easing; // any time, because letting the sail out also slows you down
+  const owed = amends();
+  pad('rsorry', face(owed) || 'Sorry', !!owed);
+  pad('rkite', canKite() ? face('kite') : 'Spinnaker', canKite());
+  pad('rease', easing ? 'Sail is out' : 'Hold to ease sail', job === 'ease' || easing);
   const bad = seen('say') && $('say').classList.contains('bad');
   const words =
     S.t < (S.free ? -4 : -9)
-      ? 'Slide your left thumb to steer. When a yellow button shows up here, press the right side of your phone.'
+      ? 'Slide your left thumb to steer. Hold your right thumb down to ease the sail in a gust.'
       : seen('say')
         ? $('head').textContent!
         : seen('debt') && !seen('sorry')
           ? `${$('owe').textContent}. ${$('how').textContent}.`
           : '';
-  text('rdo', face || 'Nothing to do');
-  $('rdo').classList.toggle('on', !!job);
   text('rsay', crew?.tv ? 'Look at the TV' : 'The TV has gone');
-  const now = JSON.stringify([words, face, bad]);
+  const where = job === 'ease' ? PADS.ease : job === 'kite' ? PADS.kite : PADS.sorry;
+  const now = JSON.stringify([words, face(job), where, bad]);
   if (now === told) return;
   if (bad && !told.includes(JSON.stringify(words))) buzz(90, 60, 90);
   told = now;
-  link?.send({ k: 'tell', t: words, act: face, bad });
+  link?.send({ k: 'tell', t: words, act: face(job), pad: where, bad });
 }
 {
   const el = $('rsteer');
@@ -1643,28 +1652,36 @@ function relay() {
     el.style.setProperty('--turn', String(v));
   });
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(k, end);
-  const go = $('rdo');
-  const press = () => {
-    // a press that was meant for the button before this one shouldn't throw away a beer or the spinnaker
-    if (!job || job === 'ease' || (job !== 'sorry' && performance.now() - jobAt < 350)) return;
-    jobAt = performance.now() + 500;
-    buzz(20);
-    $(job).click();
+  /** A tap on one of the top pads presses the full game's button. */
+  const tap = (id: string, job: () => Job) => {
+    const press = () => {
+      const j = job();
+      // a press that was meant for what the pad did a moment ago shouldn't throw away a beer or the spinnaker
+      if (!j || (j !== 'sorry' && performance.now() - (changed[id] ?? 0) < 350)) return;
+      buzz(20);
+      $(j).click();
+    };
+    $(id).addEventListener('pointerdown', press);
+    $(id).addEventListener('click', e => {
+      if (!e.detail) press(); // from a keyboard or a screen reader
+    });
   };
-  go.addEventListener('pointerdown', e => {
-    holding = true;
-    go.setPointerCapture(e.pointerId);
-    press();
+  tap('rsorry', amends);
+  tap('rkite', () => (canKite() ? 'kite' : ''));
+  const ease = $('rease');
+  ease.addEventListener('pointerdown', e => {
+    easing = true;
+    ease.setPointerCapture(e.pointerId);
+    buzz(20);
   });
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    go.addEventListener(k, () => {
-      holding = false;
+    ease.addEventListener(k, () => {
+      easing = false;
     });
-  go.addEventListener('click', e => {
-    if (!e.detail) press(); // from a keyboard or a screen reader
-  });
+  ease.addEventListener('contextmenu', e => e.preventDefault());
   // Stops an iPhone from going back a page when a thumb slides in from the edge
-  for (const q of [el, go]) q.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  for (const q of [el, ease, $('rsorry'), $('rkite')])
+    q.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   $('rpause').onclick = () => pause(true);
   $('rlake').onclick = $('pad2').onclick = () => {
     const on = !remote;
