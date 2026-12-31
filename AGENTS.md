@@ -37,7 +37,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - W or up lets the sail out. S or down pulls it in.
 - A and D always steer. The arrow keys steer and trim by default, and turning the view with them is an option.
 - Everything must work by touch as well as by keyboard.
-- Tilt steering stays off (`TILT` in `src/main.ts`) until it has been tested more.
+- Tilt steering is a choice, off until a player turns it on, and only on the Cloudflare site. Touch and keys always win over it. `FEEL` in `src/tilt.ts` sets how it feels.
 
 ## Words
 

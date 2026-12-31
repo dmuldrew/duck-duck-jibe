@@ -52,6 +52,7 @@ Two people can share the lake, each on their own device. This is new and still b
 ## How to play
 
 - Drag the tiller to steer, or use A and D or the left and right arrow keys.
+- On the main site, phones and tablets can also steer by leaning. Turn on "Tilt steering" on the start screen or pause menu, and tap "Set straight" whenever you change how you're holding it.
 - Drag the water to look around. To do it with the arrow keys instead, click "Arrow keys" on the start screen or pause menu.
 - Auto trim sets the sail for you. To do it yourself, press W or the up arrow to let it out, and S or the down arrow to pull it in. If the sail on the dial turns red, move it to the yellow line.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
@@ -126,6 +127,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/deeds.ts`     | What each bad deed scores                                                               |
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, and `wire.ts` lists what is sent |
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`                      |
+| `src/tilt.ts`      | Tilt steering. `sensor.ts` reads the device, and `tune.ts` has sliders for testing      |
 | `src/school.ts`    | The How to sail pages                                                                   |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks              |
 
@@ -135,7 +137,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 
 - Distances are in metres, times in seconds and angles in radians. `x` points east and `z` south. A heading of 0 is north and turns clockwise.
 - In the browser's console, `duck.S` is the race being sailed, and `duckNight('pirate')` changes the night.
-- Tilt steering is switched off until it has had more testing. Set `TILT` to `true` in `src/main.ts` to try it.
+- `FEEL` in `src/tilt.ts` sets how tilt steering feels. Previews have sliders for it on the pause menu once tilt is on. Add `#tune` to the address to get them on the main site.
 
 Every change to `main` is checked, built and uploaded to [itch.io](https://dmuldrew.itch.io/duck-duck-jibe) by `.github/workflows/itch.yml`. The text and pictures for that page are in [`itch/`](itch).
 

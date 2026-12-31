@@ -21,11 +21,6 @@ declare global {
       ): void;
     };
   }
-  /** Says whether the page may read the tilt sensor. */
-  interface ClaudePermissions {
-    state(what: 'motion'): Promise<string | { state?: string }>;
-    request(what: 'motion'[]): Promise<unknown>;
-  }
   /** iPhones and iPads: the page has to ask before it can read the sensor. */
   interface AsksFirst {
     requestPermission?(): Promise<'granted' | 'denied'>;
@@ -36,7 +31,6 @@ declare global {
     /** Only there when the game runs as a Claude artifact. */
     claude?: {
       use(what: 'db'): Promise<SharedStore | null>;
-      use(what: 'permissions'): Promise<ClaudePermissions | null>;
     };
     /** Older Safari. */
     webkitAudioContext?: typeof AudioContext;

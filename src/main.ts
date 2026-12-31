@@ -16,8 +16,12 @@ import { createQuack } from './quack.ts';
 import { createScene } from './scene.ts';
 import { createSchool } from './school.ts';
 import { COURSE, D, LANE, bestBoom, clamp, create, polar, shore, trimPower, wrap } from './sim.ts';
+import { hear, unhear } from './sensor.ts';
 import { createSync, dressCrew } from './sync.ts';
 import type { Sync } from './sync.ts';
+import { FEEL, FULL, createTilt } from './tilt.ts';
+import type { Feel, Sense } from './tilt.ts';
+import { createTuner, tuning } from './tune.ts';
 import { DO } from './wire.ts';
 import type { Act, No, ToPlayer } from './wire.ts';
 import type { Bank, Boarder, Boat, Duck, NightId, PlaneTrouble, Race, RaceEvent, Rule } from './types.ts';
@@ -1325,157 +1329,119 @@ const ponder = (dt: number) => {
 };
 const spinWay = () => (Math.abs(me.spun) > 15 ? Math.sign(me.spun) : me.side || 1); // keep going the way it's already turning, otherwise turn away from the wind first, which keeps more speed
 
-// Tilt steering: lean the device like a steering wheel. Works in a web browser; the Claude app doesn't pass the sensor to pages.
-const TILT = false; // switched off until it has had more testing; true brings back the buttons and the sensor
-if (TILT)
-  for (const i of [1, 2])
-    $('turn' + i).insertAdjacentHTML(
-      'afterend',
-      `<button id="tilt${i}" aria-pressed="false">Tilt steering off</button>`,
-    );
+// Tilt steering: lean the device like a steering wheel. Only on the Cloudflare site, because itch.io's frame can block the sensor.
+const TILT = !!findRooms() && 'DeviceOrientationEvent' in window && matchMedia('(any-pointer: coarse)').matches;
 const tilt = {
   on: false,
+  /** Chosen, now or on an earlier visit. It can't start until the next tap. */
   want: TILT && store.get('duck-tilt') === '1',
-  raw: 0,
-  /** The angle that counts as straight ahead. */
-  zero: null as number | null,
-  seen: 0,
-  perm: null as ClaudePermissions | null,
-  state: '',
+  asking: false,
+  sense: (store.get('duck-sense') || 'medium') as Sense,
 };
-/** Running inside Claude, or inside a frame on some other site, such as itch.io. */
-const inClaude = !!window.claude?.use;
-const framed = (() => {
-  if (inClaude) return false;
-  try {
-    return window.top !== window;
-  } catch {
-    return true;
-  }
-})();
-const NOTILT = inClaude
-  ? "Tilt isn't available here. Open the game's link in Safari or Chrome instead of the Claude app."
-  : framed
-    ? 'Tilt is blocked inside this page. It may work in a tab of its own.'
-    : "This browser isn't sharing its tilt sensor. Drag the tiller to steer instead.";
-// Opened from the link below: tilt turns on with the first tap on Start race
-const asked = TILT && !framed && location.hash === '#tilt';
-if (asked) tilt.want = true;
+if (!(tilt.sense in FULL)) tilt.sense = 'medium';
+const feel: Feel = { ...FEEL, full: FULL[tilt.sense] };
+const aim = createTilt(feel);
 const tiltSay = (t: string) => {
-  const blocked = t === NOTILT && framed;
   for (const i of ['tiltsay1', 'tiltsay2']) {
     text(i, t);
     show(i, !!t);
-    if (blocked) {
-      const a = document.createElement('a');
-      a.className = 'owntab';
-      a.href = location.href.split('#')[0] + '#tilt';
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = 'Open in its own tab';
-      $(i).append(a);
-    }
+    if (t) $(i).scrollIntoView({ block: 'nearest' }); // it can be below the edge of a phone
   }
-  if (t && mode === 'race') say(blocked ? 'Tilt is blocked here. Drag the tiller, or pause to try another way.' : t, 6);
+  if (t && mode === 'race') say(t, 6);
 };
-const setTilt = (v: boolean) => {
-  tilt.on = tilt.want = v;
-  store.set('duck-tilt', v ? '1' : '0');
-  for (const i of ['tilt1', 'tilt2']) {
-    press(i, v);
-    text(i, `Tilt steering ${v ? 'on' : 'off'}`);
+const drawTilt = () => {
+  for (const i of [1, 2]) {
+    show('tilt' + i, TILT);
+    press('tilt' + i, tilt.want);
+    text('tilt' + i, `Tilt steering ${tilt.want ? 'on' : 'off'}`);
+    show('sense' + i, tilt.want);
+    text('sense' + i, `Tilt sensitivity: ${feel.full === FULL[tilt.sense] ? tilt.sense : 'your own'}`);
   }
+  show('straight', tilt.on);
+  show('tune', !!tuner && tilt.want);
 };
-const readState = async () => {
-  try {
-    const s = await tilt.perm!.state('motion');
-    tilt.state = typeof s === 'string' ? s : s?.state || '';
-  } catch {
-    tilt.state = '';
-  }
+const setTilt = (on: boolean, want = on) => {
+  tilt.on = on;
+  tilt.want = want;
+  drawTilt();
 };
-if (TILT && window.claude?.use)
-  window.claude
-    .use('permissions')
-    .then(p => {
-      tilt.perm = p;
-      if (p) return readState();
-    })
-    .catch(() => {});
-const lean = (e: DeviceOrientationEvent) => {
-  // how far the right side of the screen is down, whichever way round the device is held
-  if (e.beta == null || e.gamma == null) return;
-  const b = e.beta * D;
-  const g = e.gamma * D;
-  const a = (window.orientation ?? (screen.orientation ? screen.orientation.angle : 0)) * D;
-  const r = Math.asin(clamp(Math.cos(b) * Math.sin(g) * Math.cos(a) + Math.sin(b) * Math.sin(a), -1, 1)) / D;
-  tilt.raw = tilt.seen ? tilt.raw + (r - tilt.raw) * 0.35 : r;
-  tilt.seen = performance.now();
-  if (tilt.zero == null) tilt.zero = clamp(r, -20, 20);
+const tuner = TILT && tuning() ? createTuner($('tune'), feel, aim, () => drawTilt()) : null;
+const stopTilt = (t: string, forget = true) => {
+  if (forget) store.set('duck-tilt', '0');
+  unhear();
+  setTilt(false);
+  tiltSay(t);
 };
-const tiltRudder = () => {
-  if (tilt.zero == null) return 0;
-  const v = tilt.raw - tilt.zero;
-  const a = Math.max(0, Math.abs(v) - 2.5) / 20;
-  return Math.sign(v) * Math.min(1, Math.pow(a, 1.2));
-}; // 2.5 degrees of slack, full rudder at about 22
+/** Call it from a tap. Says whether tilt is now steering. */
 async function startTilt() {
-  // must be called from a tap
-  if (tilt.state === 'unavailable') {
-    setTilt(false);
-    return tiltSay(NOTILT);
+  if (tilt.on || tilt.asking) return tilt.on;
+  tilt.asking = true;
+  const heard = await hear(aim);
+  tilt.asking = false;
+  if (!tilt.want) {
+    unhear(); // switched off again while it was asking
+    return false;
   }
-  // iPhones and iPads want to be asked first
-  const E = [window.DeviceOrientationEvent, window.DeviceMotionEvent].find(e => e?.requestPermission);
-  const ask = tilt.perm && tilt.state !== 'granted';
-  if (ask && mode !== 'menu')
-    return tiltSay('Turn tilt steering on from the start screen, because allowing it reloads the game.');
-  setTilt(true);
-  tiltSay('');
-  try {
-    if (ask) {
-      tiltSay('Allow motion when asked. The game reloads, then tap Start race.');
-      const r = await tilt.perm!.request(['motion']);
-      await readState();
-      if (tilt.state === 'denied' || tilt.state === 'unavailable') throw r;
-    }
-    if (E && (await E.requestPermission!()) !== 'granted') throw 0;
-  } catch {
-    setTilt(false);
-    return tiltSay(
-      tilt.state === 'denied'
-        ? "Motion is turned off for this game. You can allow it in the page's Permissions menu."
-        : NOTILT,
+  if (heard === 'on') {
+    setTilt(true);
+    tiltSay(
+      mode === 'race'
+        ? ''
+        : "Tilt is working. Lean left or right to steer. However you hold it when you start is straight ahead. Lock your screen's rotation so the picture doesn't flip.",
     );
-  }
-  tilt.zero = null;
-  tilt.seen = 0;
-  removeEventListener('deviceorientation', lean);
-  addEventListener('deviceorientation', lean);
-  setTimeout(() => {
-    if (tilt.on && !tilt.seen) {
-      setTilt(false);
-      tiltSay(NOTILT);
-    } else if (tilt.on && mode !== 'race')
-      tiltSay('Tilt is working. Hold the device how you like when you start, then lean it left or right to steer.');
-  }, 1500);
+  } else if (heard === 'untapped') stopTilt('To steer by tilting, pause and turn on tilt steering.', false);
+  else
+    stopTilt(
+      heard === 'missing'
+        ? "This browser isn't sharing its tilt sensor. Drag the tiller to steer instead."
+        : "Motion access was refused. If tapping again doesn't ask, close the browser and reopen the game.",
+    );
+  return tilt.on;
 }
-if (TILT)
-  $('tilt1').onclick = $('tilt2').onclick = () => {
-    if (tilt.on) {
-      setTilt(false);
-      tiltSay('');
-      removeEventListener('deviceorientation', lean);
-    } else startTilt();
-  };
-if (tilt.want) {
-  for (const i of ['tilt1', 'tilt2']) {
-    press(i, true);
-    text(i, 'Tilt steering on');
-  }
-  if (asked) tiltSay('Tap Start race and choose Allow if asked. Then lean the device left or right to steer.');
-} // the sensor itself has to wait for a tap
-
+$('tilt1').onclick = $('tilt2').onclick = () => {
+  if (tilt.want) return stopTilt('');
+  store.set('duck-tilt', '1');
+  setTilt(false, true);
+  startTilt();
+};
+$('sense1').onclick = $('sense2').onclick = () => {
+  const all = Object.keys(FULL) as Sense[];
+  if (feel.full === FULL[tilt.sense]) tilt.sense = all[(all.indexOf(tilt.sense) + 1) % all.length];
+  feel.full = FULL[tilt.sense];
+  store.set('duck-sense', tilt.sense);
+  tuner?.draw();
+  drawTilt();
+};
+$('straight').onclick = () => {
+  aim.straight();
+  say("Straight ahead is now how you're holding it.", 2.5);
+};
+// Chosen on an earlier visit: ask on the way into a race, while there is a tap to ask in
+addEventListener(
+  'click',
+  e => {
+    if (tilt.want && (e.target as HTMLElement).closest('.go, #friend1')) startTilt();
+  },
+  true,
+);
+drawTilt();
+// Steering by tilt means no touches, and an untouched phone goes to sleep
+let awake = false;
+let lock: WakeLockSentinel | null = null;
+const stayAwake = (v: boolean) => {
+  if (v === awake) return;
+  awake = v;
+  lock?.release().catch(() => {});
+  lock = null;
+  if (v)
+    navigator.wakeLock
+      ?.request('screen')
+      .then(l => {
+        if (awake) lock = l;
+        else l.release().catch(() => {});
+      })
+      .catch(() => {});
+};
 {
   const el = $('ease');
   const hold = (v: boolean) => {
@@ -1606,7 +1572,7 @@ const sailed = () =>
     .join(' ');
 $('stop').onclick = () => pause(true);
 $('resume').onclick = () => {
-  tilt.zero = null;
+  aim.straight();
   pause(false);
 };
 $('quit').onclick = () => {
@@ -2574,8 +2540,8 @@ function menu() {
 }
 function race(free = false, shared?: Go) {
   master();
-  if (tilt.want && !tilt.seen) startTilt();
-  tilt.zero = null;
+  if (tilt.want) startTilt();
+  aim.straight();
   begin(false, free, shared);
   mode = 'race';
   hornDue = opened = false;
@@ -3010,6 +2976,11 @@ let settle = 4;
 const key = (...k: string[]) => k.some(n => input.keys[n]);
 scene.app.on('update', (raw: number) => {
   const dt = Math.min(raw, 0.1);
+  stayAwake(tilt.on && mode === 'race');
+  if (tilt.on) {
+    aim.step(dt);
+    if (mode === 'pause') tuner?.show();
+  }
   if (mode === 'pause' && !sync) return;
   paces(dt);
   if (mode === 'race') {
@@ -3028,7 +2999,7 @@ scene.app.on('update', (raw: number) => {
               ? 0
               : spinWay()
           : tilt.on
-            ? tiltRudder()
+            ? aim.rudder()
             : 0);
     me.rudder += clamp(want - me.rudder, -dt * 6, dt * 6);
     me.easing = !!(input.ease || key('e'));

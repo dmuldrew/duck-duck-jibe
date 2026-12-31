@@ -1512,6 +1512,10 @@ button:active {
   #count {
     top: 28%;
   }
+  /* The wind panel is just above, so the tiller makes room for the button */
+  #straight:not([hidden]) + .pad {
+    height: 46px;
+  }
   #steer .pad span {
     inset: 0 10px;
   }
@@ -1608,18 +1612,42 @@ button:active {
     padding: 0 8px;
   }
 }
-.owntab {
-  display: block;
-  width: max-content;
-  max-width: 100%;
-  margin: 8px auto 0 0;
-  padding: 11px 16px;
+#tune {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
   border-radius: 12px;
-  background: var(--duck);
-  color: var(--ink);
-  font-weight: 800;
-  text-decoration: none;
+  background: #17303a14;
+  font-size: 14px;
+  text-align: left;
 }
-#pause .owntab {
-  margin: 8px auto 0;
+#tune label {
+  display: grid;
+}
+#tune input {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--ink);
+  touch-action: none;
+}
+#tune .lean {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: #17303a33;
+}
+#tune .lean i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  left: 50%;
+  margin-left: -7px;
+  border-radius: 7px;
+  background: var(--red);
+}
+#tune output {
+  user-select: text;
+  -webkit-user-select: text;
 }
