@@ -49,7 +49,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Press K for the spinnaker and B to bribe the committee.
 - New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
-A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
+A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
 
 Inspired by Seattle's Duck Dodge sailboat race, but not connected with it. The right-of-way rules are simplified, so please learn the real ones before you sail a real boat.
 
