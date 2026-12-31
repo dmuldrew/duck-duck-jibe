@@ -12,6 +12,8 @@ export const invited = () => /^[a-z]{6}$/.exec(new URLSearchParams(location.sear
 /** The link that joins a race. It is the same from the watch page. */
 export const linkTo = (code: string) =>
   `${location.origin}${location.pathname.replace(/watch(\.html)?$/, '')}?race=${code}`;
+/** Names in a sentence: "Ann", "Ann and Bo", "Ann, Bo, and Cy". */
+export const list = (names: string[]) => new Intl.ListFormat('en-US').format(names);
 /** What somebody typed, if it could be a race code. */
 export const readCode = (typed: string) => /^[a-z]{6}$/.exec(typed.replace(/\s/g, '').toLowerCase())?.[0] ?? null;
 /** The page for a TV or laptop that shows everyone's view at once. */

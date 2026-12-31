@@ -23,7 +23,7 @@ flowchart TB
     C0 --> C2
   end
 
-  B1["<b>Your friend's device</b><br/>The same game, with<br/>its own copy of the lake"]
+  B1["<b>Each friend's device</b><br/>The same game, with<br/>its own copy of the lake"]
 
   D1["<b>A TV or laptop</b><br/>watch.ts: everyone's view,<br/>side by side"]
 
@@ -66,9 +66,11 @@ In a room set up from the watch page, one player is enough, and phones and table
 
 The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. The TV makes the sound and the phone stays quiet.
 
-Up to four can watch one race. `scene.split` in `src/scene.ts` draws one view for each player, so it is ready for more than two.
+Up to four screens can watch one race. `scene.split` in `src/scene.ts` draws one view for each player, two to a row. The page expects a computer with a graphics chip: it starts at full quality, lowers the sharpness only if the frame rate drops, and says so when the browser is drawing without one.
 
 ## Joining
+
+Up to four people can be in one race (`SEATS` in `src/wire.ts`). They take the place of the slowest computer boats, so there are always six on the lake.
 
 A race has a code of six letters. The link, the QR code (`src/qr.ts`) and Join with a code (under Raft up on the start screen) all lead to the same place, `/?race=code`. The QR code is drawn on the device, so no other site sees the link.
 
@@ -76,7 +78,7 @@ A race has a code of six letters. The link, the QR code (`src/qr.ts`) and Join w
 
 - Both ends build the race from the same seed with `src/sim.ts`, so only changes have to be sent. `src/wire.ts` lists what travels.
 - A device may guess where boats go, but never who gets a penalty or a place. Those only come from the server.
-- The room keeps the black duck score too, so both players and the watch page show the same points, even after a reload. In Fowl Play a boat that is sailing itself scores nothing.
+- The room keeps the black duck score too, so every player and the watch page show the same points, even after a reload. In Fowl Play a boat that is sailing itself scores nothing.
 - A boat whose player goes quiet for a second (a pause, a hidden tab, a dropped connection) sails itself until they are back.
 - One network can keep rooms open for six hours a day in total, so one person can't easily use up the site's daily allowance. `worker/door.ts` counts it for whoever opened the room, however many people are in it, so a party on one Wi-Fi shares it. A flood of messages uses it up faster. Joining a race that somebody else opened is always free. When the time runs out, the race being sailed finishes and the room closes after it. Addresses are scrambled with a secret that changes daily, and yesterday's are deleted.
 - Rooms keep nothing. Once everyone has left, the race is forgotten.
