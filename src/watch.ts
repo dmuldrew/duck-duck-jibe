@@ -120,8 +120,8 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       const box = document.createElement('div');
       box.className = 'pane';
       box.innerHTML =
-        '<div><span class="big"></span><section><b></b><p></p></section></div><canvas></canvas><div class="words"><p class="note" hidden></p><p class="act" hidden><i></i><span></span></p></div>';
-      const [place, name, now] = ['span', 'b', 'p'].map(q => box.querySelector(q)!);
+        '<div class="side"><p class="note" hidden></p><p class="act" hidden><i></i><span></span></p><div class="card"><span class="big"></span><section><b></b><p></p></section></div></div><canvas></canvas>';
+      const [place, name, now] = ['.big', 'b', 'section p'].map(q => box.querySelector(q)!);
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
       const [note, act] = ['.note', '.act'].map(q => box.querySelector<HTMLElement>(q)!);

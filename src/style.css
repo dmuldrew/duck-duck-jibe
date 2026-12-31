@@ -1522,11 +1522,23 @@ button:active {
   outline: 2px solid var(--ink);
   pointer-events: none;
 }
-.pane > div:first-child {
+/* Everything to read is in one corner, so the middle of the view stays clear */
+.pane .side {
   position: absolute;
   left: 2.2vmin;
   bottom: 2.2vmin;
   max-width: calc(100% - 4.4vmin);
+  display: grid;
+  justify-items: start;
+  gap: 1vmin;
+}
+.pane .side:has(+ canvas:not([hidden])) {
+  max-width: calc(100% - 6.6vmin - clamp(96px, 24vmin, 340px));
+}
+.pane .card {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 1.8vmin;
@@ -1534,6 +1546,9 @@ button:active {
   border-radius: 14px;
   background: #17303ae0;
   color: var(--cream);
+}
+.pane section {
+  min-width: 0;
 }
 .pane .big {
   font-size: clamp(26px, 6.4vmin, 90px);
@@ -1560,34 +1575,24 @@ button:active {
   width: clamp(96px, 24vmin, 340px);
   height: clamp(96px, 24vmin, 340px);
 }
-.pane .words {
-  position: absolute;
-  top: 10vmin;
-  left: 4%;
-  right: 4%;
-  display: grid;
-  justify-items: center;
-  gap: 1.6vmin;
-  text-align: center;
-}
 .pane .note,
 .pane .act {
-  font-weight: 800;
-  border-radius: 14px;
+  max-width: 56vmin;
+  padding: 0.9vmin 1.8vmin;
+  border-radius: 10px;
+  background: #17303ab8;
+  color: var(--cream);
+  font-size: clamp(14px, 2.6vmin, 38px);
+  font-weight: 700;
+  line-height: 1.25;
 }
-.pane .note {
-  padding: 1.2vmin 2.4vmin;
-  background: var(--cream);
-  font-size: clamp(17px, 3.6vmin, 52px);
-}
+/* a penalty is the one thing nobody should miss */
 .pane .note.bad {
+  padding: 1.4vmin 2.4vmin;
   background: #e23d2e;
   color: #fff;
-}
-.pane .act {
-  padding: 1.6vmin 3.4vmin;
-  background: var(--duck);
-  font-size: clamp(20px, 4.6vmin, 66px);
+  font-size: clamp(18px, 3.8vmin, 54px);
+  font-weight: 800;
 }
 /* A little picture of the phone's four pads, with the one to press filled in */
 .pane .act i {
@@ -1596,7 +1601,7 @@ button:active {
   height: 1.15em;
   margin-right: 0.45em;
   vertical-align: -0.2em;
-  --off: #17303a40;
+  --off: #fff4dc4d;
   --a: var(--off);
   --b: var(--off);
   --d: var(--off);
@@ -1609,13 +1614,13 @@ button:active {
   background-repeat: no-repeat;
 }
 .pane .act i[data-pad='0'] {
-  --a: var(--ink);
+  --a: var(--duck);
 }
 .pane .act i[data-pad='1'] {
-  --b: var(--ink);
+  --b: var(--duck);
 }
 .pane .act i[data-pad='3'] {
-  --d: var(--ink);
+  --d: var(--duck);
 }
 #wclock {
   position: fixed;
