@@ -62,14 +62,33 @@ If there's no sound, tap the screen or press a key once. Browsers don't count a 
 
 **How to play**
 
-- Drag the tiller to steer, or use A and D or the left and right arrow keys.
-- Drag the water to look around. To do it with the arrow keys instead, click "Arrow keys" on the start screen or pause menu.
-- Auto trim sets the sail for you. To do it yourself, press W or the up arrow to let it out, and S or the down arrow to pull it in. If the sail on the dial turns red, move it to the yellow line.
+- Drag the tiller to steer, and drag the water to look around.
+- Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
+- To go upwind, sail along the edge of the red wedge on the dial.
+- When a strong gust hits, hold "ease sail" until it passes.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
-- Sail along the edge of the red wedge on the dial to go upwind.
-- When a strong gust hits, hold "ease sail" or press E.
-- Press K for the spinnaker and B to bribe the committee.
 - Or use a game controller, as described above.
+
+**Keyboard**
+
+| What it does                   | Key                 |
+| ------------------------------ | ------------------- |
+| Start the race                 | Enter               |
+| Steer                          | A and D, or ← and → |
+| Let the sail out               | W or ↑              |
+| Pull the sail in               | S or ↓              |
+| Auto trim on or off            | T                   |
+| Ease the sail in a gust (hold) | E                   |
+| Spinnaker up or down           | K                   |
+| Say sorry                      | Space               |
+| Bribe the committee            | B                   |
+| Look left and right            | Z and X             |
+| Look straight ahead again      | R                   |
+| Change the view                | C                   |
+| Sound on or off                | M                   |
+| Pause or carry on              | P or Esc            |
+
+Want to look around with the arrow keys instead? Click "Arrow keys" on the start screen or pause menu, then steer with A and D and trim with W and S.
 
 A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
 
