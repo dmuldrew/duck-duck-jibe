@@ -2501,7 +2501,15 @@ const drawNight = () => {
   text('night0', night.name);
   text('pitch', night.pitch);
   const hot = Object.values(NIGHTS).find(n => onNow(n) && n !== night);
-  text('night2', hot ? `${hot.name} is on now` : onNow(night) ? 'On now' : 'Themes and events');
+  show('hot1', !!hot);
+  if (hot) {
+    text('hot2', hot.hint!);
+    text('hot0', `Switch to ${hot.name}`);
+    $('hot1').onclick = () => {
+      choose(hot.id);
+      $('night1').focus(); // this button has just gone, so the keyboard needs somewhere to be
+    };
+  }
   for (const b of document.querySelectorAll<HTMLElement>('.night'))
     b.setAttribute('aria-pressed', String(b.dataset.id === night.id));
 };

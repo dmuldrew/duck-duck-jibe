@@ -91,6 +91,23 @@ test('every race night can be drawn', () =>
     }
   }));
 
+test('during a holiday, the start page offers to switch to its night', () =>
+  open(PHONE, async page => {
+    const on = async (day: string) => {
+      await page.clock.setFixedTime(new Date(`${day}T12:00:00`));
+      await page.reload();
+      await page.locator('#start').waitFor();
+    };
+    await on('2026-06-01');
+    assert.equal(await page.locator('#hot1').isVisible(), false);
+    await on('2026-12-31');
+    assert.equal(await page.locator('#hot0').textContent(), "Switch to New Year's Eve");
+    await page.click('#hot1');
+    assert.equal(await page.locator('#night0').textContent(), "New Year's Eve");
+    assert.equal(await page.locator('#hot1').isVisible(), false);
+    assert.equal(await page.locator('#pitch').textContent(), NIGHTS.newyear.pitch);
+  }));
+
 test('the lessons, the rules and the leaderboards open', () =>
   open(PHONE, async page => {
     for (const [button, sheet, back] of [

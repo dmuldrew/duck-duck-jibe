@@ -1196,13 +1196,21 @@ button:active {
   height: 27px;
   flex: none;
 }
+#hot1 {
+  min-height: 50px;
+  padding: 5px 16px;
+  text-align: left;
+}
 #night1 b,
-#menu #night1 small {
+#hot1 b,
+#menu #night1 small,
+#menu #hot1 small {
   display: block;
   margin: 0;
   line-height: 1.2;
 }
-#menu #night1 small {
+#menu #night1 small,
+#menu #hot1 small {
   font-size: 13px;
   font-weight: 700;
 }
