@@ -15,7 +15,7 @@
 
 ## Description (copy from here down)
 
-It's sunset on Seattle's Lake Union. Five other boats want to win. The ducks are watching.
+Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks who were here first.
 
 Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced spinnaker on the way back down. Then deal with everybody else on the lake.
 

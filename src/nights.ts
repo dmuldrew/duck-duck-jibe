@@ -40,7 +40,7 @@ const SETTINGS: Record<NightId, NightInfo & Partial<NightLook>> = {
     name: 'Classic sunset',
     group: 'theme',
     line: 'Just you, the lake and the usual trouble.',
-    pitch: 'Race five computer boats round a small lake at sunset. The ducks are watching.',
+    pitch: "Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks who were here first.",
   },
   tropical: {
     name: 'Tropical night',
