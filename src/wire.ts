@@ -36,7 +36,7 @@ export type ToPlayer =
   | { k: 'over' };
 
 /** People in one race. */
-export const SEATS = 2;
+export const SEATS = 4;
 /** Screens that can watch one race. */
 export const WATCHERS = 4;
 

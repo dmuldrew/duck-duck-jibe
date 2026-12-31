@@ -2,7 +2,7 @@
 import { points, pts } from './deeds.ts';
 import { badTrim, drawDial } from './dial.ts';
 import { $ } from './dom.ts';
-import { PARTY, findRooms, invited, linkTo, newCode, openWatch, readCode } from './friends.ts';
+import { PARTY, findRooms, invited, linkTo, list, newCode, openWatch, readCode } from './friends.ts';
 import type { Link } from './friends.ts';
 import { three } from './leaders.ts';
 import type { Row } from './leaders.ts';
@@ -71,8 +71,37 @@ const hush = (v: boolean) => {
 $('wsound').onclick = () => hush(!quiet);
 for (const k of ['pointerup', 'keydown']) addEventListener(k, () => crew?.tv && speaker.wake());
 addEventListener('keydown', e => {
-  if (e.key.toLowerCase() === 'm' && !(e.target instanceof HTMLInputElement)) hush(!quiet);
+  if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.toLowerCase() === 'm') hush(!quiet);
+  if (e.key.toLowerCase() === 'f' && !e.repeat) full();
 });
+
+/** Fills the screen, or goes back. Some phones can't. */
+const full = () => {
+  if (!document.fullscreenEnabled) return;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else document.documentElement.requestFullscreen().catch(() => {});
+};
+$('wfull').onclick = () => {
+  full();
+  $('wfull').blur(); // so that the space bar doesn't press it again
+};
+show('wfull', document.fullscreenEnabled);
+document.addEventListener('fullscreenchange', () =>
+  put($('wfull').lastElementChild!, document.fullscreenElement ? 'Leave full screen' : 'Full screen'),
+);
+// With the whole screen in use, the button and the pointer go away until the mouse moves
+let rest = 0;
+const stir = () => {
+  document.body.classList.remove('rest');
+  clearTimeout(rest);
+  rest = window.setTimeout(() => document.body.classList.add('rest'), 3000);
+};
+for (const k of ['pointermove', 'pointerdown']) addEventListener(k, stir);
+stir();
+// Four views need a real graphics chip. PlayCanvas knows which one it got, but leaves that out of its types.
+const { unmaskedRenderer = '' } = scene.app.graphicsDevice as { unmaskedRenderer?: string };
+show('wslow', /swiftshader|llvmpipe|software|basic render/i.test(unmaskedRenderer));
 
 /** Rows of views that fill the screen: side by side on a wide one, one above the other on a tall one. A short last row is stretched. */
 function layout(n: number, wide: number): [x: number, y: number, w: number, h: number][] {
@@ -95,6 +124,7 @@ function arrange() {
   views.forEach(({ box }, i) => {
     const [x, y, w, h] = places[i].map(v => `${v * 100}%`);
     Object.assign(box.style, { left: x, top: y, width: w, height: h });
+    box.classList.toggle('short', places[i][3] < 1);
   });
 }
 
@@ -198,6 +228,16 @@ $('wnew').onclick = () => {
   join(newCode(), true);
 };
 
+/** Who is here, while there is still room for more. */
+const waiting = (names: string[]) =>
+  !names.length
+    ? crew?.tv
+      ? `Up to ${SEATS} people can play. The phones steer.`
+      : ''
+    : names.length > 1
+      ? `${list(names)} are here. Any of them can start, and there is room for ${SEATS - names.length} more.`
+      : `${names[0]} is here, and ${crew?.tv ? 'can start now or wait for friends' : 'needs somebody to race'}.`;
+
 /** The panel in the middle: a code to type in, who is here, or who won. Away while they race. */
 function words() {
   const done = !!sync && (ended || views.every(v => v.boat.finish));
@@ -220,8 +260,10 @@ function words() {
     const best = order.findIndex(b => b.human);
     const { name, finish } = order[best];
     const people = order.filter(b => b.human).map(pts);
+    const tied = order.filter(b => b.human && pts(b) === people[0]).map(b => b.name);
     if (S.free && people.length < 2) text('wtitle', `${name} got ${points(people[0])}`);
-    else if (S.free) text('wtitle', people[0] === people[1] ? 'A tie!' : `${name} won!`);
+    else if (S.free)
+      text('wtitle', tied.length === people.length ? 'A tie!' : `${list(tied)} ${tied.length > 1 ? 'tied' : 'won'}!`);
     else text('wtitle', !finish ? 'The race is over' : best ? `${name} came in ${nth(best + 1)}` : `${name} won!`);
     text(
       'wsay',
@@ -246,12 +288,12 @@ function words() {
       ? 'Races with friends are not part of this copy of the game.'
       : crew
         ? room
-          ? `${!names.length ? (crew.tv ? 'One or two people can play. The phones steer.' : '') : crew.tv ? `${names[0]} is here, and can start now or wait for a friend.` : `${names[0]} is here, and needs somebody to race.`} ${HOW}`.trim()
-          : `${names.join(' and ')} are here. Either of them can start, and it will show up here.`
+          ? `${waiting(names)} ${HOW}`.trim()
+          : `${list(names)} are here. Any of them can start, and it will show up here.`
         : link
           ? 'Rowing out to the start.'
           : snag ||
-            "See every player's view on one screen. Start a new game here for one or two people, who steer with their phones, or type the code of a race to watch it.",
+            "See every player's view on one screen. Start a new game here for up to four people, who steer with their phones, or type the code of a race to watch it.",
   );
 }
 function doing(b: Boat) {
