@@ -40,6 +40,15 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 ![Pirate night: a pirate ship fires cannonballs at your boat while ducks in bandanas paddle past](itch/screenshot-4.png)
 
+## Play with a friend (experimental)
+
+Two people can share the lake, each on their own device. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io.
+
+- Tap "Race a friend" and send them the link. When they arrive, either of you can start a race or three minutes of Fowl Play.
+- The computer boats sail too. In Fowl Play, ramming your friend scores every time.
+- To show both views side by side on a TV or laptop, open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there and type the code from the Race a friend screen.
+- Games with a friend are always on the Classic sunset night.
+
 ## How to play
 
 - Drag the tiller to steer, or use A and D or the left and right arrow keys.
@@ -49,8 +58,6 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Sail along the edge of the red wedge on the dial to go upwind.
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
-- To race somebody you know, open the main site, tap "Race a friend" and send them the link. You can also play Fowl Play together, where ramming your friend scores every time.
-- To show everyone's view on a TV or laptop, open `/watch` on the main site there and type the race code.
 - New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
@@ -136,4 +143,4 @@ Every change to `main` is also published to the [main site](https://duck-duck-ji
 
 The Cloudflare site has shared leaderboards, kept in a small database there. `worker/` holds that part. Each preview has its own empty leaderboards, so test scores never reach the real ones. Copies of the game anywhere else, itch.io included, keep scores on the player's device. The game runs on the player's device, so a determined cheat can still send a made-up score.
 
-Races with friends also need the Cloudflare site, which runs each race itself in `worker/room.ts`. [`docs/multiplayer.md`](docs/multiplayer.md) has a diagram of how it works. `npm run dev` doesn't have them, but the preview link on a pull request does. To try them on your own computer, run `npx vite build --mode cloudflare` and then `npx wrangler dev`.
+Playing with a friend is experimental, and also needs the Cloudflare site, which runs each game itself in `worker/room.ts`. [`docs/multiplayer.md`](docs/multiplayer.md) has a diagram of how it works. `npm run dev` doesn't have them, but the preview link on a pull request does. To try them on your own computer, run `npx vite build --mode cloudflare` and then `npx wrangler dev`.
