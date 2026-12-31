@@ -36,6 +36,8 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Theme nights: Classic sunset, Tropical (a giant flamingo gets loose), Pirate (dodge the cannonballs, grab the treasure) and Toga (Neptune does favors).
 - Special events: Fourth of July, Halloween (shake off the ghost boat), Holiday lights (do not knock Santa in) and New Year's Eve (midnight strikes on lap two).
 
+![Pirate night: a pirate ship fires cannonballs at your boat while ducks in bandanas paddle past](itch/screenshot-4.png)
+
 ## How to play
 
 - Drag the tiller to steer, or use A and D or the left and right arrow keys.
