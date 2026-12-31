@@ -1,9 +1,12 @@
-// How Cloudflare hosts the game: it only serves the files in dist/. Every pull request gets its own preview link.
+// The Cloudflare site: the game's files from dist/, plus the shared leaderboards. Every pull request gets its own preview, with its own empty leaderboards.
 {
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "duck-duck-jibe", // must match the name in the Cloudflare dashboard
   "compatibility_date": "2026-12-30",
+  "main": "worker/index.ts",
   "assets": { "directory": "./dist" },
+  // The scores live in here. Renaming or removing this deletes them.
+  "exports": { "Leaderboard": { "type": "durable-object", "storage": "sqlite" } },
   "workers_dev": true,
   "preview_urls": true,
   "previews": {},

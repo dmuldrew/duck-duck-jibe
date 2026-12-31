@@ -19,8 +19,15 @@ const forClaude: Plugin = {
       ),
 };
 
+// The Cloudflare site has shared leaderboards. This tag tells the game where they are; without it, scores stay on the player's device.
+const forCloudflare: Plugin = {
+  name: 'cloudflare-scores',
+  transformIndexHtml: html => html.replace('</head>', '<meta name="duck-scores" content="/api/runs"></head>'),
+};
+
+// WORKERS_CI is set while Cloudflare builds the site. `npx vite build --mode cloudflare` makes the same version anywhere else.
 export default defineConfig(({ mode }) => ({
   base: './', // relative links, so the build works in any folder: itch.io, a preview or your own site
   build: { chunkSizeWarningLimit: 4000 }, // the 3D engine is one big file
-  plugins: mode === 'claude' ? [forClaude] : [],
+  plugins: mode === 'claude' ? [forClaude] : mode === 'cloudflare' || process.env.WORKERS_CI ? [forCloudflare] : [],
 }));

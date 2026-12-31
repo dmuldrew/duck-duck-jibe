@@ -111,6 +111,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/solid.ts`     | The boxes, cones, balls and tubes everything is built from                             |
 | `src/music.ts`     | The tunes. `ambience.ts` and `quack.ts` are the lake and the ducks                     |
 | `src/board.ts`     | Leaderboards                                                                           |
+| `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them     |
 | `src/school.ts`    | The How to sail pages                                                                  |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks             |
 
@@ -125,3 +126,5 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 Every change to `main` is checked, built and uploaded to [itch.io](https://dmuldrew.itch.io/duck-duck-jibe) by `.github/workflows/itch.yml`. The text and pictures for that page are in [`itch/`](itch).
 
 Once the repository is connected to Cloudflare, `main` is also published there, and every branch pushed to this repository gets a preview link that is posted on its pull request. Cloudflare runs the builds itself, using `wrangler.jsonc`. Pull requests from forks may not get a preview.
+
+The Cloudflare site has shared leaderboards, kept in a small database there. `worker/` holds that part. Each preview has its own empty leaderboards, so test scores never reach the real ones. Copies of the game anywhere else, itch.io included, keep scores on the player's device. The game runs on the player's device, so a determined cheat can still send a made-up score.

@@ -25,7 +25,7 @@ export interface Run extends NewRun {
 
 const TOP = 10;
 const KEY = 'duck-runs';
-export function createBoard(store: Store, changed: () => void) {
+export function createBoard(store: Store, changed: () => void, cloud: SharedStore | null = null) {
   let local: Run[] = [];
   let shared: Run[] = [];
   let live = false;
@@ -87,6 +87,8 @@ export function createBoard(store: Store, changed: () => void) {
   };
   const B = {
     top,
+    /** Looks for new scores from other people. */
+    refresh: () => db?.refresh?.(),
     rank: (kind: BoardKind, id: string) => top(kind).findIndex(r => r.id === id) + 1,
     where: () =>
       live && !refused ? 'Scores are shared with everyone who can open this game.' : 'Scores are kept on this device.',
@@ -111,27 +113,29 @@ export function createBoard(store: Store, changed: () => void) {
       changed();
     },
   };
-  if (window.claude?.use)
+  const join = (d: SharedStore | null) => {
+    if (!d) return;
+    db = d;
+    d.collection('races').onSnapshot(
+      s => {
+        shared = s.docs.map(x => clean(x.id, x.data())).filter(r => r !== null);
+        if (!s.metadata.fromCache && !live) {
+          live = true;
+          for (const r of local) if (!r.saved) push(r);
+        }
+        changed();
+      },
+      () => {
+        live = false;
+        changed();
+      },
+    );
+  };
+  if (cloud) join(cloud);
+  else if (window.claude?.use)
     window.claude
       .use('db')
-      .then(d => {
-        if (!d) return;
-        db = d;
-        d.collection('races').onSnapshot(
-          s => {
-            shared = s.docs.map(x => clean(x.id, x.data())).filter(r => r !== null);
-            if (!s.metadata.fromCache && !live) {
-              live = true;
-              for (const r of local) if (!r.saved) push(r);
-            }
-            changed();
-          },
-          () => {
-            live = false;
-            changed();
-          },
-        );
-      })
+      .then(join)
       .catch(() => {});
   return B;
 }

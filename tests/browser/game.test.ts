@@ -1,12 +1,16 @@
 // Opens the finished game in a real browser and plays a little of it. `npm run test:browser` runs these.
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
 import type { Browser, Page } from 'playwright';
-import { preview } from 'vite';
+import { build, preview } from 'vite';
 import type { PreviewServer } from 'vite';
 import { NIGHTS } from '../../src/nights.ts';
 import type { NightId } from '../../src/types.ts';
+import { scores } from '../helpers.ts';
 
 let server: PreviewServer;
 let browser: Browser;
@@ -22,7 +26,7 @@ after(async () => {
 });
 
 /** Opens the game, plays it, then checks that nothing went wrong on the page. */
-async function open(size: { width: number; height: number }, play: (page: Page) => Promise<void>) {
+async function open(size: { width: number; height: number }, play: (page: Page) => Promise<void>, at = address) {
   const page = await browser.newPage({ viewport: size });
   page.setDefaultTimeout(60_000); // drawing without a graphics card is slow
   const errors: string[] = [];
@@ -31,13 +35,22 @@ async function open(size: { width: number; height: number }, play: (page: Page) 
     if (m.type() === 'error') errors.push(m.text());
   });
   try {
-    await page.goto(address);
-    await page.locator('#start').waitFor();
+    await page.goto(at);
+    if (at === address) await page.locator('#start').waitFor();
     await play(page);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
   }
+}
+/** Skips to the last few metres of the race and sails over the line. */
+async function finish(page: Page) {
+  await page.evaluate(() => {
+    const { S } = window.duck;
+    S.t = 300;
+    Object.assign(S.boats[0], { started: true, leg: 6, owe: 0, sorry: true, x: 0, z: 70.5, h: 0.8, v: 4 });
+  });
+  await page.locator('#end').waitFor();
 }
 const DESK = { width: 1000, height: 640 };
 const PHONE = { width: 390, height: 780 };
@@ -51,13 +64,7 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
       await page.keyboard.down('d');
       await page.waitForFunction(() => window.duck.S.boats[0].rudder > 0.5);
       await page.keyboard.up('d');
-      await page.evaluate(() => {
-        // skip to the last few metres
-        const { S } = window.duck;
-        S.t = 300;
-        Object.assign(S.boats[0], { started: true, leg: 6, owe: 0, sorry: true, x: 0, z: 70.5, h: 0.8, v: 4 });
-      });
-      await page.locator('#end').waitFor();
+      await finish(page);
       assert.match(await page.locator('#won').innerText(), /duck!|place/i);
       assert.equal(await page.locator('#list li').count(), 6);
     }));
@@ -97,3 +104,46 @@ test('the lessons, the rules and the leaderboards open', () =>
       await page.locator('#menu').waitFor();
     }
   }));
+
+test('on the Cloudflare site, a finished race shows up for the next visitor', async () => {
+  const outDir = await mkdtemp(join(tmpdir(), 'duck-'));
+  await build({ mode: 'cloudflare', logLevel: 'error', build: { outDir, emptyOutDir: true } });
+  const site = await preview({ preview: { port: 4198, open: false }, build: { outDir }, logLevel: 'error' });
+  const home = site.resolvedUrls!.local[0];
+  const handle = scores();
+  const visit = (play: (page: Page) => Promise<void>) =>
+    open(
+      DESK,
+      async page => {
+        await page.route('**/api/runs**', async route => {
+          const q = route.request();
+          const r = await handle(new Request(q.url(), { method: q.method(), body: q.postData() }));
+          await route.fulfill({ status: r.status, contentType: 'application/json', body: await r.text() });
+        });
+        await page.goto(home);
+        await page.locator('#start').waitFor();
+        await play(page);
+      },
+      'about:blank',
+    );
+  try {
+    await visit(async page => {
+      await page.click('#start');
+      await finish(page);
+      await page.fill('#sailor', 'Bread Crumbs');
+      const sent = page.waitForResponse(
+        r => r.request().method() === 'PUT' && /Bread Crumbs/.test(r.request().postData()!),
+      );
+      await page.press('#sailor', 'Enter');
+      await sent;
+    });
+    await visit(async page => {
+      await page.click('#board1');
+      await page.locator('#blist li', { hasText: 'Bread Crumbs' }).waitFor();
+      assert.match(await page.locator('#bwhere').innerText(), /shared with everyone/);
+    });
+  } finally {
+    await site.close();
+    await rm(outDir, { recursive: true });
+  }
+});

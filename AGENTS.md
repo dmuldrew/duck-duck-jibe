@@ -65,7 +65,8 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - Shared types go in `src/types.ts`. Type checking is strict, so avoid `any`.
 - Comments are short, plain sentences that say why.
 - `src/lakeunion.ts` and `src/ducks.ts` are baked data. Don't edit them by hand.
-- The game works offline and keeps scores on the player's device. Don't add trackers, accounts or files loaded from other sites.
+- The game works offline and keeps scores on the player's device. The Cloudflare site also shares them on leaderboards, and must keep working when those can't be reached. Don't add trackers, accounts or files loaded from other sites.
+- The shared leaderboards must last. Don't rename or remove `Leaderboard` in `worker/` or `wrangler.jsonc`, and don't change its table without a plan for the scores already in it. Ask Daniel first.
 
 ## Before you open a pull request
 

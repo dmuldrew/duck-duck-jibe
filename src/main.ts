@@ -2,6 +2,7 @@
 import { createAmbience } from './ambience.ts';
 import { createBoard } from './board.ts';
 import type { BoardKind, Run } from './board.ts';
+import { findCloud } from './cloud.ts';
 import { cardPicture } from './cards.ts';
 import { LATE } from './committee.ts';
 import { $ } from './dom.ts';
@@ -2562,10 +2563,14 @@ const school = (at: string) => {
 };
 $('school1').onclick = () => school('menu');
 $('school2').onclick = () => school('pause');
-const board = createBoard(store, () => {
-  if (!$('board').hidden) drawBoard();
-  if (!$('end').hidden) drawRank();
-});
+const board = createBoard(
+  store,
+  () => {
+    if (!$('board').hidden) drawBoard();
+    if (!$('end').hidden) drawRank();
+  },
+  findCloud(store),
+);
 const line = (r: Run, i: number) => {
   const li = document.createElement('li');
   const n = document.createElement('b');
@@ -2618,6 +2623,7 @@ const openBoard = (at: string) => {
   show('board', true);
   $('board').scrollTop = 0;
   drawBoard();
+  board.refresh();
 };
 $('board1').onclick = () => openBoard('menu');
 $('board2').onclick = () => openBoard('end');
