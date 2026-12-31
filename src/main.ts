@@ -1,0 +1,2859 @@
+// Controls, on-screen instruments, sound and the race flow.
+import { createAmbience } from './ambience.ts';
+import { createBoard } from './board.ts';
+import type { BoardKind, Run } from './board.ts';
+import { cardPicture } from './cards.ts';
+import { LATE } from './committee.ts';
+import { $ } from './dom.ts';
+import { createMusic } from './music.ts';
+import type { Music } from './music.ts';
+import { NIGHTS, onNow } from './nights.ts';
+import { createQuack } from './quack.ts';
+import { createScene } from './scene.ts';
+import { createSchool } from './school.ts';
+import { COURSE, D, LANE, bestBoom, clamp, create, polar, shore, trimPower, wrap } from './sim.ts';
+import type { Bank, Boarder, Boat, Duck, NightId, PlaneTrouble, Race, RaceEvent, Rule } from './types.ts';
+
+/** Sets a button's on or off state. */
+const press = (id: string, on: boolean) => $(id).setAttribute('aria-pressed', String(on));
+/** An element's first child, or its nth counting from 0. */
+const part = (id: string, n = 0) => $(id).children[n] as HTMLElement;
+const show = (id: string, on: boolean) => {
+  if ($(id).hidden === on) $(id).hidden = !on;
+};
+const text = (id: string, t: string) => {
+  if ($(id).textContent !== t) $(id).textContent = t;
+};
+const mmss = (t: number) => {
+  t = Math.max(0, t);
+  return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+};
+const nth = (n: number) => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
+const store = {
+  get: (k: string) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k: string, v: string) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {}
+  },
+};
+const start = () => {
+  try {
+    return createScene($<HTMLCanvasElement>('lake'));
+  } catch (e) {
+    $('why').textContent = 'This browser could not start 3D graphics.';
+    throw e;
+  }
+};
+const scene = start();
+
+// Tonight's race: a theme night or a special event, kept between visits
+let night = NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic;
+let raceEasy = true;
+let S: Race;
+let me: Boat;
+let mode: 'menu' | 'race' | 'pause' | 'end' = 'menu';
+let easy = store.get('duck-fleet') !== 'keen';
+let acc = 0;
+let note: { t: string; until: number; bad: boolean } | null = null;
+let frames = 0;
+let secs = 0;
+let worst = 0;
+let endT = 0;
+let ducksHit = 0;
+let boardsHit = 0;
+let tacks = 0;
+let lastSide = 0;
+const input = { keys: {} as Record<string, boolean>, tiller: 0, held: false, ease: false };
+
+// ---- Sound: all made on the spot, started by the first tap ----
+let ac: AudioContext | null = null;
+/** Everything goes through here, so the mute button has one thing to turn down. */
+let out: GainNode;
+let lake: ReturnType<typeof createAmbience> | undefined;
+/** The plane's engine: how loud, and the note it plays. */
+let engine: GainNode;
+let drone: OscillatorNode;
+let music: Music | undefined;
+let birds: ReturnType<typeof createQuack> | undefined;
+let musicOn = store.get('duck-music') !== '0';
+let muted = store.get('duck-mute') === '1';
+// iPhones and iPads: ask for the media channel, so the silent switch doesn't mute the game. Older versions need a silent looping track instead.
+let hushTrack: HTMLAudioElement | null = null;
+let askedAt = 0;
+const channel = () => {
+  try {
+    if (navigator.audioSession) {
+      navigator.audioSession.type = 'playback';
+      return;
+    }
+  } catch {
+    /* fall through to the silent track */
+  }
+  if (!/iP(hone|ad|od)/.test(navigator.userAgent) && !(/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+    return;
+  if (!hushTrack) {
+    const n = 4000;
+    const b = new Uint8Array(44 + n);
+    const v = new DataView(b.buffer);
+    const w = (at: number, s: string) =>
+      [...s].forEach((c, i) => {
+        b[at + i] = c.charCodeAt(0);
+      });
+    w(0, 'RIFF');
+    v.setUint32(4, 36 + n, true);
+    w(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true);
+    v.setUint32(28, 8000, true);
+    v.setUint16(32, 1, true);
+    v.setUint16(34, 8, true);
+    w(36, 'data');
+    v.setUint32(40, n, true);
+    b.fill(128, 44);
+    hushTrack = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...b)));
+    hushTrack.loop = true;
+  }
+  hushTrack.play().catch(() => {});
+};
+// Sound can be suspended or interrupted (a call, another app). Nudge it back; on a tap, rebuild it if nudging has not worked.
+const wake = (tap: boolean) => {
+  if (!ac || ac.state === 'running') {
+    askedAt = 0;
+    return;
+  }
+  const now = performance.now();
+  if (tap && askedAt && now - askedAt > 1500) {
+    const old = ac;
+    const was = music && music.playing;
+    const lead = !!music?.lead;
+    ac = null;
+    askedAt = 0;
+    try {
+      old.close().catch(() => {});
+    } catch {
+      /* already gone */
+    }
+    master();
+    if (was && music) music.start(lead);
+    return;
+  }
+  if (!askedAt) askedAt = now;
+  ac.resume().catch(() => {});
+};
+for (const k of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(k, () => wake(true), true);
+setInterval(() => {
+  if (!document.hidden) wake(false);
+}, 1000);
+const soundState = () =>
+  !ac
+    ? 'Sound starts with the race.'
+    : muted
+      ? 'Sound is muted.'
+      : ac.state === 'running'
+        ? 'Sound is running. If you hear nothing, turn up the volume and turn off silent mode.'
+        : 'This device is blocking sound. Tap Music off, then on.';
+const master = () => {
+  if (!ac) {
+    channel();
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext!)();
+    } catch {
+      return null;
+    }
+    out = ac.createGain();
+    out.gain.value = muted ? 0 : 0.7;
+    out.connect(ac.destination);
+    lake = createAmbience(ac, out);
+    birds = createQuack(ac);
+    const e = ac.createOscillator();
+    const f = ac.createBiquadFilter();
+    e.type = 'sawtooth';
+    e.frequency.value = 82;
+    f.type = 'lowpass';
+    f.frequency.value = 520;
+    engine = ac.createGain();
+    engine.gain.value = 0;
+    drone = e;
+    e.connect(f);
+    f.connect(engine);
+    engine.connect(out);
+    e.start();
+    music = createMusic(ac, out);
+    music.setNight(night.id);
+    window.duckMusic = music;
+  }
+  wake(false);
+  return ac;
+};
+const tone = (f0: number, f1: number, len: number, type: OscillatorType, vol: number, at = 0, band = 0) => {
+  if (!ac) return;
+  const t = ac.currentTime + at;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  let n: AudioNode = o;
+  if (band) {
+    const b = ac.createBiquadFilter();
+    b.type = 'bandpass';
+    b.frequency.value = band;
+    b.Q.value = 3;
+    o.connect(b);
+    n = b;
+  }
+  n.connect(g);
+  g.connect(out);
+  o.start(t);
+  o.stop(t + len + 0.05);
+};
+const setMusic = (v: boolean) => {
+  musicOn = v;
+  store.set('duck-music', v ? '1' : '0');
+  for (const i of ['tune1', 'tune2']) {
+    press(i, v);
+    text(i, `Music ${v ? 'on' : 'off'}`);
+  }
+};
+$('tune1').onclick = $('tune2').onclick = () => {
+  setMusic(!musicOn);
+  if (musicOn && mode !== 'race' && master() && music) {
+    music.start(true);
+    music.finale();
+  }
+};
+setMusic(musicOn); // turning it on plays a short sample
+// The race committee: says what the other boats did wrong and what it costs them on its own card. Shown only, never spoken.
+interface Call {
+  head: string;
+  cost: string;
+  mine: boolean;
+}
+const calls: Call[] = [];
+const turnOf: Record<string, number> = {};
+let call: (Call & { until: number }) | null = null;
+const pick = (k: string, list: string[]) =>
+  list[(turnOf[k] = ((turnOf[k] ?? (Math.random() * list.length) | 0) + 1) % list.length)];
+const tell = (head: string, cost: string, mine = false) => {
+  if (S.free && /spin/i.test(cost))
+    cost = pick('gone', [
+      'No penalty. The committee has gone home.',
+      'Nobody is keeping track tonight.',
+      'The committee is at the pub.',
+    ]);
+  const c = { head, cost, mine };
+  if (mine) calls.unshift(c);
+  else calls.push(c);
+  if (calls.length > 2) calls.length = 2;
+}; // news about you goes first, and old news is dropped
+const quiet = () => {
+  calls.length = 0;
+  call = null;
+  show('call', false);
+};
+function committee() {
+  if (camT > 0) return; // the picture of their boat is up, so the paperwork waits
+  const now = performance.now();
+  if (call && now > call.until) {
+    call = null;
+    show('call', false);
+  }
+  if (call || !calls.length) return;
+  const c = calls.shift()!;
+  call = { ...c, until: now + Math.max(4500, (c.head + c.cost).length * 62) };
+  text('call1', call.head);
+  text('call2', call.cost);
+  $('call').classList.toggle('you', call.mine);
+  show('call', true);
+}
+const BROKE: Record<Rule, (n: string) => string> = {
+  // third person, by racing rule number: why the boat at fault was wrong
+  10: (n: string) => `The wind was on their left, so ${n} had right of way.`,
+  11: (n: string) => `They were upwind, so ${n} had right of way.`,
+  12: () => `They came from behind, so they had to go around.`,
+  13: () => `They were still turning through the wind.`,
+  21: () => `They were meant to be doing penalty spins.`,
+};
+const ONE = [
+  'One spin.',
+  'One spin, and no snacks.',
+  'One spin, plus a stern look from the dock.',
+  'One spin. Their crew is pretending not to know them.',
+];
+const TWO = [
+  'Two spins, and they are buying the paint.',
+  'Two spins. Their insurance company has stopped answering.',
+  'Two spins and a very long apology.',
+];
+/** The boat an event is about. For a bump, that is whoever is to blame. */
+const boatOf = (e: RaceEvent) => (e.type === 'bump' ? e.fault : 'b' in e ? e.b : null);
+const place = (b: Boat) => S.order().indexOf(b) + 1;
+function report(e: RaceEvent) {
+  // news about the other boats
+  const b = boatOf(e);
+  if (e.type === 'bump' && !b)
+    return tell(`${e.a.name} and ${e.b.name} bumped at the buoy.`, 'Nobody owes a spin. Both blame the buoy.');
+  if (!b) return;
+  const n = b.name;
+  if (e.type === 'bump' || e.type === 'cut' || e.type === 'duck' || (e.type === 'splash' && !e.more)) {
+    b.fouls = (b.fouls || 0) + ((e.type === 'bump' && e.hard) || e.type === 'duck' ? 2 : 1);
+    if (b.wasAt == null) b.wasAt = place(b);
+  }
+  if (e.type === 'bump') {
+    const o = e.a === b ? e.b : e.a;
+    const on = o.you ? 'you' : o.name;
+    tell(
+      e.hard ? `${n} crashed into ${on}!` : `${n} bumped ${on}.`,
+      `${BROKE[e.rule](on)} ${e.hard ? pick('two', TWO) : pick('one', ONE)}`,
+      o.you,
+    );
+  }
+  if (e.type === 'cut') {
+    const on = e.o.you ? 'you' : e.o.name;
+    tell(`${n} cut too close to ${on}.`, `${BROKE[e.rule](on)} ${pick('one', ONE)}`, e.o.you);
+  }
+  if (e.type === 'duck') {
+    quack(2);
+    tell(
+      `${n} startled a duck.`,
+      pick('duck', [
+        'Two spins. The duck wants it in writing.',
+        'Two spins. The duck has hired a lawyer.',
+        'Two spins, and the duck gets their sandwiches.',
+      ]),
+    );
+  }
+  if (e.type === 'splash')
+    e.p.pals === 'goose'
+      ? tell(`${n} upset the goose.`, 'One spin. The goose wanted more.')
+      : e.more
+        ? tell(`${n} knocked their friend in too.`, 'Still one spin. Nobody is inviting them to brunch.')
+        : tell(
+            `${n} knocked a paddle boarder in.`,
+            pick('splash', [
+              'One spin, and they owe someone a towel.',
+              'One spin. The paddle boarder gave it a low score.',
+            ]),
+          );
+  if (e.type === 'gull') tell(`A seagull stole a beer from ${n}.`, 'No penalty. The seagull is not sorry.');
+  if (e.type === 'plane')
+    tell(`${n} got hit by the plane!`, 'Two spins, a torn sail, and all their beer is in the lake.');
+  if (e.type === 'flat')
+    tell(
+      `${n} got knocked flat by a gust.`,
+      pick('flat', [
+        'No penalty, but lunch is overboard.',
+        'No penalty. Everything in the cabin has moved to the other side.',
+        'No penalty. The crew say they meant to do that.',
+      ]),
+    );
+  if (e.type === 'shrimp')
+    tell(
+      `${n} dropped a spinnaker in the lake.`,
+      pick('shrimp', [
+        'No penalty. They say they are fishing.',
+        'No penalty. They caught two weeds and a sandal.',
+        'No penalty. The ducks are inspecting it.',
+      ]),
+    );
+  if (e.type === 'boing')
+    tell(
+      `${n} bounced off the flamingo.`,
+      pick('boing', [
+        'No penalty. The flamingo is fine.',
+        'No penalty. The flamingo was on starboard.',
+        'No penalty. It squeaked.',
+      ]),
+    );
+  if (e.type === 'soaked')
+    tell(
+      `${n} took a cannonball.`,
+      pick('soaked', [
+        'No penalty. Damp crew, dented pride.',
+        'No penalty. They have asked to speak to the captain.',
+        'No penalty. Their sandwiches did not make it.',
+      ]),
+    );
+  if (e.type === 'boarded')
+    tell(`${n} ran into the pirate ship.`, 'No penalty. The pirates have added it to their list.');
+  if (e.type === 'treasure') tell(`${n} got the treasure!`, 'It was beer. It was always beer.');
+  if (e.type === 'blessed')
+    tell(`Neptune favors ${n}.`, e.owed ? 'Their penalty has been washed away.' : 'He filled their cooler.');
+  if (e.type === 'spooked') tell(`${n} sailed through a ghost.`, 'No penalty. Nobody on board will discuss it.');
+  if (e.type === 'gift') tell(`${n} picked up a present.`, 'It is beer-shaped.');
+  if (e.type === 'naughty') tell(`${n} knocked Santa in!`, 'One spin, and straight on to the naughty list.');
+  if (e.type === 'aground')
+    e.what === 'homes'
+      ? tell(`${n} sailed into a houseboat.`, 'No spin. They have been invited in for tea.')
+      : e.what
+        ? tell(
+            `${n} hit the ${e.what === 'dock' ? 'seaplanes' : 'marina'}.`,
+            'No spin, but everyone there was watching.',
+          )
+        : tell(`${n} ran aground.`, 'No spin, but they are going nowhere fast.');
+  if (e.type === 'wrongway') tell(`${n} went the wrong way round a buoy.`, 'They have to go back and do it properly.');
+  if (e.type === 'bribe') {
+    b.wasAt = null;
+    tell(
+      `${n} gave the committee ${e.n === 1 ? 'a beer' : 'two beers'}.`,
+      pick('bribe', [
+        'The committee saw nothing.',
+        'New evidence has cleared them completely.',
+        'The spin has been postponed until never.',
+        'The committee has misplaced its glasses.',
+      ]),
+    );
+  }
+  if (e.type === 'cleared') {
+    const lost = b.wasAt ? place(b) - b.wasAt : 0;
+    b.wasAt = null;
+    if (lost > 0 && !calls.length)
+      tell(
+        `${n} is done spinning.`,
+        `It cost them ${lost === 1 ? 'one place' : ['', '', 'two', 'three', 'four', 'five'][lost] + ' places'}.`,
+      );
+  }
+}
+const glug = () => {
+  for (let i = 0; i < 4; i++) tone(170 + i * 45, 330 + i * 55, 0.1, 'sine', 0.5, i * 0.11);
+};
+const wham = () => {
+  tone(150, 32, 0.9, 'triangle', 1);
+  tone(900, 70, 0.6, 'sawtooth', 0.5, 0, 1400);
+  tone(260, 90, 0.35, 'square', 0.4, 0.08, 700);
+  tone(520, 60, 1.1, 'sine', 0.4, 0.35);
+};
+const quack = (n = 3) => {
+  if (ac && birds) birds.call(out, ac.currentTime + 0.01, n, 0.75, (Math.random() * 6) | 0);
+};
+const horn = () => {
+  tone(233, 230, 0.9, 'square', 0.16);
+  tone(294, 290, 0.9, 'square', 0.12);
+};
+
+const say = (t: string, sec = 3.5, bad = false) => {
+  note = { t, until: performance.now() + sec * 1000, bad };
+};
+// Why one boat gives way, by racing rule number. mine = the player is the one giving way.
+const WHY: Record<Rule, (n: string, mine: boolean) => string> = {
+  10: (n: string, mine: boolean) =>
+    mine
+      ? `Your wind is from the left, ${n}'s is from the right.`
+      : `${n}'s wind is from the left, yours is from the right.`,
+  11: (n: string, mine: boolean) => (mine ? `You're upwind of ${n}.` : `${n} is upwind of you.`),
+  12: (n: string, mine: boolean) => (mine ? `You're catching ${n} from behind.` : `${n} is catching you from behind.`),
+  13: (n: string, mine: boolean) =>
+    mine ? `You're still turning through the wind.` : `${n} is still turning through the wind.`,
+  21: (n: string, mine: boolean) => (mine ? `You're doing penalty spins.` : `${n} is doing penalty spins.`),
+};
+let help = store.get('duck-help') !== '0';
+interface Advice {
+  key: string;
+  /** The player is the one who has to give way. */
+  mine: boolean;
+  turn?: 'left' | 'right';
+  turnAt: number;
+  until: number;
+  head: string;
+  why: string;
+}
+let tip: Advice | null = null;
+const setHelp = (v: boolean) => {
+  help = v;
+  store.set('duck-help', v ? '1' : '0');
+  scene.setHelp(v);
+  for (const i of ['help1', 'help2']) {
+    press(i, v);
+    text(i, `Right-of-way help ${v ? 'on' : 'off'}`);
+  }
+};
+$('help1').onclick = $('help2').onclick = () => setHelp(!help);
+let back = 'menu';
+const rules = (from: string) => {
+  back = from;
+  show(from, false);
+  show('rules', true);
+  $('rules').scrollTop = 0;
+};
+$('rules1').onclick = () => rules('menu');
+$('rules2').onclick = () => rules('pause');
+$('gotit').onclick = () => {
+  show('rules', false);
+  show(back, true);
+};
+function advise(): Advice | null {
+  // keeps each piece of advice up for a moment, so it doesn't flicker
+  if (!help || S.free || S.t < -6 || me.finish || me.owe) return (tip = null);
+  const w = S.lookout(me);
+  const now = performance.now();
+  if (!w) {
+    if (tip && now > tip.until) tip = null;
+    return tip;
+  }
+  const mine = w.give === me;
+  const key = w.o.name + mine + w.rule;
+  if (tip && tip.key !== key && now < tip.until && !(mine && !tip.mine)) return tip;
+  const turn = tip && tip.key === key && now < tip.turnAt ? tip.turn : w.turn;
+  return (tip = {
+    key,
+    mine,
+    turn,
+    turnAt: tip && tip.turn === turn && tip.key === key && now < tip.turnAt ? tip.turnAt : now + 1500,
+    until: now + 1200,
+    head: mine
+      ? w.rule === 12
+        ? `Keep clear of ${w.o.name}. Turn ${turn} to pass.`
+        : `Give way to ${w.o.name}. Turn ${turn}.`
+      : `Hold your course. ${w.o.name} gives way.`,
+    why: WHY[w.rule](w.o.name, mine) + (w.rule === 21 ? '' : ` Racing rule ${w.rule}.`),
+  });
+}
+// Black duck points. Duck Dodge gives its black duck for general outrageousness, so every boat's misdeeds are counted, for the first ten minutes of a race.
+const DEEDS: Record<string, [points: number, one: string, many: string]> = {
+  crash: [4, 'crash', 'crashes'],
+  bump: [2, 'bump', 'bumps'],
+  cut: [2, 'near miss', 'near misses'],
+  duck: [-3, 'startled duck', 'startled ducks'],
+  splash: [4, 'soaked paddle boarder', 'soaked paddle boarders'],
+  close: [8, 'brush with a plane', 'brushes with a plane'],
+  hit: [12, 'argument with a plane', 'arguments with a plane'],
+  ram: [5, 'dented plane', 'dented planes'],
+  around: [5, 'spoiled landing', 'spoiled landings'],
+  waiting: [3, 'delayed takeoff', 'delayed takeoffs'],
+  bribe: [2, 'bribe', 'bribes'],
+  early: [1, 'early start', 'early starts'],
+  wrongway: [1, 'wrong turn', 'wrong turns'],
+  shrimp: [1, 'soggy spinnaker', 'soggy spinnakers'],
+  aground: [1, 'grounding', 'groundings'],
+  boing: [2, 'flamingo incident', 'flamingo incidents'],
+  boarded: [3, 'rammed pirate ship', 'rammed pirate ships'],
+  naughty: [6, 'dunked Santa', 'dunked Santas'],
+  beer: [1, 'swiped beer', 'swiped beers'],
+};
+// Fowl Play calls out each thing you did and what it scored. The same thing again within a moment adds to the callout already showing.
+interface Callout {
+  k: string;
+  el: HTMLElement;
+  what: HTMLElement;
+  score: HTMLElement;
+  /** How many times, and when last. */
+  n: number;
+  at: number;
+  bye?: ReturnType<typeof setTimeout>;
+}
+let callouts: Callout[] = [];
+function shout(k: string) {
+  const box = $('deeds');
+  const now = performance.now();
+  callouts = callouts.filter(c => c.el.isConnected);
+  let c = callouts.find(q => q.k === k && now - q.at < 1800);
+  if (!c) {
+    c = {
+      k,
+      el: document.createElement('div'),
+      what: document.createElement('span'),
+      score: document.createElement('b'),
+      n: 0,
+      at: now,
+    };
+    callouts.push(c);
+    c.el.append(c.what, c.score);
+    box.append(c.el);
+    while (box.children.length > 3) box.children[0].remove();
+  }
+  const { el, what, score } = c;
+  c.n++;
+  c.at = now;
+  const [pts, one, many] = DEEDS[k];
+  const t = c.n > 1 ? `${c.n} ${many}` : one;
+  what.textContent = t[0].toUpperCase() + t.slice(1);
+  score.textContent = pts < 0 ? '\u2212' + -pts * c.n : '+' + pts * c.n;
+  if (pts < 0) {
+    score.style.background = 'var(--red)';
+    score.style.color = '#fff';
+  }
+  el.style.animation = 'none';
+  void el.offsetWidth; // makes the browser notice, so the animation starts again
+  el.style.animation = '';
+  clearTimeout(c.bye);
+  c.bye = setTimeout(() => el.remove(), 2400);
+}
+function mischief(e: RaceEvent) {
+  const k = e.type === 'bump' ? (e.hard ? 'crash' : 'bump') : e.type === 'plane' ? e.why : e.type;
+  const b = boatOf(e);
+  if (!b || !DEEDS[k] || b.finish || (S.t > 600 && !S.free) || (k === 'beer' && !S.free)) return;
+  if (S.free && b === me) {
+    const lost = DEEDS[k][0] < 0;
+    shout(k);
+    if (lost) tone(420, 150, 0.3, 'triangle', 0.35, 0.18);
+    else tone(620, 1240, 0.16, 'triangle', 0.3, 0.18);
+    $('place').animate([{ transform: 'scale(1.5)', color: lost ? '#ff6a55' : DUCK }, { transform: 'none' }], 700);
+  }
+  b.did = b.did || {};
+  b.did[k] = (b.did[k] || 0) + 1;
+  b.pts = (b.pts || 0) + DEEDS[k][0];
+}
+const deeds = (b: Boat) =>
+  Object.entries(b.did || {})
+    .filter(([k]) => DEEDS[k][0] > 0)
+    .sort((p, q) => q[1] * DEEDS[q[0]][0] - p[1] * DEEDS[p[0]][0])
+    .slice(0, 3)
+    .map(([k, n]) => `${n} ${DEEDS[k][n === 1 ? 1 : 2]}`)
+    .join(', ');
+const pts = (b: Boat) => b.pts || 0;
+const points = (n: number) => `${n < 0 ? '\u2212' + -n : n} ${n === 1 ? 'point' : 'points'}`;
+const thud = (d: number, k = 1) => {
+  if (!ac) return;
+  const at = Math.min(1.2, d / 340);
+  const v = k * clamp(150 / (d + 90), 0.15, 1);
+  tone(95, 30, 0.9, 'triangle', 0.9 * v, at);
+  tone(420, 60, 0.35, 'sawtooth', 0.22 * v, at, 600);
+};
+scene.onBoom(d => {
+  if (mode === 'race' || mode === 'end') {
+    thud(d, 0.7);
+    tone(2600, 900, 0.5, 'sawtooth', 0.05, Math.min(1.2, d / 340) + 0.12, 2400);
+  }
+});
+function visitor(e: RaceEvent) {
+  // news about whoever is visiting tonight. True when it has been dealt with.
+  const mine = 'b' in e && e.b.you;
+  const way = (a: number) => {
+    a /= D;
+    return Math.abs(a) < 30 ? 'ahead' : Math.abs(a) > 150 ? 'behind you' : a > 0 ? 'your right' : 'your left';
+  };
+  if (e.type === 'flamingo') {
+    tone(200, 520, 0.5, 'sine', 0.3);
+    const w = way(e.from);
+    say(`A giant flamingo has broken loose! It's ${w[0] === 'y' ? 'on ' + w : w}. Stay clear.`, 5);
+    return true;
+  }
+  if (e.type === 'pirates') {
+    horn();
+    tone(98, 96, 1.2, 'sawtooth', 0.3, 0.1, 500);
+    say('Pirates! Turn away from the red circles before the cannonballs land.', 6, true);
+    return true;
+  }
+  if (e.type === 'cannon') {
+    const g = S.guest;
+    if (g) thud(Math.hypot(g.x - me.x, g.z - me.z));
+    if (e.at === me) say('Incoming! Turn out of the red circle.', 2.4, true);
+    return true;
+  }
+  if (e.type === 'missed') {
+    tone(900, 200, 0.5, 'sine', 0.3);
+    say('Missed! Nice sailing.', 2);
+    return true;
+  }
+  if (e.type === 'chest') {
+    say('The pirates dropped their treasure! Look for the golden light.', 5);
+    return true;
+  }
+  if (e.type === 'neptune') {
+    for (const [f, at] of [
+      [196, 0],
+      [262, 0.18],
+      [330, 0.36],
+      [392, 0.54],
+    ])
+      tone(f, f, 0.5, 'triangle', 0.3, at);
+    say('Neptune has risen! Reach his golden ring first for a favor.', 5);
+    return true;
+  }
+  if (e.type === 'sank') {
+    say('Neptune got bored and went home.', 3);
+    return true;
+  }
+  if (e.type === 'ghost') {
+    tone(320, 210, 1.6, 'sine', 0.35);
+    tone(480, 330, 1.8, 'sine', 0.22, 0.15);
+    say('A ghost boat is right behind you! Turn sharply to shake it off.', 5, true);
+    return true;
+  }
+  if (e.type === 'present') {
+    for (const k of [0, 0.12, 0.24]) tone(1560, 1540, 0.12, 'triangle', 0.16, k);
+    return true;
+  }
+  if (e.type === 'show') {
+    say('Fireworks! The ducks have left until it is over.', 5);
+    return true;
+  }
+  if (e.type === 'eve') {
+    say('Nearly midnight! All penalties are about to be forgiven.', 6);
+    return true;
+  }
+  if (e.type === 'tock') {
+    tone(660, 650, 0.1, 'sine', 0.35);
+    return true;
+  }
+  if (e.type === 'midnight') {
+    horn();
+    quack(5);
+    say(
+      e.n ? 'Happy New Year! Everyone who owed a spin is forgiven.' : 'Happy New Year! Nobody owed a spin. Remarkable.',
+      6,
+    );
+    return true;
+  }
+  if (!mine) return false;
+  if (e.type === 'boing') {
+    tone(140, 620, 0.28, 'sine', 0.7);
+    tone(620, 240, 0.3, 'sine', 0.4, 0.24);
+    say(pick('boing2', ['Boing! You bounced off the flamingo.', 'Boing! The flamingo barely noticed.']), 4);
+    return true;
+  }
+  if (e.type === 'soaked') {
+    wham();
+    tone(900, 90, 0.6, 'sine', 0.5, 0.1);
+    say('Direct hit! Everyone is soaked and you have lost your speed.', 4, true);
+    return true;
+  }
+  if (e.type === 'boarded') {
+    tone(110, 60, 0.3, 'triangle', 0.9);
+    say('You ran into a pirate ship. They seem more surprised than you are.', 4, true);
+    return true;
+  }
+  if (e.type === 'treasure') {
+    glug();
+    for (const [f, at] of [
+      [523, 0.1],
+      [659, 0.22],
+      [784, 0.34],
+      [1047, 0.46],
+    ])
+      tone(f, f, 0.25, 'triangle', 0.35, at);
+    say('Treasure! The chest was full of beer. Your cooler is full.', 5);
+    return true;
+  }
+  if (e.type === 'blessed') {
+    for (const [f, at] of [
+      [392, 0],
+      [523, 0.14],
+      [659, 0.28],
+      [784, 0.42],
+    ])
+      tone(f, f, 0.5, 'triangle', 0.35, at);
+    say(e.owed ? 'Neptune has washed away your penalty.' : 'Neptune approves. He filled your cooler with beer.', 5);
+    return true;
+  }
+  if (e.type === 'spooked') {
+    tone(520, 90, 1.1, 'sawtooth', 0.3, 0, 700);
+    tone(300, 120, 1.4, 'sine', 0.4);
+    say('Boo! You sailed through a ghost and your crew froze.', 4, true);
+    return true;
+  }
+  if (e.type === 'shaken') {
+    tone(500, 800, 0.25, 'triangle', 0.4);
+    if (!e.full) glug();
+    say(
+      e.full
+        ? 'You shook off the ghost. It tips its hat to you.'
+        : 'You shook off the ghost. It left you a beer out of respect.',
+      4,
+    );
+    return true;
+  }
+  if (e.type === 'gift') {
+    glug();
+    say(`A present from Santa. It's beer! That makes ${me.beer}.`, 3);
+    return true;
+  }
+  if (e.type === 'naughty') {
+    quack(3);
+    tone(900, 90, 0.5, 'sine', 0.5);
+    say('You knocked Santa in! You owe one spin, and you can forget about a present.', 6, true);
+    return true;
+  }
+  return false;
+}
+function trouble(e: RaceEvent) {
+  // Fowl Play: what you just did, and never a word about penalties. True when it has been dealt with.
+  if (e.type === 'delivery') {
+    const a = e.from / D;
+    const w = Math.abs(a) < 30 ? 'ahead' : Math.abs(a) > 150 ? 'behind you' : a > 0 ? 'on your right' : 'on your left';
+    for (const k of [0, 0.28, 0.52]) tone(1500, 950, 0.22, 'sawtooth', 0.16, k, 1700);
+    say(`Beer delivery! A seagull is dropping one ${w}.`, 4);
+    return true;
+  }
+  if (e.type === 'plop') {
+    tone(300, 90, 0.25, 'sine', 0.4);
+    return true;
+  }
+  if (e.type === 'eve') {
+    say('Nearly midnight!', 6);
+    return true;
+  }
+  if (e.type === 'midnight') {
+    horn();
+    quack(5);
+    say('Happy New Year! Back to the mischief.', 5);
+    return true;
+  }
+  if (e.type === 'bump' && e.fault === me) {
+    const o = e.a.you ? e.b : e.a;
+    tone(110, 60, 0.2, 'triangle', 0.8);
+    if (e.hard) wham();
+    say(
+      e.hard
+        ? pick('t1', [
+            `You crashed into ${o.name}! Beautiful.`,
+            `${o.name} has a new window.`,
+            `You parked in ${o.name}.`,
+          ])
+        : pick('t2', [`You nudged ${o.name}. Go faster next time.`, `${o.name} felt that.`]),
+      4,
+    );
+    return true;
+  }
+  if (!('b' in e) || e.b !== me) return false;
+  if (e.type === 'again') {
+    tone(110, 60, 0.2, 'triangle', 0.5);
+    say(
+      S.boats.slice(1).every(b => b.got)
+        ? 'That is every boat done. Try the paddle boarders.'
+        : `You already got ${e.o.name}. Find somebody new.`,
+      3,
+    );
+    return true;
+  }
+  if (e.type === 'sighting') {
+    say("It's Jimothy! Leave him alone. He's worth no points.", 4);
+    return true;
+  }
+  if (e.type === 'duck') {
+    ducksHit++;
+    quack(5);
+    say(
+      pick('t3', [
+        'Not the ducks! That costs you 3 points.',
+        'Quack! The ducks are taking 3 points.',
+        'That duck trusted you. 3 points gone.',
+      ]),
+      3.5,
+    );
+    return true;
+  }
+  if (e.type === 'splash') {
+    boardsHit++;
+    tone(900, 90, 0.5, 'sine', 0.5);
+    say(
+      e.p.pals === 'goose'
+        ? 'You upset the goose. That is brave.'
+        : e.more
+          ? pick('t4', ['And their friend!', 'And another one!'])
+          : pick('t5', [
+              'Splash! They needed to cool off.',
+              'Splash! One soggy paddle boarder.',
+              'Splash! That was not on their tour.',
+            ]),
+      3.5,
+    );
+    return true;
+  }
+  if (e.type === 'plane') {
+    if (e.why === 'hit') {
+      wham();
+      quack(3);
+    } else tone(180, 120, 0.5, 'square', 0.3);
+    say(
+      {
+        hit: 'Hit by the plane! Torn sail, but what a score.',
+        around: 'The pilot had to go around. They used a word.',
+        waiting: 'The pilot is still waiting. Take your time.',
+        close: 'Far too close to that plane! Lovely.',
+        ram: 'You sailed into a parked plane. The pilot saw it all.',
+      }[e.why],
+      5,
+    );
+    return true;
+  }
+  if (e.type === 'naughty') {
+    quack(3);
+    tone(900, 90, 0.5, 'sine', 0.5);
+    say('You knocked Santa in! That is the naughty list for life.', 5);
+    return true;
+  }
+  if (e.type === 'beer') {
+    glug();
+    say(pick('t6', ['Beer! 30 more seconds.', 'You swiped a beer. 30 more seconds!']), 3);
+    $('clock').animate([{ transform: 'scale(1.35)', color: DUCK }, { transform: 'none' }], 900);
+    return true;
+  }
+  return false;
+}
+// ---- The committee boat ----
+let hornDue = false;
+let opened = false;
+let camT = 0;
+const cheers = () => {
+  for (const [f, d] of [
+    [300, 0],
+    [370, 0.05],
+    [450, 0.02],
+    [240, 0.09],
+  ]) {
+    tone(f, f * 1.45, 0.3, 'sawtooth', 0.13, d, 900);
+    tone(f * 1.45, f * 1.1, 0.5, 'sawtooth', 0.13, d + 0.28, 900);
+  }
+};
+scene.party.caught = you => {
+  if (mode === 'race' && you) cheers();
+};
+const filming = (sec: number) => {
+  camT = sec;
+  if (call) {
+    calls.unshift(call);
+    call = null;
+    show('call', false);
+  }
+  show('cam', true);
+};
+function barge(dt: number) {
+  // the late horn, and the little picture of your bribe arriving when you are too far away to see it
+  if (!S.free && !opened && S.t > -4.5) {
+    opened = true;
+    filming(8.2);
+  } // and their idea of a start
+  if (hornDue && S.t >= LATE) {
+    hornDue = false;
+    horn();
+  }
+  if (camT > 0 && ((camT -= dt) <= 0 || me.finish)) {
+    camT = 0;
+    show('cam', false);
+    scene.peek(null);
+  } else if (camT > 0) scene.peek($('cam').getBoundingClientRect());
+}
+function deal(e: RaceEvent) {
+  if (e.type === 'bribe') {
+    scene.party.bribe(e.b, e.n);
+    if (e.b.you && mode === 'race') filming(5.8);
+  }
+  const b = 'b' in e ? e.b : null;
+  if (mode === 'menu') return;
+  if (e.type === 'jimothy') {
+    if (e.b.you) {
+      tone(140, 620, 0.28, 'sine', 0.7);
+      if (!(note && note.bad && performance.now() < note.until))
+        say(
+          S.free
+            ? pick('jim', [
+                'Boing! Nothing knocks Jimothy off his board. No points.',
+                'Boing! Jimothy wobbled. Jimothy did not fall. No points.',
+              ])
+            : 'Boing! Jimothy wobbled, but he forgives you. No penalty.',
+          4,
+        );
+    }
+    return;
+  }
+  mischief(e);
+  if (S.free && trouble(e)) return;
+  if (e.type === 'tick') tone(700, 690, 0.1, 'sine', 0.4);
+  if (e.type === 'gun') {
+    if (S.free) horn();
+    else {
+      tone(700, 1050, 0.3, 'sine', 0.5);
+      hornDue = true;
+    }
+    if (music) music.takeLead();
+    say(
+      S.free
+        ? 'Go! No buoys, no finish line. Just trouble.'
+        : 'Go! Cross the line between the flag and the committee boat.',
+    );
+  } // the committee sounds the real horn, late
+  if (e.type === 'bump') {
+    if (!e.a.you && !e.b.you) return report(e);
+    tone(110, 60, 0.2, 'triangle', 0.8);
+    if (e.fault && !e.fault.you) return report(e);
+    const o = e.a.you ? e.b : e.a;
+    say(
+      !e.fault
+        ? `You bumped ${o.name}. No penalty here.`
+        : `${e.hard ? `You crashed into ${o.name}!` : 'Your fault:'} ${WHY[e.rule](o.name, true)} You owe ${e.hard ? 'two spins' : 'one spin'}.`,
+      6,
+      !!e.fault,
+    );
+    return;
+  }
+  if (e.type === 'puff') {
+    const a = e.from / D;
+    const w = Math.abs(a) < 25 ? 'ahead' : Math.abs(a) > 155 ? 'behind' : a > 0 ? 'the right' : 'the left';
+    tone(300, 520, 0.5, 'sine', 0.25);
+    return say(`Strong gust coming from ${w}. Get ready to ease the sail.`, 4);
+  }
+  if (e.type === 'lights')
+    return say(
+      e.landing
+        ? 'Lights flashing. A float plane is landing in the yellow lane.'
+        : 'Lights flashing. A float plane is about to take off.',
+      5,
+      S.laneFor(me),
+    );
+  if (visitor(e)) return;
+  if (!b) return;
+  if (!b.you) return report(e);
+  if (e.type === 'flat') {
+    tone(700, 60, 0.7, 'sawtooth', 0.35, 0, 700);
+    return say('Knocked flat! Next time, ease the sail as the gust arrives.', 5, true);
+  }
+  if (e.type === 'hoist') {
+    tone(200, 620, 0.7, 'sine', 0.3);
+    return;
+  }
+  if (e.type === 'drop') {
+    tone(520, 180, 0.5, 'sine', 0.25);
+    return;
+  }
+  if (e.type === 'full') {
+    tone(110, 70, 0.22, 'triangle', 0.7);
+    quack(1);
+    return say('Spinnaker full! Hold on to your hat.', 3);
+  }
+  if (e.type === 'shrimp') {
+    tone(700, 80, 0.6, 'sine', 0.4);
+    return say('The spinnaker fell in the lake. Your crew is hauling it out.', 5, true);
+  }
+  if (e.type === 'rode') {
+    tone(520, 780, 0.2, 'triangle', 0.4);
+    return say('Nicely handled. That gust is past.', 3);
+  }
+  if (e.type === 'duck') {
+    ducksHit++;
+    quack(5);
+  }
+  if (e.type === 'splash') {
+    boardsHit++;
+    tone(900, 90, 0.5, 'sine', 0.5);
+  }
+  if (e.type === 'plane' && e.why === 'hit') {
+    wham();
+    quack(3);
+    return say(
+      `Hit by the plane! Torn sail, two spins${b.lost ? `, and your ${b.lost === 1 ? 'beer is' : 'beers are'} in the lake` : ''}.`,
+      7,
+      true,
+    );
+  }
+  if (e.type === 'brace') {
+    horn();
+    tone(520, 500, 0.5, 'square', 0.25, 0.5);
+    return say(
+      e.landing
+        ? 'Plane coming straight at you! Get out of the lane!'
+        : 'The pilot is tired of waiting. Get out of the lane!',
+      5,
+      true,
+    );
+  }
+  if (e.type === 'mended') {
+    tone(500, 760, 0.2, 'triangle', 0.4);
+    return say('Sail taped back together. Full speed again.', 4);
+  }
+  if (e.type === 'plane') {
+    tone(180, 120, 0.5, 'square', 0.3);
+    const said: Partial<Record<PlaneTrouble, string>> = {
+      around: 'You were in the landing lane, so the pilot had to go around. You owe one spin.',
+      waiting: 'The pilot is still waiting for you to clear the lane. You owe one spin.',
+      close: 'Far too close to that plane! You owe two spins.',
+      ram: 'You sailed into a parked plane. The pilot saw it all. You owe one spin.',
+    };
+    say(said[e.why]!, 6, true);
+  }
+  if (e.type === 'gull') {
+    for (const k of [0, 0.28, 0.52]) tone(1500, 950, 0.22, 'sawtooth', 0.16, k, 1700);
+    return say(`A seagull stole one of your beers! ${me.beer ? me.beer + ' left' : 'None left'}.`, 5, true);
+  }
+  if (e.type === 'sighting') {
+    if (!(note && note.bad && performance.now() < note.until))
+      say("That's Jimothy, the roundest raccoon in Ballard. Give him room.", 4);
+    return;
+  }
+  if (e.type === 'honk') {
+    if (ac && birds) for (const k of [0, 0.34]) birds.one(out, ac.currentTime + k, 205, 0.27, 0.8, 4);
+    return;
+  }
+  if (e.type === 'sorry') {
+    quack(1);
+  }
+  if (e.type === 'beer') {
+    glug();
+    return say(
+      me.beer >= S.T.crate
+        ? `Beer aboard. That's ${me.beer}, and the cooler is full.`
+        : me.owe
+          ? 'Beer aboard. The committee looks thirsty.'
+          : 'Beer aboard. Save it for the race committee.',
+      3,
+    );
+  }
+  if (e.type === 'bribe') {
+    glug();
+    tone(700, 1050, 0.2, 'triangle', 0.4, 0.45);
+    return say(
+      e.all
+        ? pick('mine', [
+            'What spin? The committee saw nothing.',
+            'The committee has lost your paperwork. Carry on.',
+            'Case closed. The committee says cheers.',
+            'On reflection, the other boat hit itself. Carry on.',
+          ])
+        : 'The committee will forget one spin. The other costs another beer.',
+      4,
+    );
+  }
+  if (e.type === 'early') say('Too early! Drop back below the line, then cross it again.', 6, true);
+  if (e.type === 'started') say('You are racing. Zigzag up to the top buoy.', 5);
+  if (e.type === 'mark') {
+    tone(520, 520, 0.12, 'triangle', 0.5);
+    tone(780, 780, 0.22, 'triangle', 0.5, 0.12);
+    const n = S.target(me).name;
+    say(
+      me.leg === 3
+        ? 'One lap down, one to go.'
+        : n === 'finish line'
+          ? 'Last bit! Sail up through the line.'
+          : `Rounded. Next, the ${n}.`,
+    );
+  }
+  if (e.type === 'wrongway') {
+    say('Wrong way round. Keep the buoy on your left.', 5, true);
+    offT = 4;
+  }
+  if (e.type === 'cleared') {
+    tone(600, 900, 0.25, 'triangle', 0.5);
+    say('Forgiven. Carry on.');
+  }
+  if (e.type === 'aground') {
+    if (e.what) tone(120, 60, 0.22, 'triangle', 0.8);
+    const said: Partial<Record<Bank, string>> = {
+      homes: "Bonk! That's somebody's house. Turn back to the lake.",
+      marina: 'Bonk! Those boats are parked. Turn back to the lake.',
+      dock: 'Bonk! That space is for seaplanes. Turn back to the lake.',
+    };
+    say(said[e.what] || 'Too shallow. Turn back to the lake.', 4, true);
+  }
+  if (e.type === 'owing') say('You crossed, but the clock runs until you finish your spins.', 6, true);
+  if (e.type === 'finish') {
+    horn();
+    if (music) music.finale();
+    endT = 2.5;
+  }
+}
+function tease() {
+  // Fowl Play's version: all of the encouragement, none of the good advice
+  if (S.t < 0) return 'Three minutes. Cause as much trouble as you can.';
+  if (me.finish) return 'Time! Put the lake down.';
+  const rel = Math.abs(wrap(me.h - S.windDir)) / D;
+  const by = (d: Duck | Boarder) => d.near > 0.15 && Math.abs(wrap(Math.atan2(d.x - me.x, me.z - d.z) - me.h)) < 0.8;
+  const left = S.free - S.t;
+  if (S.plane.hot && S.laneFor(me)) return 'A plane is coming. You could move. You could also not.';
+  if (S.boarders.some(p => p.pals !== 'raccoon' && by(p))) return 'Paddle boarder ahead! They look far too dry.';
+  if (S.ducks.some(by)) return 'Duck ahead! Steer clear, or lose 3 points.';
+  if (me.wet) return 'Hauling the soggy spinnaker back in.';
+  if (rel < 33) return 'Pointing into the wind. Turn until the sail fills.';
+  if (!me.auto && me.power < 0.72)
+    return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
+  if (left < 30)
+    return `${Math.ceil(left / 5) * 5} seconds left. ${S.beers.some(m => !(m.gone > 0)) ? 'Find a beer for 30 more!' : 'Make them count.'}`;
+  if (S.t > 6 && S.t < 16) return 'Follow the orange tag to the nearest victim.';
+  if (S.t > 30 && S.t < 40 && S.free === 180) return 'Swipe a beer for 30 more seconds. Seagulls bring more.';
+  if (S.t > 42 && S.t < 52) return 'Leave the ducks alone. Each one costs 3 points.';
+  if (S.t > 16 && S.t < 28) return 'Each boat scores once, so hit it hard.';
+  return '';
+}
+function coach() {
+  // one line of help at a time, most urgent first
+  if (S.free) return tease();
+  if (S.t < -4) return 'Get moving below the line, then cross it when the clock runs out. Ignore their flag.';
+  if (me.finish) return 'Finished!';
+  if (me.owe) return '';
+  const rel = Math.abs(wrap(me.h - S.windDir)) / D;
+  if (S.plane.hot && S.laneFor(me))
+    return me.x < LANE.x
+      ? 'Clear the landing lane. Head left on the map.'
+      : 'Clear the landing lane. Head right on the map.';
+  if (S.boarders.some(d => d.near > 0.1 && Math.abs(wrap(Math.atan2(d.x - me.x, me.z - d.z) - me.h)) < 0.9))
+    return S.boarders.some(d => d.near > 0.1 && d.gang.size > 1)
+      ? 'Paddle boarders ahead! Go round the whole group.'
+      : 'Paddle boarder ahead! Give them room.';
+  if (S.ducks.some(d => d.near > 0.15 && Math.abs(wrap(Math.atan2(d.x - me.x, me.z - d.z) - me.h)) < 0.8))
+    return 'Duck ahead!';
+  if (me.wet) return 'Hauling the soggy spinnaker back in.';
+  {
+    const m = COURSE.marks[me.leg % 3];
+    const far = Math.hypot(m.x - me.x, m.z - me.z);
+    if (me.kiteOn && ((me.leg % 3 === 2 && far < 48) || me.leg % 3 === 0))
+      return me.leg % 3 ? 'Drop the spinnaker before the bottom buoy.' : 'Upwind leg next. Drop the spinnaker.';
+  }
+  if (lost) return wayBack();
+  if (rel < 33) return 'Pointing into the wind. Turn until the sail fills.';
+  if (!me.auto && me.power < 0.72)
+    return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
+  if (!me.started && S.t > 0)
+    return me.z < COURSE.line.z ? 'Go back below the line, then cross it.' : 'Cross the start line.';
+  const m = S.target(me);
+  const rb = Math.abs(wrap(Math.atan2(m.x - me.x, me.z - m.z) - S.windDir)) / D;
+  const off = Math.abs(wrap(Math.atan2(m.x - me.x, me.z - m.z) - me.h)) / D;
+  if (m.out && Math.hypot(m.x - me.x, m.z - me.z) < 30 && off < 100)
+    return `Follow the orange arrow. Keep the ${m.name} on your left.`;
+  if (rb < 40 && off > 72) return 'Time to turn through the wind for the other zigzag.';
+  if (rb < 40 && me.leg === 0) return 'Sail along the edge of the red wedge.';
+  if (
+    !me.kiteOn &&
+    !me.kite &&
+    off < 45 &&
+    me.leg % 3 &&
+    rel > 108 &&
+    S.canHoist(me) &&
+    Math.hypot(m.x - me.x, m.z - me.z) > 60
+  )
+    return 'Wind behind you. Hoist the spinnaker!';
+  if (off > 60)
+    return `The ${m.name} is ${wrap(Math.atan2(m.x - me.x, me.z - m.z) - me.h) > 0 ? 'to your right' : 'to your left'}.`;
+  return '';
+}
+
+// ---- Controls ----
+function drag(el: HTMLElement, move: (u: number) => void, end?: () => void) {
+  let id: number | null = null;
+  const at = (e: PointerEvent) => {
+    const r = el.getBoundingClientRect();
+    return clamp((e.clientX - r.left) / r.width, 0, 1);
+  };
+  el.addEventListener('pointerdown', e => {
+    id = e.pointerId;
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {}
+    move(at(e));
+    e.preventDefault();
+  });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    if (e.pointerType === 'mouse' && !e.buttons) {
+      id = null;
+      if (end) end();
+      return;
+    }
+    move(at(e));
+  }); // let go somewhere we couldn't see
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+    el.addEventListener(k, e => {
+      if (e.pointerId === id) {
+        id = null;
+        if (end) end();
+      }
+    });
+}
+drag(
+  $('tiller'),
+  (u: number) => {
+    input.held = true;
+    const v = clamp((u - 0.5) * 2.5, -1, 1);
+    input.tiller = Math.sign(v) * Math.pow(Math.abs(v), 1.3);
+  },
+  () => {
+    input.held = false;
+    input.tiller = 0;
+  },
+);
+drag($('rope'), (u: number) => {
+  me.sheet = clamp((u - 0.09) / 0.82, 0, 1);
+});
+// Auto spin: once you've said sorry, the boat does its own penalty spins. Steering by hand takes over for as long as you hold on.
+// What the arrow keys do: steer and trim, like W A S D, or turn the view. Only offered where there is likely to be a keyboard.
+let arrowsLook = store.get('duck-arrows') === 'look';
+const setArrows = (v: boolean) => {
+  arrowsLook = v;
+  store.set('duck-arrows', v ? 'look' : 'steer');
+  for (const i of ['arrows1', 'arrows2']) {
+    press(i, v);
+    text(i, `Arrow keys: ${v ? 'turn the view' : 'steer'}`);
+    show(i, matchMedia('(any-pointer: fine)').matches);
+  }
+};
+$('arrows1').onclick = $('arrows2').onclick = () => setArrows(!arrowsLook);
+setArrows(arrowsLook);
+let autoSpin = store.get('duck-spin') !== '0';
+const setSpin = (v: boolean) => {
+  autoSpin = v;
+  store.set('duck-spin', v ? '1' : '0');
+  for (const i of ['turn1', 'turn2']) {
+    press(i, v);
+    text(i, `Auto spin ${v ? 'on' : 'off'}`);
+  }
+};
+$('turn1').onclick = $('turn2').onclick = () => setSpin(!autoSpin);
+setSpin(autoSpin);
+// With beer aboard, auto spin waits a moment before each penalty so there is time to pay instead. The boat sails straight on meanwhile.
+const THINK = 3;
+const REGRET = 3;
+let think = THINK;
+let regret = REGRET;
+let owed = 0; // the apology says itself if you haven't after a few seconds
+const thinking = () => autoSpin && me.owe > 0 && me.sorry && !me.part && me.beer > 0 && think > 0 && !me.finish;
+const ponder = (dt: number) => {
+  if (!me.owe || me.sorry || me.owe > owed) regret = REGRET;
+  else if ((regret -= dt) <= 0) {
+    regret = REGRET;
+    S.apologise(me);
+  }
+  if (!me.owe || !me.sorry || me.part || me.owe > owed) think = THINK;
+  else if (thinking()) think -= dt;
+  else think = 0;
+  owed = me.owe;
+};
+const spinWay = () => (Math.abs(me.spun) > 15 ? Math.sign(me.spun) : me.side || 1); // keep going the way it's already turning, otherwise turn away from the wind first, which keeps more speed
+
+// Tilt steering: lean the device like a steering wheel. Works in a web browser; the Claude app doesn't pass the sensor to pages.
+const TILT = false; // switched off until it has had more testing; true brings back the buttons and the sensor
+if (TILT)
+  for (const i of [1, 2])
+    $('turn' + i).insertAdjacentHTML(
+      'afterend',
+      `<button id="tilt${i}" aria-pressed="false">Tilt steering off</button>`,
+    );
+const tilt = {
+  on: false,
+  want: TILT && store.get('duck-tilt') === '1',
+  raw: 0,
+  /** The angle that counts as straight ahead. */
+  zero: null as number | null,
+  seen: 0,
+  perm: null as ClaudePermissions | null,
+  state: '',
+};
+/** Running inside Claude, or inside a frame on some other site, such as itch.io. */
+const inClaude = !!window.claude?.use;
+const framed = (() => {
+  if (inClaude) return false;
+  try {
+    return window.top !== window;
+  } catch {
+    return true;
+  }
+})();
+const NOTILT = inClaude
+  ? "Tilt isn't available here. Open the game's link in Safari or Chrome instead of the Claude app."
+  : framed
+    ? 'Tilt is blocked inside this page. It may work in a tab of its own.'
+    : "This browser isn't sharing its tilt sensor. Drag the tiller to steer instead.";
+// Opened from the link below: tilt turns on with the first tap on Start race
+const asked = TILT && !framed && location.hash === '#tilt';
+if (asked) tilt.want = true;
+const tiltSay = (t: string) => {
+  const blocked = t === NOTILT && framed;
+  for (const i of ['tiltsay1', 'tiltsay2']) {
+    text(i, t);
+    show(i, !!t);
+    if (blocked) {
+      const a = document.createElement('a');
+      a.className = 'owntab';
+      a.href = location.href.split('#')[0] + '#tilt';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Open in its own tab';
+      $(i).append(a);
+    }
+  }
+  if (t && mode === 'race') say(blocked ? 'Tilt is blocked here. Drag the tiller, or pause to try another way.' : t, 6);
+};
+const setTilt = (v: boolean) => {
+  tilt.on = tilt.want = v;
+  store.set('duck-tilt', v ? '1' : '0');
+  for (const i of ['tilt1', 'tilt2']) {
+    press(i, v);
+    text(i, `Tilt steering ${v ? 'on' : 'off'}`);
+  }
+};
+const readState = async () => {
+  try {
+    const s = await tilt.perm!.state('motion');
+    tilt.state = typeof s === 'string' ? s : s?.state || '';
+  } catch {
+    tilt.state = '';
+  }
+};
+if (TILT && window.claude?.use)
+  window.claude
+    .use('permissions')
+    .then(p => {
+      tilt.perm = p;
+      if (p) return readState();
+    })
+    .catch(() => {});
+const lean = (e: DeviceOrientationEvent) => {
+  // how far the right side of the screen is down, whichever way round the device is held
+  if (e.beta == null || e.gamma == null) return;
+  const b = e.beta * D;
+  const g = e.gamma * D;
+  const a = (window.orientation ?? (screen.orientation ? screen.orientation.angle : 0)) * D;
+  const r = Math.asin(clamp(Math.cos(b) * Math.sin(g) * Math.cos(a) + Math.sin(b) * Math.sin(a), -1, 1)) / D;
+  tilt.raw = tilt.seen ? tilt.raw + (r - tilt.raw) * 0.35 : r;
+  tilt.seen = performance.now();
+  if (tilt.zero == null) tilt.zero = clamp(r, -20, 20);
+};
+const tiltRudder = () => {
+  if (tilt.zero == null) return 0;
+  const v = tilt.raw - tilt.zero;
+  const a = Math.max(0, Math.abs(v) - 2.5) / 20;
+  return Math.sign(v) * Math.min(1, Math.pow(a, 1.2));
+}; // 2.5 degrees of slack, full rudder at about 22
+async function startTilt() {
+  // must be called from a tap
+  if (tilt.state === 'unavailable') {
+    setTilt(false);
+    return tiltSay(NOTILT);
+  }
+  // iPhones and iPads want to be asked first
+  const E = [window.DeviceOrientationEvent, window.DeviceMotionEvent].find(e => e?.requestPermission);
+  const ask = tilt.perm && tilt.state !== 'granted';
+  if (ask && mode !== 'menu')
+    return tiltSay('Turn tilt steering on from the start screen, because allowing it reloads the game.');
+  setTilt(true);
+  tiltSay('');
+  try {
+    if (ask) {
+      tiltSay('Allow motion when asked. The game reloads, then tap Start race.');
+      const r = await tilt.perm!.request(['motion']);
+      await readState();
+      if (tilt.state === 'denied' || tilt.state === 'unavailable') throw r;
+    }
+    if (E && (await E.requestPermission!()) !== 'granted') throw 0;
+  } catch {
+    setTilt(false);
+    return tiltSay(
+      tilt.state === 'denied'
+        ? "Motion is turned off for this game. You can allow it in the page's Permissions menu."
+        : NOTILT,
+    );
+  }
+  tilt.zero = null;
+  tilt.seen = 0;
+  removeEventListener('deviceorientation', lean);
+  addEventListener('deviceorientation', lean);
+  setTimeout(() => {
+    if (tilt.on && !tilt.seen) {
+      setTilt(false);
+      tiltSay(NOTILT);
+    } else if (tilt.on && mode !== 'race')
+      tiltSay('Tilt is working. Hold the device how you like when you start, then lean it left or right to steer.');
+  }, 1500);
+}
+if (TILT)
+  $('tilt1').onclick = $('tilt2').onclick = () => {
+    if (tilt.on) {
+      setTilt(false);
+      tiltSay('');
+      removeEventListener('deviceorientation', lean);
+    } else startTilt();
+  };
+if (tilt.want) {
+  for (const i of ['tilt1', 'tilt2']) {
+    press(i, true);
+    text(i, 'Tilt steering on');
+  }
+  if (asked) tiltSay('Tap Start race and choose Allow if asked. Then lean the device left or right to steer.');
+} // the sensor itself has to wait for a tap
+
+{
+  const el = $('ease');
+  const hold = (v: boolean) => {
+    input.ease = v;
+    el.classList.toggle('held', v);
+  };
+  el.addEventListener('pointerdown', e => {
+    hold(true);
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {}
+    e.preventDefault();
+  });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(k, () => hold(false));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+const setAuto = (on: boolean) => {
+  me.auto = on;
+  press('auto', on);
+  text('auto', on ? 'Auto trim on' : 'Auto trim off');
+  show('rope', !on);
+};
+$('auto').onclick = () => setAuto(!me.auto);
+$('view').onclick = () => scene.setView(scene.view + 1);
+// Look around: one finger (or the mouse) turns the view; two fingers slide, twist and pinch it. It stays where you leave it, relative to the boat, until reset.
+{
+  const el = $('stage');
+  const P = new Map<number, { x: number; y: number; slide: boolean }>();
+  let far = false;
+  const two = () => {
+    const [a, b] = [...P.values()];
+    const x = b.x - a.x;
+    const y = b.y - a.y;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(20, Math.hypot(x, y)), a: Math.atan2(y, x) };
+  };
+  el.addEventListener('pointerdown', e => {
+    if (mode !== 'race' || P.size > 1 || e.button === 1) return;
+    if (!P.size) far = false;
+    P.set(e.pointerId, { x: e.clientX, y: e.clientY, slide: e.button === 2 || e.shiftKey });
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {}
+  });
+  el.addEventListener('pointermove', e => {
+    const p = P.get(e.pointerId);
+    if (!p || mode !== 'race') return;
+    const dx = e.clientX - p.x;
+    const dy = e.clientY - p.y;
+    const k = 1 / Math.min(innerWidth, innerHeight);
+    const was = P.size > 1 && two();
+    if (P.size < 2 && !far && Math.hypot(dx, dy) < 7) return;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (was) {
+      const n = two();
+      far = true;
+      scene.slide((n.x - was.x) / innerHeight, (n.y - was.y) / innerHeight);
+      scene.turn(-wrap(n.a - was.a), 0);
+      scene.zoom(n.d / was.d);
+      return;
+    }
+    if (far) {
+      if (p.slide) scene.slide(dx / innerHeight, dy / innerHeight);
+      else scene.turn(-dx * k * 2.6, -dy * k * 2);
+    }
+    far = true;
+  });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+    el.addEventListener(k, e => P.delete(e.pointerId));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener(
+    'wheel',
+    e => {
+      e.preventDefault();
+      if (mode === 'race') scene.zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.002));
+    },
+    { passive: false },
+  );
+  $('ahead').onclick = () => scene.ahead();
+}
+const hush = () => {
+  press('hush', !muted);
+  text('hush', `All sound ${muted ? 'off' : 'on'}`);
+  if (ac) out.gain.value = muted ? 0 : 0.7;
+};
+$('hush').onclick = () => {
+  muted = !muted;
+  store.set('duck-mute', muted ? '1' : '0');
+  hush();
+  text('sound', soundState());
+};
+hush();
+const apologise = () => {
+  if (mode === 'race') S.apologise(me);
+};
+$('sorry').onclick = apologise;
+const pause = (on: boolean) => {
+  if (mode !== 'race' && mode !== 'pause') return;
+  mode = on ? 'pause' : 'race';
+  text('sound', soundState());
+  if (music) {
+    if (on) music.stop();
+    else if (musicOn && !me.finish) {
+      if (S.t >= 0) music.lead = true;
+      music.resume();
+    }
+  }
+  show('pause', on);
+  if (lake) {
+    lake.set(false);
+    engine.gain.value = 0;
+  }
+  text('fps', secs > 1 ? `Average ${Math.round(frames / secs)} frames a second.` : '');
+};
+$('stop').onclick = () => pause(true);
+$('resume').onclick = () => {
+  tilt.zero = null;
+  pause(false);
+};
+$('quit').onclick = () => {
+  show('pause', false);
+  menu();
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause(true);
+});
+const fleet = (v: boolean) => {
+  easy = v;
+  store.set('duck-fleet', v ? 'easy' : 'keen');
+  press('easy', v);
+  press('keen', !v);
+};
+$('easy').onclick = () => fleet(true);
+$('keen').onclick = () => fleet(false);
+fleet(easy);
+// The game sits in a frame. A drag on the tiller doesn't hand the keyboard to it by itself, and the page around it can take the keyboard away, so ask for it on every press.
+const grab = () => {
+  if (!document.hasFocus()) window.focus();
+};
+const full = () => innerWidth >= screen.width * 0.97 && innerHeight >= screen.height * 0.95;
+const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+addEventListener('pointerdown', grab, true);
+// The full screen button belongs to the page around the game, and pressing it leaves the keyboard with that page. Macs also take a moment to slide into full screen, so keep asking while the game fills the screen.
+addEventListener('resize', () => {
+  if (mode === 'race') for (const t of [0, 150, 500, 1200]) setTimeout(grab, t);
+});
+addEventListener(
+  'pointermove',
+  () => {
+    if (full()) grab();
+  },
+  true,
+);
+setInterval(() => {
+  if (mouse && full()) grab();
+}, 500);
+addEventListener('keydown', e => {
+  if (e.key === 'Meta' || e.metaKey) {
+    input.keys = {};
+    return;
+  } // Macs never report the release of a key pressed along with Command
+  const on = e.target as HTMLElement;
+  if (mode !== 'race' && on.tagName === 'INPUT') {
+    if (e.key === 'Enter') on.blur();
+    return;
+  }
+  if (on.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+  const k = e.key.toLowerCase();
+  input.keys[k] = true;
+  if (mode === 'race' && !e.repeat) {
+    if (k === 'b') S.bribe(me);
+    if (k === 'k') S.hoist(me, !me.kiteOn);
+  }
+  if (/^arrow| /.test(k)) e.preventDefault();
+  if (e.repeat) return;
+  if (k === ' ') apologise();
+  if (k === 'c') $('view').click();
+  if (k === 'r') scene.ahead();
+  if (k === 'm') $('hush').click();
+  if (k === 't' && mode === 'race') setAuto(!me.auto);
+  if (k === 'p' || k === 'escape') pause(mode === 'race');
+  if (k === 'enter' && mode === 'menu') race();
+});
+addEventListener('keyup', e => {
+  input.keys[e.key.toLowerCase()] = false;
+});
+addEventListener('blur', () => {
+  input.keys = {};
+  input.held = input.ease = false;
+});
+let typed = false;
+addEventListener('keydown', () => {
+  typed = true;
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+// ---- Instruments ----
+function pen(id: string): [g: CanvasRenderingContext2D, w: number, h: number] {
+  const c = $<HTMLCanvasElement>(id);
+  const r = c.getBoundingClientRect();
+  const k = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(r.width * k);
+  const h = Math.round(r.height * k);
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  const g = c.getContext('2d')!;
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.clearRect(0, 0, r.width, r.height);
+  return [g, r.width, r.height];
+}
+const INK = '#17303a';
+const CREAM = '#fff4dc';
+const DUCK = '#ffc933';
+const RED = '#e23d2e';
+const WIND = '#6fdcf5';
+// When you trim by hand: is the sail costing you more speed than auto trim would? Letting it out in a gust is on purpose, so that doesn't count.
+let trimOff = false;
+const checkTrim = () => {
+  const k = trimPower(me.boom, me.twa);
+  trimOff =
+    !me.auto &&
+    !me.finish &&
+    !(me.flat > 0) &&
+    me.twa > 33 &&
+    !(me.puff > 0.3 && me.boom > bestBoom(me.twa)) &&
+    k < (trimOff ? 0.965 : 0.95);
+};
+function dial() {
+  // your boat points up; blue arrow = wind, red = where you can't sail, orange pointer on the rim = next buoy
+  const [g, w] = pen('dial');
+  if (!w) return;
+  const c = w / 2;
+  const r = c - 1;
+  const rel = wrap(S.windDir - me.h);
+  const up = (a: number) => a - Math.PI / 2;
+  const ng = S.T.noGo * D;
+  const q = r * 0.8;
+  g.fillStyle = INK + 'f0';
+  g.beginPath();
+  g.arc(c, c, r, 0, 7);
+  g.fill();
+  g.fillStyle = '#24505d';
+  g.beginPath();
+  g.arc(c, c, q, 0, 7);
+  g.fill();
+  g.fillStyle = RED + 'cc';
+  g.beginPath();
+  g.moveTo(c, c);
+  g.arc(c, c, q, up(rel - ng), up(rel + ng));
+  g.fill();
+  g.fillStyle = CREAM;
+  g.beginPath();
+  g.moveTo(c, c - r * 0.36);
+  g.quadraticCurveTo(c + r * 0.2, c, c + r * 0.12, c + r * 0.4);
+  g.lineTo(c - r * 0.12, c + r * 0.4);
+  g.quadraticCurveTo(c - r * 0.2, c, c, c - r * 0.36);
+  g.fill();
+  const s =
+    Math.min(88, me.boom + (me.auto ? 48 * me.ease : 0)) * D * me.side +
+    (me.ease > 0.3 ? Math.sin(performance.now() / 40) * 0.12 : 0);
+  g.lineCap = 'round';
+  checkTrim();
+  const sail = (a: number, len: number, w: number, col: string) => {
+    g.strokeStyle = col;
+    g.lineWidth = r * w;
+    g.beginPath();
+    g.moveTo(c, c - r * 0.1);
+    g.lineTo(c + Math.sin(a) * r * len, c - r * 0.1 + Math.cos(a) * r * len);
+    g.stroke();
+  };
+  if (trimOff) {
+    const t = bestBoom(me.twa) * D * me.side;
+    sail(t, 0.84, 0.15, INK);
+    sail(t, 0.84, 0.08, DUCK);
+    sail(s, 0.58, 0.2, CREAM);
+    sail(s, 0.58, 0.13, RED);
+  } else sail(s, 0.46, 0.06, INK); // off: a thick red sail, and a yellow line where it should be
+  const f = clamp(me.wind / 10, 0.7, 1.45);
+  const t = r * 0.07 * f;
+  const n = r * 0.17 * f;
+  g.save();
+  g.translate(c, c);
+  g.rotate(rel);
+  g.fillStyle = WIND;
+  g.strokeStyle = INK;
+  g.lineWidth = 2;
+  g.beginPath(); // thicker arrow = stronger wind
+  g.moveTo(0, -r * 0.4);
+  g.lineTo(-n, -r * 0.66);
+  g.lineTo(-t, -r * 0.66);
+  g.lineTo(-t, -r * 0.97);
+  g.lineTo(t, -r * 0.97);
+  g.lineTo(t, -r * 0.66);
+  g.lineTo(n, -r * 0.66);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.restore();
+  const m = S.target(me);
+  const a = wrap(Math.atan2(m.x - me.x, me.z - m.z) - me.h);
+  g.fillStyle = '#ff7a2f';
+  g.strokeStyle = CREAM;
+  g.lineWidth = 2;
+  g.lineJoin = 'round';
+  g.save();
+  g.translate(c, c);
+  g.rotate(a);
+  g.beginPath();
+  g.moveTo(0, -r * 0.99);
+  g.lineTo(r * 0.17, -r * 0.7);
+  g.lineTo(-r * 0.17, -r * 0.7);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.restore();
+}
+// Boats move faster than life in this game, so the display divides that back out: 5 knots here means what a sailor expects.
+const knots = (b: Boat) => b.v / 0.5144 / S.T.speedUp;
+let shownW = 10;
+let shownB = 0;
+let wasV = 0;
+let trend = 0;
+let pinBox = { left: 0, right: 0, top: 0, bottom: 0 };
+// Small labels over the two nearest boats: how much faster or slower than you they are going.
+const chips = [0, 1].map(() => {
+  const d = document.createElement('div');
+  d.className = 'chip';
+  d.hidden = true;
+  $('stage').append(d);
+  return d;
+});
+const pace = new WeakMap<Boat, number>();
+function paces(dt: number) {
+  const near: { far: number; b: Boat }[] =
+    mode !== 'race' || me.finish
+      ? []
+      : S.boats
+          .slice(1)
+          .filter(b => !b.finish)
+          .map(b => ({ far: Math.hypot(b.x - me.x, b.z - me.z), b }))
+          .filter(q => q.far < 48)
+          .sort((a, b) => a.far - b.far)
+          .slice(0, 2);
+  for (const b of S.boats) {
+    const p = pace.get(b);
+    pace.set(b, p === undefined ? knots(b) : p + (knots(b) - p) * Math.min(1, dt * 1.5));
+  }
+  chips.forEach((el, i) => {
+    const b = near[i]?.b;
+    const s = b && scene.screen(b.x, 10.4, b.z);
+    const on =
+      !!s &&
+      s.z > 0 &&
+      s.x > 50 &&
+      s.x < innerWidth - 50 &&
+      s.y > 64 &&
+      s.y < innerHeight * 0.8 &&
+      ![...boxes, pinBox].some(
+        r => s.x + 48 > r.left && s.x - 48 < r.right && s.y > r.top - 2 && s.y - 24 < r.bottom + 2,
+      );
+    el.hidden = !on; // never under a panel
+    if (!on) return;
+    const d = pace.get(b)! - pace.get(me)!;
+    const k = Math.abs(d) < 0.25 ? 'even' : d > 0 ? 'fast' : 'slow';
+    const t = k === 'even' ? 'Same speed' : `${Math.abs(d).toFixed(1)} ${k === 'fast' ? 'faster' : 'slower'}`;
+    if (el.textContent !== t) el.textContent = t;
+    el.dataset.k = k;
+    el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`;
+  });
+}
+function readouts() {
+  shownW += (me.wind - shownW) * 0.35;
+  shownB += (knots(me) - shownB) * 0.4;
+  text('wkn', String(Math.round(shownW)));
+  text('bkn', shownB.toFixed(1));
+  {
+    const v = me.v / 1.13;
+    const up = v - wasV;
+    wasV = v;
+    trend += (up - trend) * 0.4;
+    const go = !me.finish && Math.abs(trend) > 0.045 ? (trend > 0 ? 'up' : 'down') : '';
+    if ($('trend').dataset.go !== go) {
+      $('trend').dataset.go = go;
+      $('trend').setAttribute('aria-label', go === 'up' ? 'speeding up' : go ? 'slowing down' : '');
+    }
+    $('boatbox').style.setProperty('--fast', clamp((v - 2) / 5, 0, 1).toFixed(2));
+  }
+  const a = wrap(S.windDir - me.h) / D;
+  const m = Math.abs(a);
+  const side = a < 0 ? 'left' : 'right';
+  text(
+    'wfrom',
+    m < 20
+      ? 'Straight ahead'
+      : m > 160
+        ? 'Straight behind'
+        : m < 70
+          ? `Ahead, ${side}`
+          : m <= 110
+            ? `From the ${side}`
+            : `Behind, ${side}`,
+  );
+  const gust = shownW > S.T.wind * 1.08;
+  const lull = shownW < S.T.wind * 0.92;
+  text('wnote', gust ? 'Gust' : lull ? 'Lull' : 'Steady');
+  $('wnote').classList.toggle('gust', gust);
+  const top = Math.max(polar(Math.max(me.twa, S.T.noGo), me.wind) * (1 + S.T.kite * me.fill), 0.1);
+  const u = clamp(shownB / top, 0, 1);
+  part('best2').style.width = u * 100 + '%';
+  $('best2').classList.toggle('slow', u < 0.75);
+  text(
+    'bnote',
+    me.broke > 0
+      ? `Torn sail, ${Math.ceil(me.broke)} s`
+      : me.twa < 33
+        ? 'Too close to the wind'
+        : u > 0.9
+          ? 'Full speed'
+          : u > 0.75
+            ? 'Good speed'
+            : me.v < 1
+              ? 'Getting going'
+              : 'Below best speed',
+  );
+}
+let coast: [x: number, z: number][] | null = null;
+let shownBeer = -1;
+let flapAt = 0;
+$('bribe').onclick = () => S.bribe(me);
+$('kite').onclick = () => S.hoist(me, !me.kiteOn);
+
+function map() {
+  const [g, w, h] = pen('map');
+  if (!w) return;
+  const k = Math.min(w / 440, h / 545);
+  const X = (x: number) => w / 2 + x * k;
+  const Y = (z: number) => h / 2 + (z - 10) * k;
+  coast ||= Array.from({ length: 72 }, (_, i) => {
+    const a = (i / 72) * Math.PI * 2;
+    const r = shore(Math.cos(a) * 9, 10 + Math.sin(a) * 9);
+    return [Math.cos(a) * r, 10 + Math.sin(a) * r];
+  });
+  g.fillStyle = '#6f8f6a';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2b6c78';
+  g.beginPath();
+  coast.forEach(([x, z]) => g.lineTo(X(x), Y(z)));
+  g.fill();
+  g.save();
+  g.clip();
+  for (const q of S.gusts)
+    if (q.k > 0) {
+      g.fillStyle = '#12414d99';
+      g.beginPath();
+      g.ellipse(X(q.x), Y(q.z), q.r * k, (q.r * k) / 1.4, 0, 0, 7);
+      g.fill();
+    }
+  g.restore();
+  g.strokeStyle = CREAM;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(X(COURSE.line.x0), Y(COURSE.line.z));
+  g.lineTo(X(COURSE.line.x1), Y(COURSE.line.z));
+  g.stroke();
+  const go = S.target(me);
+  for (const m of COURSE.marks) {
+    g.fillStyle = '#ff7a2f';
+    g.beginPath();
+    g.arc(X(m.x), Y(m.z), m === go ? 5.5 : 3, 0, 7);
+    g.fill();
+    if (m === go) {
+      g.strokeStyle = CREAM;
+      g.stroke();
+    }
+  }
+  if (!me.finish) {
+    const x = X(go.x);
+    const y = Y(go.z);
+    g.strokeStyle = '#ffb27a';
+    g.lineWidth = 1.6;
+    g.setLineDash([3, 3]);
+    g.beginPath();
+    g.moveTo(X(me.x), Y(me.z));
+    g.lineTo(x, y);
+    g.stroke();
+    g.setLineDash([]);
+    if (go.out) {
+      const o = Math.atan2(go.out[1], go.out[0]);
+      const q = 11;
+      const e = o - 1.5;
+      g.strokeStyle = CREAM;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y, q, o + 1.5, e, true);
+      g.stroke();
+      g.save();
+      g.translate(x + Math.cos(e) * q, y + Math.sin(e) * q);
+      g.rotate(e - Math.PI / 2);
+      g.fillStyle = CREAM;
+      g.beginPath();
+      g.moveTo(6, 0);
+      g.lineTo(-1, 4.5);
+      g.lineTo(-1, -4.5);
+      g.fill();
+      g.restore();
+    }
+  } // which way round
+  {
+    const p = S.plane;
+    g.strokeStyle = DUCK;
+    g.globalAlpha = p.hot ? (Math.sin(performance.now() / 110) > 0 ? 1 : 0.55) : 0.45;
+    g.lineWidth = 1.5;
+    g.setLineDash([4, 3]);
+    g.strokeRect(X(LANE.x - LANE.half), Y(LANE.z0), LANE.half * 2 * k, (LANE.z1 - LANE.z0) * k);
+    g.setLineDash([]);
+    g.globalAlpha = 1;
+    if (p.mode !== 'away' && Math.abs(p.z) < 330) {
+      g.save();
+      g.translate(X(p.x), Y(p.z));
+      g.rotate(p.h);
+      g.fillStyle = CREAM;
+      g.fillRect(-1.2, -6, 2.4, 12);
+      g.fillRect(-7, -3, 14, 2.6);
+      g.fillRect(-3, 4, 6, 1.8);
+      g.restore();
+    }
+  }
+  for (const m of S.beers)
+    if (!(m.gone > 0)) {
+      g.fillStyle = '#ffc933';
+      g.fillRect(X(m.x) - 1.5, Y(m.z) - 2.5, 3, 5);
+      g.fillStyle = '#e23d2e';
+      g.fillRect(X(m.x) - 1.5, Y(m.z) - 0.8, 3, 1.6);
+    }
+  if (S.guest) {
+    const v = S.guest;
+    const dot = (x: number, z: number, r: number, c: string) => {
+      g.fillStyle = c;
+      g.strokeStyle = CREAM;
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.arc(X(x), Y(z), r, 0, 7);
+      g.fill();
+      g.stroke();
+    }; // tonight's visitor, and anything it left behind
+    for (const p of v.gifts)
+      if (!p.gone) {
+        g.fillStyle = DUCK;
+        g.strokeStyle = INK;
+        g.lineWidth = 1.2;
+        g.fillRect(X(p.x) - 3, Y(p.z) - 3, 6, 6);
+        g.strokeRect(X(p.x) - 3, Y(p.z) - 3, 6, 6);
+      }
+    if (v.kind !== 'show' && v.on)
+      dot(
+        v.x,
+        v.z,
+        4.4,
+        { flamingo: '#ff5f97', galleon: '#23232c', neptune: '#2fb5a5', ghost: '#bff5d8', santa: '#d62c28' }[v.kind],
+      );
+  }
+  g.fillStyle = '#7ff0e4';
+  for (const d of S.boarders) g.fillRect(X(d.x) - 1.6, Y(d.z) - 2.6, 3.2, 5.2);
+  g.fillStyle = DUCK;
+  for (const d of S.ducks) {
+    if (d.y > 12 || d.mode === 'away') continue;
+    g.beginPath();
+    g.arc(X(d.x), Y(d.z), 1.9, 0, 7);
+    g.fill();
+    if (d.arm != null && !d.fly) {
+      g.strokeStyle = DUCK;
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(X(d.x), Y(d.z));
+      g.lineTo(X(d.x) + Math.sin(d.arm) * 6, Y(d.z) - Math.cos(d.arm) * 6);
+      g.stroke();
+    }
+  }
+  for (const b of [...S.boats].reverse()) {
+    g.save();
+    g.translate(X(b.x), Y(b.z));
+    g.rotate(b.h);
+    const s = b.you ? 1.5 : 1;
+    g.fillStyle = b.color;
+    g.strokeStyle = CREAM;
+    g.lineWidth = b.you ? 1.6 : 0.8;
+    g.beginPath();
+    g.moveTo(0, -5.5 * s);
+    g.lineTo(3 * s, 4 * s);
+    g.lineTo(-3 * s, 4 * s);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+  g.save();
+  g.translate(15, 17);
+  g.rotate(S.windDir);
+  g.fillStyle = WIND;
+  g.beginPath();
+  g.moveTo(0, 10);
+  g.lineTo(-6, 0);
+  g.lineTo(-2, 0);
+  g.lineTo(-2, -9);
+  g.lineTo(2, -9);
+  g.lineTo(2, 0);
+  g.lineTo(6, 0);
+  g.fill();
+  g.restore();
+}
+// Notices when you've been heading well away from a sensible course for a few seconds, and shows the turn arrow until you're back on it.
+let offT = 0;
+let lost = false;
+let lostOff = 0;
+function wander(dt: number) {
+  const g = S.guide(me);
+  const off = Math.abs(g.off) / D;
+  const busy =
+    me.finish ||
+    me.owe ||
+    S.t < 2 ||
+    me.tip > 0 ||
+    me.flat > 0 ||
+    (input.held && Math.sign(me.rudder) === Math.sign(g.off)) ||
+    (tip && tip.mine) ||
+    (S.plane.hot && S.laneFor(me));
+  if (me.finish || me.owe || S.t < 2) offT = 0;
+  else if (off > 55) {
+    if (!busy) offT = Math.min(4, offT + dt);
+  } else if (off < 22) offT = 0;
+  const was = lost;
+  lost = offT > (lost ? 0 : 3);
+  lostOff =
+    was && Math.abs(g.off) > 2 && Math.sign(g.off) !== Math.sign(lostOff)
+      ? g.off + Math.sign(lostOff) * Math.PI * 2
+      : g.off;
+  scene.setLost(lost, clamp(lostOff, -4.2, 4.2));
+  return lost; // once it has said left, it sticks with left
+}
+const wayBack = () => {
+  const side = lostOff > 0 ? 'right' : 'left';
+  return Math.abs(lostOff) > 120 * D
+    ? `You're heading away from the ${S.target(me).name}. Follow the yellow arrow and turn ${side}.`
+    : `Off course for the ${S.target(me).name}. Turn ${side}.`;
+};
+// A label that floats over the next buoy, or sits at the edge of the screen pointing towards it.
+let boxes: DOMRect[] = [];
+let boxT = 0;
+function pin(dt: number) {
+  const el = $('pin');
+  const m = S.target(me);
+  const H = $('hud').getBoundingClientRect();
+  const w = el.offsetWidth || 130;
+  const h = el.offsetHeight || 28;
+  if (me.finish) {
+    show('pin', false);
+    show('ahead', false);
+    return;
+  }
+  show('pin', true);
+  if ((boxT -= dt) <= 0) {
+    boxT = 0.3;
+    boxes = [
+      'score',
+      'map',
+      'keys',
+      'ahead',
+      'call',
+      'say',
+      'debt',
+      'windbox',
+      'boatbox',
+      'dial',
+      'steer',
+      'trim',
+      'deeds',
+    ]
+      .map(i => $(i).getBoundingClientRect())
+      .filter(r => r.width && r.height);
+    const d = Math.round(Math.hypot(m.x - me.x, m.z - me.z));
+    text('pname', m.name[0].toUpperCase() + m.name.slice(1));
+    text('pdist', `${d} m`);
+    $('pturn').style.display = m.out ? '' : 'none';
+  }
+  show('ahead', scene.panned);
+  {
+    const k = input.keys;
+    const a = arrowsLook;
+    const x = (k.x || (a && k.arrowright) ? 1 : 0) - (k.z || (a && k.arrowleft) ? 1 : 0);
+    const y = a ? (k.arrowup ? 1 : 0) - (k.arrowdown ? 1 : 0) : 0;
+    if (x || y) scene.turn(x * 1.8 * dt, y * 1.1 * dt * (scene.view === 2 ? -1 : 1));
+  } // when the arrow keys look around: up lifts the camera, or your eyes when on board
+  const s = scene.screen(m.x, m.out ? 6 : 2, m.z);
+  const W = innerWidth;
+  const off = s.z <= 0 || s.x < 12 || s.x > W - 12;
+  const right = scene.right(m.x, m.z);
+  let x = off ? (right ? W - w - 20 : 20) : clamp(s.x - w / 2, 8, W - w - 8);
+  let y = off ? innerHeight * 0.44 : clamp(s.y - h - 10, H.top + 40, innerHeight - h - 40);
+  for (let n = 0; n < 3; n++)
+    for (const r of boxes)
+      if (x < r.right + 4 && x + w > r.left - 4 && y < r.bottom + 4 && y + h + 9 > r.top - 4)
+        y = r.top > innerHeight * 0.5 ? r.top - h - 14 : r.bottom + 6; // keep clear of the panels
+  pinBox = { left: x, right: x + w, top: y, bottom: y + h };
+  el.className = off ? (right ? 'r' : 'l') : '';
+  el.style.setProperty('--tail', clamp(s.x - x, 14, w - 14) + 'px');
+  el.style.transform = `translate(${x - H.left}px,${y - H.top}px)`;
+}
+let slow = 0;
+// Top three during the race. In the countdown it shows the all-time boards, then the race as it stands.
+let leadT = 0;
+type Row = [rank: string, name: string, value: string, mine?: boolean];
+const three = (id: string, rows: Row[], none: string) => {
+  const sig = JSON.stringify(rows) + none;
+  if ($(id).dataset.sig === sig) return;
+  $(id).dataset.sig = sig;
+  $(id).replaceChildren(
+    ...(rows.length ? rows : [['', none, ''] as Row]).map(([n, name, v, mine]) => {
+      const li = document.createElement('li');
+      const s = document.createElement('span');
+      if (mine) li.className = 'you';
+      s.textContent = name;
+      li.style.flexShrink = name.length > 10 ? '1' : '0';
+      li.append(n, s, v);
+      return li;
+    }),
+  );
+};
+function leaders(o: Boat[]) {
+  if (S.free) {
+    text('lt1', 'All time');
+    text('lt2', 'This run');
+    show('beat', false);
+    three(
+      'l1',
+      board
+        .top('black')
+        .slice(0, 3)
+        .map((r, i) => [`${i + 1}`, r.name, `${r.pts}`]),
+      'No winners yet',
+    );
+    return three(
+      'l2',
+      S.boats
+        .filter(b => pts(b) > 0)
+        .sort((a, b) => pts(b) - pts(a))
+        .slice(0, 3)
+        .map((b, i: number) => [`${i + 1}`, b.name, `${b.pts}`, b === me]),
+      'All behaving',
+    );
+  }
+  const fleet = raceEasy ? 'easy' : 'keen';
+  const ever = S.t < 0;
+  text('lt1', ever ? 'Fastest ever' : 'This race');
+  text('lt2', ever ? 'Black duck ever' : 'Black duck');
+  three(
+    'l1',
+    ever
+      ? board
+          .top(fleet)
+          .slice(0, 3)
+          .map((r, i) => [`${i + 1}`, r.name, mmss(r.time)])
+      : o.slice(0, 3).map((b, i: number) => [`${i + 1}`, b.name, '', b === me]),
+    'No times yet',
+  );
+  three(
+    'l2',
+    ever
+      ? board
+          .top('black')
+          .slice(0, 3)
+          .map((r, i) => [`${i + 1}`, r.name, `${r.pts}`])
+      : S.boats
+          .filter(b => pts(b) > 0)
+          .sort((a, b) => pts(b) - pts(a))
+          .slice(0, 3)
+          .map((b, i: number) => [`${i + 1}`, b.name, `${b.pts}`, b === me]),
+    ever ? 'No winners yet' : 'All behaving',
+  );
+  const best = board.top(fleet)[0];
+  show('beat', !ever && !!best);
+  if (best) text('beat', `Time to beat: ${mmss(best.time)}, ${best.name}`);
+}
+function hud(dt: number) {
+  dial();
+  slow -= dt;
+  if (slow > 0) return;
+  slow = 0.1;
+  committee();
+  map();
+  readouts();
+  const o = S.order();
+  const p = me.finish ? me.place! : o.indexOf(me) + 1;
+  if (S.free) {
+    const n = pts(me);
+    if ($('place').dataset.p !== 'f' + n) {
+      $('place').dataset.p = 'f' + n;
+      $('place').innerHTML = `${n < 0 ? '\u2212' + -n : n} <small>${n === 1 ? 'point' : 'points'}</small>`;
+    }
+  } else if ($('place').dataset.p !== String(p)) {
+    $('place').dataset.p = String(p);
+    $('place').innerHTML = `${nth(p)} <small>of 6</small>`;
+  }
+  if ((leadT -= 0.1) <= 0) {
+    leadT = 0.5;
+    leaders(o);
+  }
+  text(
+    'clock',
+    `${S.t < 0 ? 'Starts in ' + mmss(-S.t + 0.99) : S.free ? mmss(S.free - S.t + 0.99) + ' left' : mmss(me.finish || S.t)}`,
+  );
+  const lap = Math.min(S.T.laps, Math.floor(me.leg / 3) + 1);
+  text('next', S.free ? 'Fowl Play' : me.finish ? 'Finished' : `Lap ${lap} of ${S.T.laps}`);
+  text(
+    'count',
+    S.t < 0 && S.t > -5
+      ? String(Math.ceil(-S.t))
+      : S.t >= 0 && S.t < 1.2
+        ? 'Go!'
+        : S.guest?.count && S.guest.count > 0
+          ? String(Math.ceil(S.guest.count))
+          : '',
+  );
+  if (shownBeer !== me.beer) {
+    shownBeer = me.beer;
+    $('beer').setAttribute('aria-label', `${me.beer} of ${S.T.crate} beers`);
+    [...$('beer').children].forEach((c, i) => c.classList.toggle('full', i < me.beer));
+  }
+  show('debt', me.owe > 0);
+  if (me.owe) {
+    text(
+      'owe',
+      !me.sorry
+        ? me.victim === 'board'
+          ? me.pals === 'goose'
+            ? 'You upset the goose'
+            : 'You knocked a paddle boarder in'
+          : 'You startled a duck'
+        : me.owe > 400
+          ? 'Now two full spins'
+          : 'One full spin',
+    );
+    show('sorry', !me.sorry);
+    text('sorry', `${me.victim === 'board' ? 'So sorry!' : 'Sorry, duck'} (${Math.max(1, Math.ceil(regret))})`);
+    show('spin', me.sorry);
+    {
+      const c = S.price(me);
+      const n = Math.min(c, me.beer);
+      show('bribe', me.sorry && n > 0);
+      text(
+        'bribe',
+        n < c
+          ? 'Give 1 beer to skip one spin'
+          : `Give ${n} beer${n > 1 ? 's' : ''} to skip ${me.owe > 400 && n > 1 ? 'both' : 'it'}`,
+      );
+      show('dry', me.sorry && !me.beer);
+    }
+    text(
+      'how',
+      me.part
+        ? 'Getting clear first'
+        : thinking()
+          ? `Spinning in ${Math.ceil(think)}`
+          : autoSpin
+            ? 'Spinning for you'
+            : tilt.on
+              ? 'Lean to one side and hold it there'
+              : 'Hold the tiller to one side',
+    );
+    part('bar').style.width = Math.min(100, (Math.abs(me.spun) / me.owe) * 100) + '%';
+  }
+  const lane = S.plane.hot && S.laneFor(me) && !me.finish && !me.owe;
+  const a = lane ? null : advise();
+  const live = note && performance.now() < note.until && !((a || lane) && !note.bad);
+  let n = live ? note!.t : a ? a.head : me.owe ? '' : coach();
+  if ((typed || (mouse && full())) && !document.hasFocus() && !me.finish) n = 'Click the game to use the keys again.';
+  const squall = S.puff;
+  const near = squall.on && !me.dry && !me.finish && squall.gap < 55;
+  const spill = me.twa > 100 ? 'turn away from the wind' : 'turn towards the wind';
+  const danger = me.load > 2.2 || (me.tip > 0.25 && me.ease < 0.5);
+  const strain = me.strain > 0.3 && me.kite > 0.3;
+  if (danger)
+    n =
+      me.kite > 0.5
+        ? `Gust! ${me.auto ? 'Hold "ease sail"' : 'Let the sail out'} until it passes.`
+        : me.auto
+          ? `Gust! Hold "ease sail", or ${spill}.`
+          : `Gust! Let the sail out, or ${spill}.`;
+  else if (strain) n = 'Too close to the wind! Drop the spinnaker, or turn away from the wind.';
+  else if (near && me.ease > 0.5 && me.puff > 0.5) n = 'Good. Keep it eased until the gust passes.';
+  show('ease', near && me.auto);
+  {
+    const k = me.kiteOn || me.kite > 0 || me.wet > 0 || (S.canHoist(me) && me.leg % 3 > 0 && me.leg < 3 * S.T.laps);
+    show('kite', k);
+    show('auto', !(near && me.auto) && !k);
+    text('kite', me.wet ? 'Hauling it in' : me.kiteOn ? 'Drop spinnaker' : me.kite ? 'Coming down' : 'Hoist spinnaker');
+    $<HTMLButtonElement>('kite').disabled = !!me.wet;
+    $('kite').classList.toggle('up', me.kiteOn);
+    $('kite').classList.toggle(
+      'alarm',
+      strain || (me.kiteOn && me.leg % 3 === 2 && Math.hypot(COURSE.marks[2].x - me.x, COURSE.marks[2].z - me.z) < 48),
+    );
+    $('trim').classList.toggle('two', k);
+  }
+  if (!near && input.ease) {
+    input.ease = false;
+    $('ease').classList.remove('held');
+  }
+  part('ease').style.width = me.tip * 100 + '%';
+  {
+    const t = input.ease || me.ease > 0.5 ? 'Sail is out' : 'Hold to ease sail';
+    const el = part('ease', 1);
+    if (el.textContent !== t) el.textContent = t;
+    $('ease').classList.toggle('held', me.easing);
+  }
+  if (me.ease > 0.4 && me.puff > 0.3 && performance.now() > flapAt) {
+    flapAt = performance.now() + 95 + Math.random() * 60;
+    tone(150 + Math.random() * 60, 60, 0.06, 'sawtooth', 0.3, 0, 900);
+  } // canvas flapping
+  show('say', !!n);
+  text('head', n);
+  show('why2', !live && !!a && !danger && !strain);
+  if (a && !live) text('why2', a.why);
+  $('say').classList.toggle('bad', danger || strain || !!(live ? note!.bad : lane || (a && a.mine)));
+  $('say').classList.toggle('good', !!(!danger && !strain && !live && a && !a.mine));
+  part('tiller').style.left = 33 + me.rudder * 30 + '%';
+  $('tiller').setAttribute('aria-valuenow', String(Math.round(me.rudder * 100)));
+  $('rope').classList.toggle('off', trimOff);
+  if (!me.auto) {
+    part('rope', 1).style.left = me.sheet * 82 + '%';
+    part('rope').style.left = 9 + clamp((bestBoom(me.twa) - 6) / 78, 0, 1) * 82 + '%';
+    $('rope').setAttribute('aria-valuenow', String(Math.round(me.sheet * 100)));
+  }
+}
+
+function drawRules() {
+  // each picture: wind from the top, red gives way, green holds its course
+  const boat = (x: number, y: number, deg: number, boom: number, c: string) =>
+    `<g transform="translate(${x} ${y}) rotate(${deg})"><path d="M0-19C9-8 9 6 6 17H-6C-9 6-9-8 0-19z" fill="${c}" stroke="#fff4dc" stroke-width="2"/><path d="M0-7L${boom} 13" stroke="#fff4dc" stroke-width="4" stroke-linecap="round"/><path d="M0-25V-38M-4-33L0-39L4-33" fill="none" stroke="#fff4dc" stroke-width="2.5"/></g>`;
+  const R = '#f0503f';
+  const G = '#57d08f';
+  const art: Record<string, string> = {
+    r10: boat(34, 82, 45, 9, R) + boat(116, 82, -45, -9, G),
+    r11: boat(104, 58, -45, -9, R) + boat(62, 84, -45, -9, G),
+    r12: boat(118, 100, -45, -9, R) + boat(76, 60, -45, -9, G),
+    r13: boat(56, 66, 4, 0, R) + boat(108, 90, -45, -9, G),
+  };
+  art.r18 =
+    `<path d="M96 6V114M136 6V114" stroke="#ffc933" stroke-width="3" stroke-dasharray="9 6"/><path d="M116 34L119 48L134 54V59L119 57L118 72L123 77H109L114 72L113 57L98 59V54L113 48z" fill="#fff4dc"/>` +
+    boat(52, 76, -45, -9, R);
+  art.rsup =
+    `<rect x="98" y="38" width="12" height="42" rx="6" fill="#7ff0e4"/><circle cx="104" cy="58" r="5" fill="#17303a"/><path d="M110 50L122 74" stroke="#fff4dc" stroke-width="3"/>` +
+    boat(50, 82, -20, -14, R);
+  for (const [id, a] of Object.entries(art))
+    $(id).innerHTML =
+      `<rect width="150" height="120" rx="12" fill="#2b6c78"/><path d="M14 9V27M8 20L14 28L20 20" fill="none" stroke="#fff4dc" stroke-width="3"/><text x="26" y="22" fill="#fff4dc" font-size="13" font-weight="700">Wind</text>${a}`;
+}
+
+// ---- Race flow ----
+const seed = () => (Math.random() * 1e9) | 0;
+function begin(robot: boolean, free = false) {
+  raceEasy = easy;
+  S = create({ seed: seed(), easy, night: night.id, free: free ? 180 : 0 });
+  show('beer', !S.free);
+  part('call').textContent = S.free ? 'Lake gossip' : 'Race committee';
+  me = S.boats[0];
+  if (robot) Object.assign(me, { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
+  scene.load(S);
+  $('deeds').replaceChildren();
+  acc = 0;
+  note = null;
+  frames = secs = worst = endT = ducksHit = boardsHit = tacks = lastSide = offT = 0;
+  lost = false;
+  scene.setLost(false);
+  window.duck = { S, scene };
+}
+// ---- Race nights ----
+const drawNight = () => {
+  text('night0', night.name);
+  text('pitch', night.pitch);
+  const hot = Object.values(NIGHTS).find(n => onNow(n) && n !== night);
+  text('night2', hot ? `${hot.name} is on now` : onNow(night) ? 'On now' : 'Themes and events');
+  for (const b of document.querySelectorAll<HTMLElement>('.night'))
+    b.setAttribute('aria-pressed', String(b.dataset.id === night.id));
+};
+function choose(id: NightId) {
+  if (NIGHTS[id] !== night) {
+    night = NIGHTS[id];
+    store.set('duck-night', id);
+    if (music) music.setNight(id);
+    scene.setNight(night);
+    menu();
+  }
+  drawNight();
+}
+for (const n of Object.values(NIGHTS)) {
+  const b = document.createElement('button');
+  const s = document.createElement('span');
+  const h = document.createElement('b');
+  const p = document.createElement('small');
+  b.className = 'night';
+  b.dataset.id = n.id;
+  b.innerHTML = cardPicture(n);
+  h.textContent = n.name;
+  p.textContent = n.line;
+  s.append(h, p);
+  if (onNow(n)) {
+    const i = document.createElement('i');
+    i.textContent = 'On now';
+    b.append(i);
+  }
+  b.append(s);
+  b.onclick = () => {
+    choose(n.id);
+    show('nights', false);
+    show('menu', true);
+  };
+  $(n.group === 'theme' ? 'themes' : 'events').append(b);
+}
+$('night1').onclick = () => {
+  drawNight();
+  show('menu', false);
+  show('nights', true);
+  $('nights').scrollTop = 0;
+};
+$('nback').onclick = () => {
+  show('nights', false);
+  show('menu', true);
+};
+window.duckNight = choose;
+function menu() {
+  mode = 'menu';
+  quiet();
+  if (music) music.stop();
+  begin(true);
+  for (let i = 0; i < 60 * 24; i++) S.step(1 / 60);
+  S.events.length = 0;
+  scene.setView(0);
+  show('hud', false);
+  show('end', false);
+  show('menu', true);
+  const b = store.get('duck-best');
+  if (b) text('best', `Your best race is ${mmss(+b)}. Drag the tiller to steer, or press A and D.`);
+}
+function race(free = false) {
+  master();
+  if (tilt.want && !tilt.seen) startTilt();
+  tilt.zero = null;
+  begin(false, free);
+  mode = 'race';
+  hornDue = opened = false;
+  camT = 0;
+  show('cam', false);
+  quiet();
+  if (music) {
+    if (musicOn) music.start(false);
+    else music.stop();
+  }
+  scene.setView(0);
+  setAuto(true);
+  for (const i of ['menu', 'end', 'pause']) show(i, false);
+  show('hud', true);
+}
+const sticker = (p: number | 'black') => {
+  const c =
+    p === 'black'
+      ? ['#2a2e36', '#0f1216']
+      : [
+          ['#ffc933', '#e59a12'],
+          ['#d5dde2', '#9fb0ba'],
+          ['#d58a4e', '#a45f2c'],
+        ][p - 1] || ['#fff4dc', '#cdbf9f'];
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="#17303a"/><circle cx="60" cy="60" r="50" fill="${p === 'black' || p < 4 ? '#fff' : '#2b6c78'}"/><path d="M24 66c4 20 20 27 38 27 21 0 36-12 37-32 0-4-5-5-8-2-7 7-16 7-23 4 7-5 10-11 10-18 0-12-9-20-20-20s-20 8-20 19c0 6 2 11 5 15-7 0-20-2-19 7z" fill="${c[0]}"/><path d="M50 74c10 8 25 7 33-1-2 11-26 15-33 1z" fill="${c[1]}"/><path d="M39 45c-8-3-16-1-20 5 6 4 14 5 21 2z" fill="#f0702c"/><circle cx="51" cy="40" r="3.6" fill="#17303a"/></svg>`;
+};
+// ---- Leaderboards ----
+let runId = '';
+let shown: BoardKind = 'easy';
+let from = 'menu';
+const teach = createSchool($('school'), (at, end) => {
+  show('school', false);
+  if (end && at === 'menu') race();
+  else show(at, true);
+});
+const school = (at: string) => {
+  show(at, false);
+  teach(at);
+  show('school', true);
+  $('school').scrollTop = 0;
+};
+$('school1').onclick = () => school('menu');
+$('school2').onclick = () => school('pause');
+const board = createBoard(store, () => {
+  if (!$('board').hidden) drawBoard();
+  if (!$('end').hidden) drawRank();
+});
+const line = (r: Run, i: number) => {
+  const li = document.createElement('li');
+  const n = document.createElement('b');
+  const s = document.createElement('span');
+  const m = document.createElement('small');
+  const v = document.createElement('div');
+  if (r.id === runId) li.className = 'you';
+  n.textContent = String(i + 1);
+  s.textContent = r.name;
+  m.textContent =
+    shown === 'black'
+      ? r.why + (r.free ? ' (Fowl Play)' : '')
+      : `${nth(r.place)} place${r.at ? ', ' + new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}${r.night in NIGHTS && r.night !== 'classic' ? ', ' + NIGHTS[r.night as NightId].name : ''}`;
+  v.textContent = shown === 'black' ? points(r.pts) : mmss(r.time);
+  s.append(m);
+  li.append(n, s, v);
+  return li;
+};
+function drawBoard() {
+  for (const k of ['easy', 'keen', 'black'] as const) press('b-' + k, k === shown);
+  text('bname', shown === 'black' ? 'Black duck' : 'Fastest races');
+  text(
+    'babout',
+    shown === 'black'
+      ? 'For general outrageousness. Points for crashes, soaked paddle boarders and annoyed pilots. Startled ducks take points away.'
+      : `The ten quickest finishes against the ${shown} fleet.`,
+  );
+  const rows = board.top(shown);
+  $('blist').replaceChildren(...rows.map(line));
+  if (!rows.length) {
+    const li = document.createElement('li');
+    li.textContent = shown === 'black' ? 'Nobody has misbehaved yet.' : 'No finishes yet.';
+    li.style.justifyContent = 'center';
+    $('blist').append(li);
+  }
+  text('bwhere', board.where());
+}
+function drawRank() {
+  const a = !S.free && board.rank(raceEasy ? 'easy' : 'keen', runId);
+  const b = board.rank('black', runId);
+  const said: string[] = [];
+  if (a) said.push(`${nth(a)} on the ${raceEasy ? 'easy' : 'keen'} fleet board`);
+  if (b) said.push(`${nth(b)} on the black duck board`);
+  text('rank', said.length ? said.join(', ') + '.' : 'Not on a leaderboard this time.');
+}
+const openBoard = (at: string) => {
+  from = at;
+  if (at === 'end') shown = S.free ? 'black' : raceEasy ? 'easy' : 'keen';
+  show(at, false);
+  show('board', true);
+  $('board').scrollTop = 0;
+  drawBoard();
+};
+$('board1').onclick = () => openBoard('menu');
+$('board2').onclick = () => openBoard('end');
+$('bback').onclick = () => {
+  show('board', false);
+  show(from, true);
+};
+for (const k of ['easy', 'keen', 'black'] as const)
+  $('b-' + k).onclick = () => {
+    shown = k;
+    drawBoard();
+  };
+const sailor = $<HTMLInputElement>('sailor');
+sailor.value = store.get('duck-name') || '';
+sailor.placeholder = 'Sailor';
+sailor.onchange = () => {
+  const n = sailor.value.trim();
+  store.set('duck-name', n);
+  if (runId) board.rename(runId, n || 'Sailor');
+};
+const RANKS: [from: number, title: string][] = [
+  [110, 'Banned from the lake!'],
+  [60, 'Public nuisance!'],
+  [30, 'Local menace!'],
+  [10, 'Minor nuisance'],
+  [1, 'Barely a ripple'],
+  [0, 'Suspiciously well behaved'],
+  [-1e9, 'Enemy of the ducks!'],
+];
+function tally() {
+  // the end of Fowl Play: only the mischief counts
+  mode = 'end';
+  if (lake) {
+    lake.set(false);
+    engine.gain.value = 0;
+  }
+  const p = me.pts || 0;
+  $('stick').innerHTML = sticker('black');
+  text('won', RANKS.find(r => p >= r[0])![1]);
+  show('black', false);
+  text('again', 'Do it again');
+  $('list').replaceChildren(
+    ...[...S.boats]
+      .sort((a, b) => pts(b) - pts(a) || (b.you ? 1 : 0) - (a.you ? 1 : 0))
+      .map(b => {
+        const li = document.createElement('li');
+        const i = document.createElement('i');
+        const s = document.createElement('span');
+        if (b.you) li.className = 'you';
+        i.style.background = b.color;
+        s.textContent = b.name;
+        li.append(i, s, points(pts(b)));
+        return li;
+      }),
+  );
+  const good = deeds(me);
+  const n = (me.did && me.did.duck) || 0;
+  text(
+    'stats',
+    good || n
+      ? [
+          good && `You managed ${good}.`,
+          n && `${n === 1 ? 'One startled duck' : n + ' startled ducks'} cost you ${points(-n * DEEDS.duck[0])}.`,
+        ]
+          .filter(Boolean)
+          .join(' ')
+      : 'Three whole minutes and nobody was bothered. The ducks are impressed.',
+  );
+  show('hud', false);
+  show('end', true);
+  runId =
+    p > 0
+      ? board.add({
+          name: sailor.value.trim() || 'Sailor',
+          time: S.free,
+          place: 6,
+          night: night.id,
+          easy: raceEasy,
+          pts: p,
+          why: deeds(me),
+          free: true,
+        })
+      : '';
+  drawRank();
+  $('end').scrollTop = 0;
+}
+function finish() {
+  if (S.free) return tally();
+  show('black', true);
+  text('again', 'Race again');
+  mode = 'end';
+  const p = me.place!;
+  const best = +store.get('duck-best')! || 1e9;
+  if (me.finish < best) store.set('duck-best', String(me.finish));
+  if (lake) {
+    lake.set(false);
+    engine.gain.value = 0;
+  }
+  $('stick').innerHTML = sticker(p);
+  text('won', ['Gold duck!', 'Silver duck!', 'Bronze duck!'][p - 1] || `${nth(p)} place`);
+  $('list').innerHTML = S.order()
+    .map(
+      b =>
+        `<li class="${b.you ? 'you' : ''}"><i style="background:${b.color}"></i><span>${b.name}${b.fouls ? ` <small>${b.fouls} penalty ${b.fouls === 1 ? 'spin' : 'spins'}</small>` : ''}</span>${b.finish ? mmss(b.finish) : 'Still sailing'}</li>`,
+    )
+    .join('');
+  text(
+    'stats',
+    `${ducksHit === 0 ? 'No ducks startled.' : ducksHit === 1 ? 'One duck startled.' : ducksHit + ' ducks startled.'}${boardsHit ? ` ${boardsHit === 1 ? 'One paddle boarder' : boardsHit + ' paddle boarders'} soaked.` : ''}${me.finish < best && best < 1e9 ? ' A new best time.' : ''} ${tacks} tacks. Average ${Math.round(frames / secs)} frames a second, slowest moment ${Math.round(1 / worst)}.`,
+  );
+  show('hud', false);
+  show('end', true);
+  const naughty = [...S.boats].sort((a, b) => pts(b) - pts(a) || (b.you ? 1 : 0) - (a.you ? 1 : 0))[0];
+  $('stick2').innerHTML = sticker('black');
+  text(
+    'blackwho',
+    pts(naughty) > 0
+      ? `${naughty.you ? 'You win' : naughty.name + ' wins'} the black duck for general outrageousness: ${points(pts(naughty))} for ${deeds(naughty)}.${naughty.you ? '' : ` You had ${me.pts ? points(me.pts) : 'none'}.`}`
+      : 'No black duck this time. Everyone behaved.',
+  );
+  runId = board.add({
+    name: sailor.value.trim() || 'Sailor',
+    time: me.finish,
+    place: p,
+    night: night.id,
+    easy: raceEasy,
+    pts: me.pts || 0,
+    why: deeds(me),
+  });
+  drawRank();
+  $('end').scrollTop = 0;
+}
+$('start').onclick = () => race();
+$('fowl').onclick = () => race(true);
+$('again').onclick = () => race(!!S.free);
+let heavy = 0.016;
+let settle = 4;
+const key = (...k: string[]) => k.some(n => input.keys[n]);
+scene.app.on('update', (raw: number) => {
+  const dt = Math.min(raw, 0.1);
+  if (mode === 'pause') return;
+  paces(dt);
+  if (mode === 'race') {
+    ponder(dt);
+    const keys =
+      (key('d') || (!arrowsLook && key('arrowright')) ? 1 : 0) -
+      (key('a') || (!arrowsLook && key('arrowleft')) ? 1 : 0);
+    const want =
+      keys ||
+      (input.held
+        ? input.tiller
+        : me.owe && me.sorry && autoSpin && !me.finish
+          ? me.part
+            ? S.clearRudder(me)
+            : thinking()
+              ? 0
+              : spinWay()
+          : tilt.on
+            ? tiltRudder()
+            : 0);
+    me.rudder += clamp(want - me.rudder, -dt * 6, dt * 6);
+    me.easing = !!(input.ease || key('e'));
+    const s =
+      (key('w') || (!arrowsLook && key('arrowup')) ? 1 : 0) - (key('s') || (!arrowsLook && key('arrowdown')) ? 1 : 0);
+    if (s && me.auto) setAuto(false);
+    if (s) me.sheet = clamp(me.sheet + s * dt * 0.7, 0, 1);
+    if (raw < 1) {
+      heavy += (raw - heavy) * 0.02;
+      if ((settle -= raw) < 0 && heavy > 0.027) {
+        settle = 4;
+        scene.soften();
+      }
+    } // struggling: draw a little less sharply rather than stutter
+    if (S.t > 1 && raw < 1) {
+      frames++;
+      secs += raw;
+      if (frames > 30) worst = Math.max(worst, raw);
+    }
+    if (music) {
+      music.speed = me.owe
+        ? 1.2
+        : S.free
+          ? S.free - S.t < 30
+            ? 1.14
+            : 1
+          : me.leg >= 3 * S.T.laps
+            ? 1.14
+            : me.leg >= 3
+              ? 1.07
+              : 1;
+      music.turn(me.owe > 0 && !me.finish);
+      music.tick();
+    } // Drunken Sailor for penalty turns; faster on lap two, faster still on the last leg, frantic while spinning
+    if (lake) {
+      lake.set(true);
+      lake.tick(me.wind, (me.v / S.T.speedUp) * 2);
+      const p = S.plane;
+      const d = Math.hypot(p.x - me.x, p.z - me.z, p.y);
+      engine.gain.value =
+        p.mode === 'away' || p.mode === 'dock'
+          ? 0
+          : clamp(26 / (d + 22), 0, 0.5) * (p.mode === 'taxi' || p.mode === 'out' ? 0.3 : 0.8);
+      drone.frequency.value = p.mode === 'takeoff' || p.mode === 'around' ? 104 : p.v > 15 ? 80 : 52;
+    }
+    if (me.side !== lastSide && me.twa < 60) {
+      if (lastSide) tacks++;
+      lastSide = me.side;
+    }
+  }
+  acc += dt;
+  while (acc >= 1 / 60) {
+    S.step(1 / 60);
+    acc -= 1 / 60;
+  }
+  for (const e of S.events) deal(e);
+  S.events.length = 0;
+  if (mode === 'menu' && me.finish) return menu();
+  scene.draw(dt);
+  if (mode === 'race') {
+    wander(dt);
+    barge(dt);
+    hud(dt);
+    pin(dt);
+    if (camT > 0) {
+      const a = $('pin').getBoundingClientRect();
+      const b = $('cam').getBoundingClientRect();
+      if (a.left < b.right + 6 && a.right > b.left && a.top < b.bottom + 6 && a.bottom > b.top) show('pin', false);
+    }
+    if (me.finish && (endT -= dt) <= 0) finish();
+  }
+});
+setHelp(help);
+drawRules();
+scene.size();
+scene.setNight(night);
+drawNight();
+menu();
+scene.app.start();
+$('wait').remove();

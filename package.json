@@ -1,0 +1,27 @@
+{
+  "name": "duck-duck-jibe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A funny 3D sailing race on Seattle's Lake Union.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "check": "tsc && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "playcanvas": "^2.24.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

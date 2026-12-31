@@ -1,0 +1,6 @@
+dist
+node_modules
+src/ducks.ts
+src/lakeunion.ts
+package-lock.json
+public

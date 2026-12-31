@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Duck, Duck, Jibe</title>
+    <meta
+      name="description"
+      content="A funny 3D sailing race on Seattle's Lake Union. Round the buoys, dodge the ducks, and bribe the committee with beer."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="stage"><canvas id="lake" aria-label="The race, seen from your boat"></canvas></div>
+    <div id="hud" hidden>
+      <div id="lead"
+        ><div><b id="lt1">Race</b><ol id="l1"></ol></div><div><b id="lt2">Black duck</b><ol id="l2"></ol></div
+        ><p id="beat" hidden></p
+      ></div>
+      <div id="left">
+        <div id="score" class="card"
+          ><div id="place" class="big"></div><p id="clock"></p><p id="next"></p
+          ><div id="beer" role="img"
+            ><svg viewBox="0 0 22 22">
+              <path d="M4 7h11v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+              <path d="M15 9.5h2.2a2 2 0 0 1 2 2v2.2a2 2 0 0 1-2 2H15" fill="none" />
+              <path class="foam" d="M3.4 7.5a2.6 2.6 0 0 1 1.7-4.3 3.4 3.4 0 0 1 6-.6 2.8 2.8 0 0 1 4.5 4.9z" /></svg
+            ><svg viewBox="0 0 22 22">
+              <path d="M4 7h11v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+              <path d="M15 9.5h2.2a2 2 0 0 1 2 2v2.2a2 2 0 0 1-2 2H15" fill="none" />
+              <path class="foam" d="M3.4 7.5a2.6 2.6 0 0 1 1.7-4.3 3.4 3.4 0 0 1 6-.6 2.8 2.8 0 0 1 4.5 4.9z" /></svg
+            ><svg viewBox="0 0 22 22">
+              <path d="M4 7h11v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+              <path d="M15 9.5h2.2a2 2 0 0 1 2 2v2.2a2 2 0 0 1-2 2H15" fill="none" />
+              <path
+                class="foam"
+                d="M3.4 7.5a2.6 2.6 0 0 1 1.7-4.3 3.4 3.4 0 0 1 6-.6 2.8 2.8 0 0 1 4.5 4.9z"
+              /></svg></div
+        ></div>
+        <div id="call" role="status" hidden><b>Race committee</b><div id="call1"></div><small id="call2"></small></div>
+        <div id="cam" aria-hidden="true" hidden><b>Committee boat</b></div>
+      </div>
+      <div id="say" class="card" role="status" hidden><div id="head"></div><small id="why2" hidden></small></div>
+      <div id="side"
+        ><canvas id="map" aria-label="Map of the course"></canvas
+        ><div id="keys"
+          ><button id="view" aria-label="Change view" title="Change view"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 7h9a2 2 0 0 1 2 2v1.6l5.2-3.2A1.2 1.2 0 0 1 21 8.4v7.2a1.2 1.2 0 0 1-1.8 1L14 13.4V15a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"
+              /></svg></button
+          ><button id="stop" aria-label="Pause" title="Pause"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="4" width="5" height="16" rx="1.5" />
+              <rect x="14" y="4" width="5" height="16" rx="1.5" /></svg></button></div
+        ><button id="ahead" title="Look ahead again" hidden>Reset view</button></div
+      >
+      <div id="pin" aria-hidden="true" hidden
+        ><svg id="pturn" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" fill="currentColor" />
+          <path
+            d="M20 14.5A8.4 8.4 0 1 0 6.2 18.1"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.8"
+            stroke-linecap="round"
+          />
+          <path d="M2.6 17.2l7.6-1.6-1.4 7.4z" fill="currentColor" /></svg
+        ><span id="pname"></span> <b id="pdist"></b><i></i
+      ></div>
+      <div id="count" class="big" aria-live="assertive"></div>
+      <div id="deeds" role="status"></div>
+      <div id="debt" class="card" hidden
+        ><div class="big" id="owe"></div><button id="sorry">Sorry, duck</button><button id="bribe" hidden></button
+        ><div id="spin"
+          ><span id="how">Hold the tiller to one side</span><div id="bar"><i></i></div></div
+        ><p id="dry" hidden>No beer to bribe the committee</p></div
+      >
+      <div id="gauge">
+        <div class="read" id="windbox"
+          ><span>Wind</span><div><b class="big" id="wkn">10</b> knots</div><p id="wfrom"></p><p id="wnote"></p
+        ></div>
+        <canvas
+          id="dial"
+          aria-label="Wind dial. The blue arrow is the wind, red is where you cannot sail, orange is the next buoy. If you trim by hand, your sail turns red when it is off and a yellow line shows where it should be."
+        ></canvas>
+        <div class="read" id="boatbox"
+          ><i id="trend" role="img"></i><span>Your speed</span><div><b class="big" id="bkn">0.0</b> knots</div
+          ><div id="best2"><i></i></div><p id="bnote"></p
+        ></div>
+      </div>
+      <div id="steer" class="ctl"
+        ><div
+          class="pad"
+          id="tiller"
+          role="slider"
+          tabindex="0"
+          aria-label="Steer"
+          aria-valuemin="-100"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          ><i></i><span><b>Left</b><b>Right</b></span></div
+        ></div
+      >
+      <div id="trim" class="ctl"
+        ><button id="kite" hidden>Hoist spinnaker</button
+        ><button id="ease" hidden><i></i><span>Hold to ease sail</span></button
+        ><button id="auto" aria-pressed="true">Auto trim on</button
+        ><div
+          class="pad"
+          id="rope"
+          role="slider"
+          tabindex="0"
+          aria-label="Sail in or out"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="30"
+          hidden
+          ><b></b><i></i><span><b style="all: unset">In</b><b style="all: unset">Out</b></span></div
+        ></div
+      >
+    </div>
+    <div id="menu" class="sheet" hidden
+      ><div>
+        <h1>Duck, Duck, Jibe</h1>
+        <p id="pitch">Race five computer boats round a small lake at sunset. The ducks are watching.</p>
+        <div class="row"
+          ><button class="go" id="start">Start race</button><button class="go how" id="school1">How to sail</button
+          ><button class="go fowl" id="fowl"
+            ><svg viewBox="14 20 94 78" aria-hidden="true">
+              <path
+                d="M24 66c4 20 20 27 38 27 21 0 36-12 37-32 0-4-5-5-8-2-7 7-16 7-23 4 7-5 10-11 10-18 0-12-9-20-20-20s-20 8-20 19c0 6 2 11 5 15-7 0-20-2-19 7z"
+                fill="currentColor"
+              />
+              <path d="M39 45c-8-3-16-1-20 5 6 4 14 5 21 2z" fill="#f0702c" />
+              <circle cx="51" cy="40" r="4" fill="#fff4dc" /></svg
+            ><span>Fowl Play<small>Three minutes of mischief</small></span></button
+          ><div class="seg" role="group" aria-label="Fleet"
+            ><button id="easy" aria-pressed="true">Easy fleet</button
+            ><button id="keen" aria-pressed="false">Keen fleet</button></div
+          ></div
+        >
+        <div class="row" style="margin-top: 10px"
+          ><button id="night1" aria-label="Choose a race night"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 5h16v15H4zM4 10h16M8 2.5v5M16 2.5v5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+              <path
+                d="M12 11.6l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z"
+                fill="currentColor"
+              /></svg
+            ><span><small id="night2">Themes and events</small><b id="night0">Classic sunset</b></span></button
+          ><button id="board1">Leaderboards</button><button id="rules1">Who gives way?</button
+          ><button id="arrows1" aria-pressed="false" hidden>Arrow keys: steer</button
+          ><button id="help1" aria-pressed="true">Right-of-way help on</button
+          ><button id="tune1" aria-pressed="true">Music on</button
+          ><button id="turn1" aria-pressed="true">Auto spin on</button></div
+        >
+        <p id="tiltsay1" class="tiltsay" role="status" hidden></p
+        ><small id="best">Drag the tiller to steer, or press A and D. A race takes about five minutes.</small>
+      </div></div
+    >
+    <div id="nights" class="sheet" hidden
+      ><div class="panel" role="dialog" aria-labelledby="nh"
+        ><div id="nhead"><h2 id="nh">Pick a race night</h2><button id="nback">Back</button></div
+        ><h3>Theme nights</h3><div id="themes" class="grid"></div><h3>Special events</h3
+        ><div id="events" class="grid"></div></div
+    ></div>
+    <div id="pause" class="sheet" hidden
+      ><div class="panel"
+        ><h2>Paused</h2><p id="fps" style="margin: 0"></p><p id="sound" style="margin: 0"></p
+        ><button class="go" id="resume">Keep sailing</button
+        ><div class="row" style="justify-content: center"
+          ><button id="help2" aria-pressed="true">Right-of-way help on</button
+          ><button id="tune2" aria-pressed="true">Music on</button
+          ><button id="hush" aria-pressed="false">All sound on</button
+          ><button id="turn2" aria-pressed="true">Auto spin on</button><button id="school2">How to sail</button
+          ><button id="rules2">Who gives way?</button
+          ><button id="arrows2" aria-pressed="false" hidden>Arrow keys: steer</button></div
+        ><p id="tiltsay2" class="tiltsay" role="status" hidden></p
+        ><button id="quit" style="background: #17303a1f">Leave race</button
+        ><small
+          >Shoreline buildings: City of Seattle, Office of Planning and Community Development (2015), simplified. Hills
+          and trees: USGS and King County laser scans (2021). Mount Rainier: USGS elevation data.</small
+        ></div
+      ></div
+    >
+    <div id="rules" class="sheet" hidden
+      ><div class="panel"
+        ><h2>Who gives way?</h2>
+        <p
+          >In each picture, the red boat gives way and the green boat holds its course. In a race, a red broken ring
+          marks a boat you must avoid, and a green ring marks one that must avoid you. A solid red circle marks a duck
+          or paddle boarder to stay away from.</p
+        >
+        <div id="four">
+          <div
+            ><svg id="r10" viewBox="0 0 150 120" aria-hidden="true"></svg
+            ><div
+              ><h3>Wind from your left? Give way.</h3
+              ><p>Port tack keeps clear of starboard tack. Racing rule 10, navigation rule 12.</p></div
+            ></div
+          >
+          <div
+            ><svg id="r11" viewBox="0 0 150 120" aria-hidden="true"></svg
+            ><div
+              ><h3>Side by side? Upwind gives way.</h3
+              ><p>This is for boats with the wind on the same side. Racing rule 11, navigation rule 12.</p></div
+            ></div
+          >
+          <div
+            ><svg id="r12" viewBox="0 0 150 120" aria-hidden="true"></svg
+            ><div
+              ><h3>Catching up? Keep clear.</h3
+              ><p>The boat behind avoids the boat ahead. Racing rule 12, navigation rule 13.</p></div
+            ></div
+          >
+          <div
+            ><svg id="r13" viewBox="0 0 150 120" aria-hidden="true"></svg
+            ><div
+              ><h3>Turning through the wind? Wait for a gap.</h3
+              ><p>You keep clear until you are sailing again. Racing rule 13, with no navigation match.</p></div
+            ></div
+          >
+          <div
+            ><svg id="rsup" viewBox="0 0 150 120" aria-hidden="true"></svg
+            ><div
+              ><h3>Paddle boarder? Give them room.</h3
+              ><p>They are slow and can fall. Knock one in and you owe a spin and an apology.</p></div
+            ></div
+          >
+          <div
+            ><svg id="r18" viewBox="0 0 150 120" aria-hidden="true"></svg
+            ><div
+              ><h3>Lights flashing? Clear the lane.</h3
+              ><p
+                >On the water, a plane should keep clear of you (navigation rule 18). Lake Union still asks boats to
+                move 200 feet aside when its buoys flash.</p
+              ></div
+            ></div
+          >
+        </div>
+        <p
+          >Boats racing each other use the racing rules. Meeting anyone else, sailors use the navigation rules, known at
+          sea as COLREGs.</p
+        >
+        <p
+          >This game simplifies both. It ignores room at the buoys, and gives one spin for most fouls and two for a hard
+          crash. The usual racing penalty is two. Learn the full rules before sailing for real.</p
+        >
+        <button class="go" id="gotit">Got it</button></div
+      ></div
+    >
+    <div id="school" class="sheet" hidden
+      ><div class="panel" role="dialog" aria-labelledby="sh"
+        ><svg id="sart" viewBox="0 0 320 170" aria-hidden="true"></svg
+        ><div id="stext" aria-live="polite"
+          ><h2 id="sh"></h2><p id="sp"></p
+          ><div id="squip"><svg id="sduck" viewBox="12 18 92 80" aria-hidden="true"></svg><q id="sq"></q></div></div
+        ><div id="snav"
+          ><button id="sback">Close</button><span id="scount"></span><button class="go" id="snext">Next</button></div
+        ><button id="sclose" aria-label="Close" title="Close"
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M6 6l12 12M18 6L6 18"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+            /></svg></button></div
+    ></div>
+    <div id="board" class="sheet" hidden
+      ><div class="panel"
+        ><h2 id="bname">Fastest races</h2
+        ><div class="row" style="justify-content: center"
+          ><button id="b-easy">Easy fleet</button><button id="b-keen">Keen fleet</button
+          ><button id="b-black">Black duck</button></div
+        ><p id="babout"></p><ol id="blist"></ol><small id="bwhere"></small
+        ><button class="go" id="bback">Back</button></div
+      ></div
+    >
+    <div id="end" class="sheet" hidden
+      ><div class="panel"
+        ><div id="stick"></div><h2 id="won"></h2><ol id="list"></ol
+        ><div id="black"><div id="stick2"></div><p id="blackwho"></p></div
+        ><label id="who"
+          >Your sailor name <input id="sailor" maxlength="16" autocomplete="off" enterkeyhint="done" /></label
+        ><p id="rank" role="status"></p><button class="go" id="again">Race again</button
+        ><div class="row"><button id="board2">Leaderboards</button></div
+        ><small id="stats"></small></div
+    ></div>
+    <div id="wait"
+      ><div><h1>Duck, Duck, Jibe</h1><p id="why">Rigging the boats</p></div></div
+    >
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
