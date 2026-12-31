@@ -38,7 +38,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
   // Sliding: how far each thing is drawn from where it is
   const slides = [
     ...S.boats.map(o => ({ o, keys: ['x', 'z', 'h', 'heel', 'boom'] })),
-    ...[...S.ducks, S.plane, S.gull].map(o => ({ o, keys: ['x', 'y', 'z', 'h'] })),
+    ...[...S.ducks, S.plane, S.gull, S.mail].map(o => ({ o, keys: ['x', 'y', 'z', 'h'] })),
     ...S.boarders.map(o => ({ o, keys: ['x', 'z', 'h'] })),
   ].map(({ o, keys }) => ({
     o: o as unknown as Record<string, number>,
@@ -70,6 +70,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
   function step(m: Move | undefined) {
     if (m) play(S, me, m);
     else if (!watching) letGo(S, me); // someone else is steering the boats that a watcher sees
+    const { free } = S;
     const was = S.boats.map(b => [b.owe, b.spun, b.sorry, b.finish, b.struck] as const);
     S.step(STEP);
     S.boats.forEach((b, i) => {
@@ -83,10 +84,12 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
         S.results = S.results.filter(o => o !== b);
       }
     });
+    S.free = free; // only the server adds time for a beer
     S.events.length = 0;
   }
   function calm() {
-    // these only decide what a duck does next, which is up to the server
+    // these only decide when more beer comes and what a duck does next, which is up to the server
+    S.mail.wait = 1e9;
     for (const d of S.ducks) d.trip = d.play = d.rest = 1e9;
   }
   calm();

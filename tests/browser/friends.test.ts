@@ -46,6 +46,20 @@ async function lake(play: (site: string, visit: (address: string) => Promise<Pag
   }
 }
 
+/** A player who is only a name in the room, with no browser. */
+function crew(room: Room, name: string, how: 'make' | 'join', heard: (names: string[]) => void = () => {}) {
+  const line = room.join({
+    send(text) {
+      const m: ToPlayer = JSON.parse(text);
+      if (m.k === 'room') heard(m.crew.map(q => q.name));
+    },
+    close: () => {},
+  });
+  const hi = { k: 'hi', name, key: name.padEnd(20, '-'), make: how === 'make', easy: true };
+  line.hear(JSON.stringify(hi), Date.now());
+  return line;
+}
+
 test('a friend joins by link, and both sail the same race', () =>
   lake(async (site, visit) => {
     const ann = await visit(site);
@@ -89,18 +103,7 @@ test('a friend joins by link, and both sail the same race', () =>
 test('a TV shows every player, with a code typed in', () =>
   lake(async (site, visit, room) => {
     let names: string[] = [];
-    const [ann] = ['Ann', 'Bo'].map(name => {
-      const line = room.join({
-        send(text) {
-          const m: ToPlayer = JSON.parse(text);
-          if (m.k === 'room') names = m.crew.map(q => q.name);
-        },
-        close: () => {},
-      });
-      const key = name.padEnd(20, '-');
-      line.hear(JSON.stringify({ k: 'hi', name, key, make: name === 'Ann', easy: true }), Date.now());
-      return line;
-    });
+    const [ann] = ['Ann', 'Bo'].map(name => crew(room, name, name === 'Ann' ? 'make' : 'join', m => (names = m)));
     assert.deepEqual(names, ['Ann', 'Bo']);
 
     const tv = await visit(new URL('watch', site).href);
@@ -120,4 +123,18 @@ test('a TV shows every player, with a code typed in', () =>
     // A reload comes back to the same race
     await tv.reload();
     await tv.locator('.pane').nth(1).waitFor();
+  }));
+
+test('friends can play Fowl Play, with both scores on show', () =>
+  lake(async (site, visit, room) => {
+    crew(room, 'Ann', 'make');
+    const bo = await visit(`${site}?race=bcdfgh`);
+    await bo.fill('#fname', 'Bo');
+    await bo.click('#fgo');
+    await bo.locator('#ffowl:enabled').click();
+    await bo.locator('#hud').waitFor();
+    assert.equal(await bo.evaluate(() => window.duck.S.free), 180);
+    await bo.locator('#l1 li', { hasText: 'Ann' }).waitFor();
+    assert.deepEqual((await bo.locator('#l1 li span').allTextContents()).sort(), ['Ann', 'You']);
+    assert.equal(await bo.textContent('#next'), 'Fowl Play');
   }));

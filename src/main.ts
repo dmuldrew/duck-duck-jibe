@@ -5,6 +5,7 @@ import type { BoardKind, Run } from './board.ts';
 import { findCloud } from './cloud.ts';
 import { cardPicture } from './cards.ts';
 import { LATE } from './committee.ts';
+import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
 import { $ } from './dom.ts';
 import { findRooms, invited, linkTo, newCode, openLink, remember, wasIn, watchPage } from './friends.ts';
 import type { Link } from './friends.ts';
@@ -307,8 +308,6 @@ const TWO = [
   'Two spins. Their insurance company has stopped answering.',
   'Two spins and a very long apology.',
 ];
-/** The boat an event is about. For a bump, that is whoever is to blame. */
-const boatOf = (e: RaceEvent) => (e.type === 'bump' ? e.fault : 'b' in e ? e.b : null);
 const place = (b: Boat) => S.order().indexOf(b) + 1;
 function report(e: RaceEvent) {
   // news about the other boats
@@ -530,28 +529,6 @@ function advise(): Advice | null {
     why: WHY[w.rule](w.o.name, mine) + (w.rule === 21 ? '' : ` Racing rule ${w.rule}.`),
   });
 }
-// Black duck points. Duck Dodge gives its black duck for general outrageousness, so every boat's misdeeds are counted, for the first ten minutes of a race.
-const DEEDS: Record<string, [points: number, one: string, many: string]> = {
-  crash: [4, 'crash', 'crashes'],
-  bump: [2, 'bump', 'bumps'],
-  cut: [2, 'near miss', 'near misses'],
-  duck: [-3, 'startled duck', 'startled ducks'],
-  splash: [4, 'soaked paddle boarder', 'soaked paddle boarders'],
-  close: [8, 'brush with a plane', 'brushes with a plane'],
-  hit: [12, 'argument with a plane', 'arguments with a plane'],
-  ram: [5, 'dented plane', 'dented planes'],
-  around: [5, 'spoiled landing', 'spoiled landings'],
-  waiting: [3, 'delayed takeoff', 'delayed takeoffs'],
-  bribe: [2, 'bribe', 'bribes'],
-  early: [1, 'early start', 'early starts'],
-  wrongway: [1, 'wrong turn', 'wrong turns'],
-  shrimp: [1, 'soggy spinnaker', 'soggy spinnakers'],
-  aground: [1, 'grounding', 'groundings'],
-  boing: [2, 'flamingo incident', 'flamingo incidents'],
-  boarded: [3, 'rammed pirate ship', 'rammed pirate ships'],
-  naughty: [6, 'dunked Santa', 'dunked Santas'],
-  beer: [1, 'swiped beer', 'swiped beers'],
-};
 // Fowl Play calls out each thing you did and what it scored. The same thing again within a moment adds to the callout already showing.
 interface Callout {
   k: string;
@@ -601,9 +578,9 @@ function shout(k: string) {
   c.bye = setTimeout(() => el.remove(), 2400);
 }
 function mischief(e: RaceEvent) {
-  const k = e.type === 'bump' ? (e.hard ? 'crash' : 'bump') : e.type === 'plane' ? e.why : e.type;
-  const b = boatOf(e);
-  if (!b || !DEEDS[k] || b.finish || (S.t > 600 && !S.free) || (k === 'beer' && !S.free)) return;
+  const deed = deedOf(S, e);
+  if (!deed) return;
+  const { b, k } = deed;
   if (S.free && b === me) {
     const lost = DEEDS[k][0] < 0;
     shout(k);
@@ -611,9 +588,7 @@ function mischief(e: RaceEvent) {
     else tone(620, 1240, 0.16, 'triangle', 0.3, 0.18);
     $('place').animate([{ transform: 'scale(1.5)', color: lost ? '#ff6a55' : DUCK }, { transform: 'none' }], 700);
   }
-  b.did = b.did || {};
-  b.did[k] = (b.did[k] || 0) + 1;
-  b.pts = (b.pts || 0) + DEEDS[k][0];
+  if (!sync) credit(b, k); // with friends, the room keeps the score
 }
 const deeds = (b: Boat) =>
   Object.entries(b.did || {})
@@ -622,8 +597,6 @@ const deeds = (b: Boat) =>
     .slice(0, 3)
     .map(([k, n]) => `${n} ${DEEDS[k][n === 1 ? 1 : 2]}`)
     .join(', ');
-const pts = (b: Boat) => b.pts || 0;
-const points = (n: number) => `${n < 0 ? '\u2212' + -n : n} ${n === 1 ? 'point' : 'points'}`;
 const thud = (d: number, k = 1) => {
   if (!ac) return;
   const at = Math.min(1.2, d / 340);
@@ -788,10 +761,12 @@ function visitor(e: RaceEvent) {
   }
   return false;
 }
+/** The other person in a game with a friend. */
+const friend = () => S.boats.find(b => b.human && b !== me);
 function trouble(e: RaceEvent) {
   // Fowl Play: what you just did, and never a word about penalties. True when it has been dealt with.
   if (e.type === 'delivery') {
-    const a = e.from / D;
+    const a = wrap(Math.atan2(e.m.x - me.x, -(e.m.z - me.z)) - me.h) / D;
     const w = Math.abs(a) < 30 ? 'ahead' : Math.abs(a) > 150 ? 'behind you' : a > 0 ? 'on your right' : 'on your left';
     for (const k of [0, 0.28, 0.52]) tone(1500, 950, 0.22, 'sawtooth', 0.16, k, 1700);
     say(`Beer delivery! A seagull is dropping one ${w}.`, 4);
@@ -827,12 +802,21 @@ function trouble(e: RaceEvent) {
     );
     return true;
   }
+  if (e.type === 'bump' && e.fault && (e.a === me || e.b === me)) {
+    tone(110, 60, 0.2, 'triangle', 0.8);
+    if (e.hard) wham();
+    const n = e.fault.name;
+    say(pick('t7', [`${n} rammed you! Get them back.`, `${n} got you. Are you going to stand for that?`]), 4, true);
+    return true;
+  }
   if (!('b' in e) || e.b !== me) return false;
   if (e.type === 'again') {
     tone(110, 60, 0.2, 'triangle', 0.5);
     say(
-      S.boats.slice(1).every(b => b.got)
-        ? 'That is every boat done. Try the paddle boarders.'
+      S.boats.every(b => b.human || S.got(me, b))
+        ? friend()
+          ? `That is every computer boat done. ${friend()!.name} still counts.`
+          : 'That is every boat done. Try the paddle boarders.'
         : `You already got ${e.o.name}. Find somebody new.`,
       3,
     );
@@ -1183,7 +1167,10 @@ function tease() {
   if (S.t > 6 && S.t < 16) return 'Follow the orange tag to the nearest victim.';
   if (S.t > 30 && S.t < 40 && S.free === 180) return 'Swipe a beer for 30 more seconds. Seagulls bring more.';
   if (S.t > 42 && S.t < 52) return 'Leave the ducks alone. Each one costs 3 points.';
-  if (S.t > 16 && S.t < 28) return 'Each boat scores once, so hit it hard.';
+  if (S.t > 16 && S.t < 28)
+    return friend()
+      ? `Computer boats score once each. ${friend()!.name} scores every time.`
+      : 'Each boat scores once, so hit it hard.';
   return '';
 }
 function coach() {
@@ -1602,7 +1589,12 @@ const pause = (on: boolean) => {
     engine.gain.value = 0;
   }
   text('paused', sync ? 'Your boat is sailing itself' : 'Paused');
-  text('fps', [sync && 'Your friend is still racing.', sailed()].filter(Boolean).join(' '));
+  text(
+    'fps',
+    [sync && (S.free ? 'Your friend is still causing trouble.' : 'Your friend is still racing.'), sailed()]
+      .filter(Boolean)
+      .join(' '),
+  );
 };
 /** How smoothly it has been running. */
 const sailed = () =>
@@ -2236,17 +2228,27 @@ const three = (id: string, rows: Row[], none: string) => {
 };
 function leaders(o: Boat[]) {
   if (S.free) {
-    text('lt1', 'All time');
+    text('lt1', sync ? 'You two' : 'All time');
     text('lt2', 'This run');
     show('beat', false);
-    three(
-      'l1',
-      board
-        .top('black')
-        .slice(0, 3)
-        .map((r, i) => [`${i + 1}`, r.name, `${r.pts}`]),
-      'No winners yet',
-    );
+    if (sync)
+      three(
+        'l1',
+        S.boats
+          .filter(b => b.human)
+          .sort((a, b) => pts(b) - pts(a))
+          .map((b, i) => [`${i + 1}`, b.name, `${pts(b)}`, b === me]),
+        '',
+      );
+    else
+      three(
+        'l1',
+        board
+          .top('black')
+          .slice(0, 3)
+          .map((r, i) => [`${i + 1}`, r.name, `${r.pts}`]),
+        'No winners yet',
+      );
     return three(
       'l2',
       S.boats
@@ -2708,13 +2710,16 @@ function tally() {
     engine.gain.value = 0;
   }
   const p = me.pts || 0;
+  const pal = friend();
+  const gap = pal ? p - pts(pal) : 0;
   $('stick').innerHTML = sticker('black');
-  text('won', RANKS.find(r => p >= r[0])![1]);
+  text('won', !pal ? RANKS.find(r => p >= r[0])![1] : !gap ? 'A tie!' : gap > 0 ? 'You win!' : `${pal.name} wins!`);
   show('black', false);
   text('again', 'Do it again');
   $('list').replaceChildren(
     ...[...S.boats]
-      .sort((a, b) => pts(b) - pts(a) || (b.you ? 1 : 0) - (a.you ? 1 : 0))
+      // with a friend, the two of you come first, because that is the contest
+      .sort((a, b) => (pal ? +!!b.human - +!!a.human : 0) || pts(b) - pts(a) || (b.you ? 1 : 0) - (a.you ? 1 : 0))
       .map(b => {
         const li = document.createElement('li');
         const i = document.createElement('i');
@@ -2741,6 +2746,12 @@ function tally() {
   );
   show('hud', false);
   show('end', true);
+  if (sync) {
+    runId = '';
+    text('rank', 'Games with friends are not on the leaderboards yet.');
+    $('end').scrollTop = 0;
+    return;
+  }
   runId =
     p > 0
       ? board.add({
@@ -2808,7 +2819,7 @@ function finish() {
   );
   if (sync) {
     runId = '';
-    text('rank', 'Races with friends are not on the leaderboards yet.');
+    text('rank', 'Games with friends are not on the leaderboards yet.');
     $('end').scrollTop = 0;
     return;
   }
@@ -2871,9 +2882,9 @@ function drawFriends() {
     'fsay',
     crew
       ? crew.racing
-        ? 'The last race is still going. You can start again when everyone has finished.'
+        ? 'The last one is still going. You can start again when everyone has finished.'
         : here > 1
-          ? 'Everyone is here. Either of you can start.'
+          ? 'Everyone is here. Either of you can start a race, or three minutes of Fowl Play.'
           : 'Send this link to your friend. The race can start when they arrive.'
       : link
         ? 'Rowing out to the start.'
@@ -2898,6 +2909,8 @@ function drawFriends() {
   );
   text('fgo', link ? 'Start race' : invite ? 'Join the race' : 'New race');
   $<HTMLButtonElement>('fgo').disabled = !!link && (here < 2 || !!crew?.racing);
+  show('ffowl', !!link);
+  $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
   text('fback', link ? 'Leave' : 'Back');
 }
 function connect(code: string, make: boolean) {
@@ -2912,7 +2925,7 @@ function connect(code: string, make: boolean) {
       if (m.k === 'go') {
         if (sync && sync.seed === m.seed)
           sync.fresh(); // the same race, after the connection came back
-        else race(false, m);
+        else race(m.free > 0, m);
       }
       if (m.k === 's') sync?.take(m, performance.now());
       if (m.k === 'over') sync?.over();
@@ -2956,6 +2969,10 @@ $('fgo').onclick = () => {
   if (link) link.send({ k: 'go' });
   else connect(invite ?? newCode(), !invite);
   invite = null;
+};
+$('ffowl').onclick = () => {
+  master();
+  link?.send({ k: 'go', fowl: true });
 };
 $('fback').onclick = () => {
   leave();
@@ -3057,7 +3074,7 @@ scene.app.on('update', (raw: number) => {
   if (sync) {
     for (const e of sync.frame(performance.now(), mode === 'race')) {
       deal(e);
-      if (e.type === 'finish' && mode === 'end') standings();
+      if (e.type === 'finish' && mode === 'end' && !S.free) standings();
     }
   } else {
     acc += dt;

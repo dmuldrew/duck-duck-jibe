@@ -908,7 +908,8 @@ button:active {
 #flink input {
   flex: 1 1 200px;
 }
-#fgo:disabled {
+#fgo:disabled,
+#ffowl:disabled {
   opacity: 0.45;
 }
 #fcrew {

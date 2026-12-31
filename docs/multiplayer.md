@@ -62,5 +62,6 @@ A screen that watches says `watch` to the room instead of `hi`. It hears everyth
 
 - Both ends build the race from the same seed with `src/sim.ts`, so only changes have to be sent. `src/wire.ts` lists what travels.
 - A device may guess where boats go, but never who gets a penalty or a place. Those only come from the server.
+- The room keeps the black duck score too, so both players and the watch page show the same points, even after a reload. In Fowl Play a boat that is sailing itself scores nothing.
 - A boat whose player goes quiet for a second (a pause, a hidden tab, a dropped connection) sails itself until they are back.
 - Rooms keep nothing. Once everyone has left, the race is forgotten.

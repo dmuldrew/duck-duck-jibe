@@ -1479,7 +1479,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       p.cam.camera!.fov = 54 + 11 * zip;
       p.cam.setPosition(p.at);
       p.cam.lookAt(p.look);
-      const go = y.started && y.leg < 3 * S.T.laps && !y.finish;
+      const go = !S.free && y.started && y.leg < 3 * S.T.laps && !y.finish;
       p.ring.enabled = p.beam.enabled = go;
       if (go) {
         const m = COURSE.marks[y.leg % 3];

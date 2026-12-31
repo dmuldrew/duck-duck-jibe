@@ -49,7 +49,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Sail along the edge of the red wedge on the dial to go upwind.
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
-- To race somebody you know, open the main site, tap "Race a friend" and send them the link.
+- To race somebody you know, open the main site, tap "Race a friend" and send them the link. You can also play Fowl Play together, where ramming your friend scores every time.
 - To show everyone's view on a TV or laptop, open `/watch` on the main site there and type the race code.
 - New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
@@ -116,6 +116,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/music.ts`     | The tunes. `ambience.ts` and `quack.ts` are the lake and the ducks                      |
 | `src/board.ts`     | Leaderboards                                                                            |
 | `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them      |
+| `src/deeds.ts`     | What each bad deed scores                                                               |
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, and `wire.ts` lists what is sent |
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`                      |
 | `src/school.ts`    | The How to sail pages                                                                   |

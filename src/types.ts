@@ -152,9 +152,8 @@ export interface Boat extends Point {
   spooked: number;
 
   // Fowl Play
-  touch?: boolean;
-  /** When you first hit this boat. */
-  got?: number;
+  /** When each person last scored by hitting this boat, in the order they joined. */
+  got: number[];
   panic: number;
   dodgeT: number;
   dodgeH: number;
@@ -176,7 +175,7 @@ export interface Boat extends Point {
   keenKite?: boolean;
   oops?: boolean;
 
-  // Kept by main.ts for the score and the race committee's cards
+  // Kept by main.ts, or by the room in a game with friends, for the score and the race committee's cards
   fouls?: number;
   wasAt?: number | null;
   did?: Record<string, number>;
@@ -304,8 +303,6 @@ export interface Plane extends Point {
   hurt: number;
   ok?: boolean;
   told?: boolean;
-  rammed?: boolean;
-  buzzed?: boolean;
 }
 
 // ---- Race nights ----
@@ -423,10 +420,10 @@ export type RaceEvent =
   | { type: 'tick'; s: number }
   | { type: 'gun' | 'takeoff' | 'touch' }
   | { type: 'puff'; b: Boat; from: number }
-  | { type: 'delivery' | 'flamingo'; from: number }
+  | { type: 'flamingo'; from: number }
   | { type: 'lights'; landing: boolean }
   | { type: 'brace'; b: Boat; landing: boolean }
-  | { type: 'plop'; m: Beer }
+  | { type: 'delivery' | 'plop'; m: Beer }
   | { type: 'bump'; a: Boat; b: Boat; fault: Boat | null; rule: Rule; hard: boolean; shut: number }
   | { type: 'cut'; b: Boat; o: Boat; rule: Rule }
   | { type: 'again'; b: Boat; o: Boat }
@@ -531,6 +528,8 @@ export interface Race {
   order(): Boat[];
   windAt(x: number, z: number): number;
   target(b: Boat): Target;
+  /** Fowl Play: when someone last scored by hitting this boat, or 0. */
+  got(by: Boat, b: Boat): number;
   duty(a: Boat, b: Boat): Duty;
   approach(a: Boat, b: Boat, turn?: number): Approach;
   lookout(b: Boat): Lookout | null;

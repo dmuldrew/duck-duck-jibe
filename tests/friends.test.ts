@@ -56,7 +56,13 @@ function world(delay: number, jitter = 0) {
           p.bytes += text.length;
           if (m.k !== 's') p.got.push(m);
           if (m.k === 'go') {
-            const S = create({ seed: m.seed, easy: m.easy, night: 'classic', friends: m.names.length - 1 });
+            const S = create({
+              seed: m.seed,
+              easy: m.easy,
+              night: 'classic',
+              free: m.free,
+              friends: m.names.length - 1,
+            });
             if (watch) dressPeople(S.boats, m.names);
             else dressCrew(S.boats, m.names, m.you);
             p.sync = createSync(S, m.you, p.send);
@@ -91,13 +97,13 @@ function world(delay: number, jitter = 0) {
   };
   return { run, player };
 }
-function start(delay: number, jitter = 0) {
+function start(delay: number, jitter = 0, fowl = false) {
   const w = world(delay, jitter);
   const a = w.player('Ann');
   w.run(0.5, []);
   const b = w.player('Bo');
   w.run(1, []);
-  a.send({ k: 'go' });
+  a.send({ k: 'go', fowl });
   w.run(1, [a, b]);
   assert.ok(a.sync && b.sync);
   return { ...w, a: a as typeof a & { sync: Sync }, b: b as typeof b & { sync: Sync } };
@@ -255,28 +261,67 @@ test('watching works before the race, takes no seat and does not keep the room o
   for (const p of tvs) assert.deepEqual(p.got.at(-1), { k: 'no', why: 'gone' });
 });
 
-test('everything that changes on the lake is sent', () => {
-  const opt = { seed: 3, easy: true, night: 'classic', friends: 1 } as const;
-  const here = create(opt);
-  const there = create(opt);
-  for (const b of here.boats) if (b.human) b.robot = true;
-  const wire = createWire(here);
-  const other = createWire(there);
-  // Left out on purpose: worked out at the other end, or only used by the server
-  const skip = /^(near|gang|to|part|flung|by|b|at|p|mates|trip|play|rest|t|gap|got|touch|panic|dodge.)$/;
-  for (let i = 0; i < 12; i++) {
-    for (let k = 0; k < 60 * 20; k++) here.step(1 / 60);
-    other.unpack(JSON.parse(JSON.stringify(wire.pack())));
-    const lists = (S: typeof here) => [S.boats, S.ducks, S.boarders, S.gangs, S.gusts, S.beers, [S.gull], [S.plane]];
-    lists(here).forEach((list, n) =>
-      list.forEach((o, j) => {
-        const q = lists(there)[n][j] as unknown as Record<string, unknown>;
-        for (const [key, v] of Object.entries(o)) {
-          if (skip.test(key)) continue;
-          if (typeof v === 'number') assert.ok(Math.abs(v - (q[key] as number)) < 0.001, `${key} of list ${n}`);
-          else assert.equal(q[key] ?? null, v ?? null, `${key} of list ${n}`);
-        }
-      }),
+test('friends play Fowl Play on one clock, with one score that a late screen sees too', () => {
+  const { run, player, a, b } = start(50, 20, true);
+  assert.equal(a.sync.S.free, 180);
+  // Ann goes for whatever is nearest, and Bo leaves the boat to itself
+  b.asleep = true;
+  const chase = () => {
+    const { S, me } = a.sync;
+    const prey = [...S.boats.filter(q => q !== me && !S.got(me, q)), ...S.beers.filter(m => !(m.gone > 0))];
+    const [p = S.target(me)] = prey.sort(
+      (p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z),
     );
-  }
+    me.rudder = Math.max(-1, Math.min(1, wrap(Math.atan2(p.x - me.x, me.z - p.z) - me.h) * 2));
+  };
+  run(100, [a, b], chase);
+  const tv = player('TV', true);
+  tv.asleep = true;
+  run(2, [a, b, tv], chase);
+  const score = (s: Sync | null, name: string) => s!.S.boats.find(q => q.name === name)!.pts ?? 0;
+  assert.ok(score(a.sync, 'You') > 0, 'Ann never scored');
+  assert.equal(score(tv.sync, 'Ann'), score(a.sync, 'You'));
+  assert.equal(score(b.sync, 'Ann'), score(a.sync, 'You'));
+  assert.equal(score(a.sync, 'Bo'), 0, 'nobody was on board');
+  for (let i = 0; i < 20 && !a.sync.me.finish; i++) run(20, [a, b, tv]);
+  assert.ok(a.sync.me.finish, 'it never ended');
+  assert.equal(a.sync.S.free, b.sync.S.free);
+  assert.equal(b.sync.me.finish, a.sync.me.finish);
 });
+
+for (const free of [0, 180])
+  test(`everything that changes on the lake is sent, ${free ? 'in Fowl Play' : 'in a race'}`, () => {
+    const opt = { seed: 3, easy: true, night: 'classic', free, friends: 1 } as const;
+    const here = create(opt);
+    const there = create(opt);
+    for (const b of here.boats) if (b.human) b.robot = true;
+    const wire = createWire(here);
+    const other = createWire(there);
+    // Left out on purpose: worked out at the other end, or only used by the server
+    const skip = /^(near|gang|to|part|flung|by|b|at|p|mates|trip|play|rest|t|gap|got|panic|dodge.|wait)$/;
+    for (let i = 0; i < 12; i++) {
+      for (let k = 0; k < 60 * 20; k++) here.step(1 / 60);
+      other.unpack(JSON.parse(JSON.stringify(wire.pack())));
+      const lists = (S: typeof here) => [
+        S.boats,
+        S.ducks,
+        S.boarders,
+        S.gangs,
+        S.gusts,
+        S.beers,
+        [S.gull],
+        [S.plane],
+        [S.mail],
+      ];
+      lists(here).forEach((list, n) =>
+        list.forEach((o, j) => {
+          const q = lists(there)[n][j] as unknown as Record<string, unknown>;
+          for (const [key, v] of Object.entries(o)) {
+            if (skip.test(key)) continue;
+            if (typeof v === 'number') assert.ok(Math.abs(v - (q[key] as number)) < 0.001, `${key} of list ${n}`);
+            else assert.equal(q[key] ?? null, v ?? null, `${key} of list ${n}`);
+          }
+        }),
+      );
+    }
+  });
