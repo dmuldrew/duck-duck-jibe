@@ -33,7 +33,7 @@ const dial = (x: number, y: number, r: number, w: number, b: number, s: number) 
 const pages = [
   {
     h: 'Go round three buoys, twice',
-    p: 'Keep every orange buoy on your left. The orange tag and the map show which one is next. First boat back over the line wins.',
+    p: 'Sail counterclockwise, keeping every orange buoy on your left. The orange tag and the map show which one is next. First boat back over the line wins.',
     q: 'On your left. No, your other left.',
     a:
       line('M176 150C246 142 256 60 176 26C120 6 66 40 84 84C96 112 128 146 176 150', C, 4, '2 11') +
@@ -44,6 +44,29 @@ const pages = [
       tip(90, 58, 200) +
       boat(214, 126, 38, -9) +
       label(172, 82, 'Buoys'),
+  },
+  {
+    h: 'Think of it like a car',
+    p: "The sail is your gas pedal and the tiller is your steering wheel. A parked car won't turn, and a stopped boat hardly will. Trim the sail to get moving first, then steer.",
+    q: 'There are no brakes. I checked. So did several docks.',
+    a:
+      `<g transform="translate(36 74)"><path d="M0-44V34" stroke="#7a5c46" stroke-width="4" stroke-linecap="round"/><path d="M4-42Q36-8 34 22H4z" fill="${Y}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/><path d="M0 26H36" stroke="#7a5c46" stroke-width="4" stroke-linecap="round"/></g>` +
+      label(80, 87, '=') +
+      `<g transform="translate(121 76)"><path d="M-26 36H24M4 10L10 34" stroke="${K}" stroke-width="6" stroke-linecap="round"/><g transform="rotate(-25)"><path d="M-14 5H28" stroke="${K}" stroke-width="11" stroke-linecap="round"/><path d="M-14 5H28" stroke="${Y}" stroke-width="6" stroke-linecap="round"/><path d="M-22-1V-38H-4V-22C6-17 24-19 26-5V-1z" fill="${R}" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-22-3H26" stroke="${C}" stroke-width="4"/><path d="M0-19L-4-13M7-17L4-11" stroke="${C}" stroke-width="2.5" stroke-linecap="round"/></g></g>` +
+      `<g transform="translate(196 78)"><path d="M-20 20C-22-6-14-28 0-42C14-28 22-6 20 20z" fill="${C}" stroke="${K}" stroke-width="2"/><path d="M0 22L-9-10" stroke="#7a5c46" stroke-width="6" stroke-linecap="round"/><path d="M0 22L5 38" stroke="${R}" stroke-width="7" stroke-linecap="round"/><circle cy="21" r="4" fill="${K}"/></g>` +
+      label(231, 83, '=') +
+      line('M203 24Q219 26 224 40', G, 4) +
+      tip(226, 46, 166, G) +
+      `<g transform="translate(276 84) rotate(28)"><circle r="28" fill="none" stroke="${K}" stroke-width="9"/><circle r="28" fill="none" stroke="${C}" stroke-width="4.5"/><path d="M-26 0H26M0 0V26" stroke="${C}" stroke-width="5.5"/><circle r="8" fill="${Y}" stroke="${K}" stroke-width="2"/></g>` +
+      line('M160 26V128', '#fff4dc33', 2) +
+      (
+        [
+          [80, 'Sail', 'makes it go'],
+          [240, 'Tiller', 'points it'],
+        ] as const
+      )
+        .map(([x, t, u]) => label(x, 138, t, Y) + label(x, 155, u))
+        .join(''),
   },
   {
     h: 'Drag the tiller to steer',
@@ -134,29 +157,6 @@ const pages = [
       label(78, 149, 'In') +
       label(238, 149, 'Out') +
       `<rect x="139" y="133" width="42" height="22" rx="7" fill="${C}"/><rect x="157" y="128" width="6" height="32" rx="2" fill="${Y}"/>`,
-  },
-  {
-    h: 'Think of it like a car',
-    p: "The sail is your gas pedal and the tiller is your steering wheel. A parked car won't turn, and a stopped boat hardly will. Trim the sail to get moving first, then steer.",
-    q: 'There are no brakes. I checked. So did several docks.',
-    a:
-      `<g transform="translate(36 74)"><path d="M0-44V34" stroke="#7a5c46" stroke-width="4" stroke-linecap="round"/><path d="M4-42Q36-8 34 22H4z" fill="${Y}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/><path d="M0 26H36" stroke="#7a5c46" stroke-width="4" stroke-linecap="round"/></g>` +
-      label(80, 87, '=') +
-      `<g transform="translate(121 76)"><path d="M-26 36H24M4 10L10 34" stroke="${K}" stroke-width="6" stroke-linecap="round"/><g transform="rotate(-25)"><path d="M-14 5H28" stroke="${K}" stroke-width="11" stroke-linecap="round"/><path d="M-14 5H28" stroke="${Y}" stroke-width="6" stroke-linecap="round"/><path d="M-22-1V-38H-4V-22C6-17 24-19 26-5V-1z" fill="${R}" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-22-3H26" stroke="${C}" stroke-width="4"/><path d="M0-19L-4-13M7-17L4-11" stroke="${C}" stroke-width="2.5" stroke-linecap="round"/></g></g>` +
-      `<g transform="translate(196 78)"><path d="M-20 20C-22-6-14-28 0-42C14-28 22-6 20 20z" fill="${C}" stroke="${K}" stroke-width="2"/><path d="M0 22L-9-10" stroke="#7a5c46" stroke-width="6" stroke-linecap="round"/><path d="M0 22L5 38" stroke="${R}" stroke-width="7" stroke-linecap="round"/><circle cy="21" r="4" fill="${K}"/></g>` +
-      label(231, 83, '=') +
-      line('M203 24Q219 26 224 40', G, 4) +
-      tip(226, 46, 166, G) +
-      `<g transform="translate(276 84) rotate(28)"><circle r="28" fill="none" stroke="${K}" stroke-width="9"/><circle r="28" fill="none" stroke="${C}" stroke-width="4.5"/><path d="M-26 0H26M0 0V26" stroke="${C}" stroke-width="5.5"/><circle r="8" fill="${Y}" stroke="${K}" stroke-width="2"/></g>` +
-      line('M160 26V128', '#fff4dc33', 2) +
-      (
-        [
-          [80, 'Sail', 'makes it go'],
-          [240, 'Tiller', 'points it'],
-        ] as const
-      )
-        .map(([x, t, u]) => label(x, 138, t, Y) + label(x, 155, u))
-        .join(''),
   },
   {
     h: 'Ease the sail in a gust',
