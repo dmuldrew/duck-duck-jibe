@@ -1,0 +1,44 @@
+# Every change to main is checked, built and uploaded to https://dmuldrew.itch.io/duck-duck-jibe
+# The upload needs the itch.io API key, saved as BUTLER_API_KEY under Settings > Secrets and variables > Actions.
+name: Publish to itch.io
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # adds a "Run workflow" button on the Actions page
+
+permissions:
+  contents: read
+
+# One upload at a time, so an older version can't land on top of a newer one
+concurrency:
+  group: itch
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: Upload to itch.io
+        if: github.ref == 'refs/heads/main'
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "::warning::Nothing was uploaded, because the BUTLER_API_KEY secret isn't saved yet."
+            exit 0
+          fi
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/butler.zip" https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          "$RUNNER_TEMP/butler/butler" push --if-changed --userversion "$GITHUB_RUN_NUMBER" dist dmuldrew/duck-duck-jibe:html5

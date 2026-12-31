@@ -52,4 +52,6 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 - In the browser's console, `duck.S` is the race being sailed, and `duckNight('pirate')` changes the night.
 - Tilt steering is switched off until it has had more testing. Set `TILT` to `true` in `src/main.ts` to try it.
 
+Every change to `main` is checked, built and uploaded to [itch.io](https://dmuldrew.itch.io/duck-duck-jibe) by `.github/workflows/itch.yml`.
+
 Credits for the engine, fonts, sounds and map data are in [`public/CREDITS.txt`](public/CREDITS.txt).
