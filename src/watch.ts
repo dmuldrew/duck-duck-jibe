@@ -1,4 +1,5 @@
 // The page for a TV or laptop that everyone looks at: each player's view of the race, side by side. It only watches, so nothing here steers.
+import { points, pts } from './deeds.ts';
 import { $ } from './dom.ts';
 import { findRooms, invited, openWatch } from './friends.ts';
 import type { Link } from './friends.ts';
@@ -77,7 +78,7 @@ function idle() {
 }
 function begin(m: Extract<ToPlayer, { k: 'go' }>) {
   if (sync?.seed === m.seed) return sync.fresh(); // the same race, after the connection came back
-  S = create({ seed: m.seed, easy: m.easy, night: 'classic', friends: m.names.length - 1 });
+  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: 'classic', friends: m.names.length - 1 });
   dressPeople(S.boats, m.names);
   ended = false;
   sync = createSync(S, m.you, () => {}, m.seed);
@@ -152,18 +153,20 @@ function words() {
   show('wlist', done);
   show('wclock', !!sync);
   if (done) {
-    const order = S.order();
+    const order = S.free ? [...S.boats].sort((a, b) => +!!b.human - +!!a.human || pts(b) - pts(a)) : S.order();
     const best = order.findIndex(b => b.human);
     const { name, finish } = order[best];
-    text('wtitle', !finish ? 'The race is over' : best ? `${name} came in ${nth(best + 1)}` : `${name} won!`);
-    text('wsay', 'The next race will show up here when somebody starts it.');
+    const people = order.filter(b => b.human).map(pts);
+    if (S.free) text('wtitle', people.length > 1 && people[0] === people[1] ? 'A tie!' : `${name} won!`);
+    else text('wtitle', !finish ? 'The race is over' : best ? `${name} came in ${nth(best + 1)}` : `${name} won!`);
+    text('wsay', 'The next one will show up here when somebody starts it.');
     $('wlist').replaceChildren(
       ...order.map((b, i) => {
         const li = document.createElement('li');
         const who = document.createElement('span');
         if (b.human) li.className = 'you';
         who.textContent = b.name;
-        li.append(nth(i + 1), who, b.finish ? mmss(b.finish) : 'Still sailing');
+        li.append(S.free ? '' : nth(i + 1), who, S.free ? points(pts(b)) : b.finish ? mmss(b.finish) : 'Still sailing');
         return li;
       }),
     );
@@ -184,6 +187,7 @@ function words() {
 }
 function doing(b: Boat) {
   const knots = `${(b.v / 0.5144 / S.T.speedUp).toFixed(1)} knots`;
+  if (S.free) return `${pts(b) === 1 ? 'point' : 'points'}${b.finish ? '' : `, ${b.robot ? 'sailing itself' : knots}`}`;
   if (b.finish) return `Finished in ${mmss(b.finish)}`;
   if (S.t < 0) return knots;
   if (b.owe) return b.sorry ? (b.owe > 400 ? 'Owes two spins' : 'Owes a spin') : 'Owes an apology';
@@ -193,11 +197,19 @@ function doing(b: Boat) {
 function labels() {
   const order = S.order();
   for (const v of views) {
-    put(v.place, nth(v.boat.finish ? v.boat.place! : order.indexOf(v.boat) + 1));
+    if (S.free) put(v.place, points(pts(v.boat)).split(' ')[0]);
+    else put(v.place, nth(v.boat.finish ? v.boat.place! : order.indexOf(v.boat) + 1));
     put(v.now, doing(v.boat));
   }
   const late = sync!.quiet(performance.now()) > 1.5;
-  text('wclock', late ? 'Reconnecting' : S.t < 0 ? `Starts in ${mmss(0.99 - S.t)}` : mmss(S.t));
+  text(
+    'wclock',
+    late
+      ? 'Reconnecting'
+      : S.t < 0
+        ? `Starts in ${mmss(0.99 - S.t)}`
+        : mmss(S.free ? Math.max(0, S.free - S.t + 0.99) : S.t),
+  );
   text('wcount', S.t < 0 && S.t > -5 ? String(Math.ceil(-S.t)) : S.t >= 0 && S.t < 1.2 ? 'Go!' : '');
 }
 

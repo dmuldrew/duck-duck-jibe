@@ -1,6 +1,6 @@
 // How a race with friends travels: the server's copy of the lake as a flat list of values, and only the ones that changed are sent.
 // Both ends build the same race from the same seed, so the lists line up. worker/room.ts packs and sync.ts unpacks.
-import type { Beer, Boarder, Boat, Duck, Gang, Gull, Gust, Plane, Puff, Race, RaceEvent } from './types.ts';
+import type { Beer, Boarder, Boat, Courier, Duck, Gang, Gull, Gust, Plane, Puff, Race, RaceEvent } from './types.ts';
 
 /** Moves in one step, 60 to a second: when, tiller, sail, 1 = easing + 2 = auto trim, and something done on that step (see DO). */
 export type Move = [tick: number, rudder: number, sheet: number, flags: number, act: number];
@@ -13,7 +13,8 @@ export type ToRoom =
   /** Only wants to look on, instead of hi. */
   | { k: 'watch' }
   | { k: 'name'; name: string }
-  | { k: 'go' }
+  /** Start a race, or Fowl Play. */
+  | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
   | { k: 'in'; n: number; i: Move[] }
   | { k: 'bye' };
@@ -23,7 +24,8 @@ export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down';
 export type ToPlayer =
   | { k: 'no'; why: No }
   | { k: 'room'; crew: { name: string; here: boolean }[]; you: number; racing: boolean }
-  | { k: 'go'; seed: number; easy: boolean; names: string[]; you: number }
+  /** free = seconds of Fowl Play, or 0 for a race. */
+  | { k: 'go'; seed: number; easy: boolean; free: number; names: string[]; you: number }
   /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
   | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
   | { k: 'over' };
@@ -54,7 +56,7 @@ const BOAT = [
   ...(['tip', 'flat', 'dry', 'clumsy', 'kiteOn', 'kite', 'fill', 'jib', 'strain', 'wet', 'kiteT', 'flew'] as const),
   ...(['broke', 'struck', 'flung', 'twirl', 'part', 'partEnd', 'partH', 'partRest', 'tack', 'lastTack'] as const),
   ...(['stage', 'back', 'asked', 'wasLeg', 'legT', 'slow', 'bail', 'round', 'roundT', 'kiteLeg', 'keenKite'] as const),
-  'oops',
+  ...(['oops', 'got', 'pts', 'did'] as const),
 ] as const satisfies (keyof Boat)[];
 const DUCK = [
   ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'to', 'radar', 'till'] as const),
@@ -66,7 +68,8 @@ const BOARD = [
 const GANG = ['x', 'z', 'by', 'at'] as const satisfies (keyof Gang)[];
 const GUST = ['x', 'z', 'k'] as const satisfies (keyof Gust)[];
 const PUFF = ['on', 'next', 'hit', 'at'] as const satisfies (keyof Puff)[];
-const BEER = ['x', 'z', 'gone'] as const satisfies (keyof Beer)[];
+const BEER = ['x', 'z', 'gone', 'drop', 'fall'] as const satisfies (keyof Beer)[];
+const MAIL = ['on', 'x', 'y', 'z', 'h', 'climb', 'can', 'm', 't', 'n'] as const satisfies (keyof Courier)[];
 const GULL = ['mode', 'x', 'y', 'z', 'h', 't', 'a', 'climb', 'can', 'b'] as const satisfies (keyof Gull)[];
 const PLANE = [
   ...(['mode', 't', 'x', 'y', 'z', 'h', 'v', 'held', 'hot', 'hurt', 'ok', 'told'] as const),
@@ -82,7 +85,7 @@ export function createWire(S: Race) {
   const add = (o: object, keys: readonly string[]) => {
     for (const key of keys) slots.push({ o: o as Record<string, unknown>, key, idle: o !== S && IDLE.has(key) });
   };
-  add(S, ['t', 'windDir']);
+  add(S, ['t', 'windDir', 'free']);
   for (const b of fleet) add(b, BOAT);
   for (const d of S.ducks) add(d, DUCK);
   for (const p of S.boarders) add(p, BOARD);
@@ -90,6 +93,7 @@ export function createWire(S: Race) {
   for (const g of S.gusts) add(g, GUST);
   add(S.puff, PUFF);
   for (const m of S.beers) add(m, BEER);
+  add(S.mail, MAIL);
   add(S.gull, GULL);
   add(S.plane, PLANE);
 
