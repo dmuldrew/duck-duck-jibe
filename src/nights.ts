@@ -126,6 +126,7 @@ const SETTINGS: Record<NightId, NightInfo & Partial<NightLook>> = {
       [7, 1],
       [7, 7],
     ],
+    hint: "It's Fourth of July week!",
     line: 'Fireworks over the lake. The ducks leave until it is over.',
     pitch: 'Fireworks over Lake Union. The ducks have strong opinions about them.',
     sky: [
@@ -158,6 +159,7 @@ const SETTINGS: Record<NightId, NightInfo & Partial<NightLook>> = {
       [10, 18],
       [11, 1],
     ],
+    hint: "It's Halloween season!",
     line: 'Pumpkin buoys, and a ghost boat that wants a word.',
     pitch: 'The buoys are pumpkins and there is a ghost boat about. Turn sharply to shake it off.',
     sky: [
@@ -193,6 +195,7 @@ const SETTINGS: Record<NightId, NightInfo & Partial<NightLook>> = {
       [12, 1],
       [12, 28],
     ],
+    hint: "It's the holidays!",
     line: 'Snow, lit-up boats, and Santa on a paddle board.',
     pitch: 'Snow is falling and every boat is lit up. Collect the presents, and do not knock Santa in.',
     sky: [
@@ -229,6 +232,7 @@ const SETTINGS: Record<NightId, NightInfo & Partial<NightLook>> = {
       [12, 29],
       [1, 2],
     ],
+    hint: "It's New Year's!",
     line: 'Midnight strikes on lap two, and all penalties are forgiven.',
     pitch: 'Midnight strikes when you start lap two. Fireworks, and a clean slate for everyone who owes a spin.',
     sky: [
