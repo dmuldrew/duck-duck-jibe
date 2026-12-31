@@ -14,13 +14,15 @@
     "preview": "vite preview",
     "check": "tsc && prettier --check .",
     "format": "prettier --write .",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts",
+    "test:browser": "vite build && node --test tests/browser/*.test.ts"
   },
   "dependencies": {
     "playcanvas": "^2.24.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "playwright": "~1.63.0",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"

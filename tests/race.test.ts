@@ -4,12 +4,8 @@ import { test } from 'node:test';
 import { NIGHTS } from '../src/nights.ts';
 import { create } from '../src/sim.ts';
 import type { NightId, Race } from '../src/types.ts';
+import { robot, run } from './helpers.ts';
 
-/** Hands the player's boat to the computer, as the game does behind the menu. */
-const robot = (S: Race) => Object.assign(S.boats[0], { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
-const run = (S: Race, seconds: number) => {
-  for (let i = 0; i < seconds * 60; i++) S.step(1 / 60);
-};
 const where = (S: Race) => S.boats.map(b => [b.x, b.z, b.h]);
 
 test('the same seed gives the same race', () => {
