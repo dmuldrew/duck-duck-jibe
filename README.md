@@ -123,3 +123,5 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 - Tilt steering is switched off until it has had more testing. Set `TILT` to `true` in `src/main.ts` to try it.
 
 Every change to `main` is checked, built and uploaded to [itch.io](https://dmuldrew.itch.io/duck-duck-jibe) by `.github/workflows/itch.yml`. The text and pictures for that page are in [`itch/`](itch).
+
+Once the repository is connected to Cloudflare, `main` is also published there, and every branch pushed to this repository gets a preview link that is posted on its pull request. Cloudflare runs the builds itself, using `wrangler.jsonc`. Pull requests from forks may not get a preview.

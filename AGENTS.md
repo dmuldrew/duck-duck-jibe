@@ -2,7 +2,7 @@
 
 For anyone changing the game, person or AI agent. The [README](README.md) says how to run it, what each file does and which units it uses. This file is about keeping it feeling like the same game.
 
-**Agents: never push or merge to `main` without asking Daniel first.** Every change to `main` is published to itch.io straight away. Work on a branch and open a pull request. A yes covers that one change, not later ones.
+**Agents: never push or merge to `main` without asking Daniel first.** Every change to `main` is published to itch.io straight away, and to Cloudflare once it is connected. Work on a branch and open a pull request. A yes covers that one change, not later ones.
 
 ## The feel
 
