@@ -19,10 +19,14 @@ const forClaude: Plugin = {
       ),
 };
 
-// The Cloudflare site has shared leaderboards. This tag tells the game where they are; without it, scores stay on the player's device.
+// The Cloudflare site has shared leaderboards and races with friends. These tags tell the game where they are; without them, scores stay on the player's device and friends can't join.
 const forCloudflare: Plugin = {
-  name: 'cloudflare-scores',
-  transformIndexHtml: html => html.replace('</head>', '<meta name="duck-scores" content="/api/runs"></head>'),
+  name: 'cloudflare-site',
+  transformIndexHtml: html =>
+    html.replace(
+      '</head>',
+      '<meta name="duck-scores" content="/api/runs"><meta name="duck-rooms" content="/api/rooms"></head>',
+    ),
 };
 
 // WORKERS_CI is set while Cloudflare builds the site. `npx vite build --mode cloudflare` makes the same version anywhere else.

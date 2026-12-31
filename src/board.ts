@@ -32,6 +32,7 @@ export function createBoard(store: Store, changed: () => void, cloud: SharedStor
   let db: SharedStore | null = null;
   let line: Promise<unknown> = Promise.resolve();
   let refused = false;
+  let capped = false; // the shared store has used up its allowance for today
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   // Runs come from storage, so nothing about them can be trusted
   const clean = (id: unknown, r: any): Run | null =>
@@ -91,7 +92,11 @@ export function createBoard(store: Store, changed: () => void, cloud: SharedStor
     refresh: () => db?.refresh?.(),
     rank: (kind: BoardKind, id: string) => top(kind).findIndex(r => r.id === id) + 1,
     where: () =>
-      live && !refused ? 'Scores are shared with everyone who can open this game.' : 'Scores are kept on this device.',
+      live && !refused
+        ? 'Scores are shared with everyone who can open this game.'
+        : capped
+          ? 'The shared leaderboards are closed for the day. Your best scores are kept on this device and will be added later.'
+          : 'Scores are kept on this device.',
     add(run: NewRun) {
       const r = clean(Date.now().toString(36) + Math.random().toString(36).slice(2, 7), { ...run, at: Date.now() });
       if (!r) return '';
@@ -118,6 +123,7 @@ export function createBoard(store: Store, changed: () => void, cloud: SharedStor
     db = d;
     d.collection('races').onSnapshot(
       s => {
+        capped = false;
         shared = s.docs.map(x => clean(x.id, x.data())).filter(r => r !== null);
         if (!s.metadata.fromCache && !live) {
           live = true;
@@ -125,8 +131,9 @@ export function createBoard(store: Store, changed: () => void, cloud: SharedStor
         }
         changed();
       },
-      () => {
+      why => {
         live = false;
+        capped = why instanceof Error && why.message === 'cap';
         changed();
       },
     );

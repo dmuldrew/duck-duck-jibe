@@ -17,7 +17,7 @@ declare global {
     collection(name: string): {
       onSnapshot(
         next: (snapshot: { docs: SharedDoc[]; metadata: { fromCache: boolean } }) => void,
-        error: () => void,
+        error: (why?: unknown) => void,
       ): void;
     };
   }

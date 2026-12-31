@@ -585,6 +585,10 @@ button:active {
 .chip[data-k='slow'] {
   background: #1f7a4bdd;
 }
+#stage .chip[data-k='friend'] {
+  background: var(--duck);
+  color: var(--ink);
+}
 #best2 {
   position: absolute;
   left: 0;
@@ -846,6 +850,7 @@ button:active {
   margin-top: 14px;
 }
 #end,
+#friends,
 #pause {
   background: #17303a8c;
 }
@@ -889,7 +894,40 @@ button:active {
   width: 56px;
   display: block;
 }
-#who {
+#friends p {
+  margin: 0;
+}
+#flink {
+  justify-content: center;
+}
+#flink input {
+  flex: 1 1 200px;
+}
+#fgo:disabled {
+  opacity: 0.45;
+}
+#fcrew {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+#fcrew li {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #17303a14;
+  font-weight: 700;
+}
+#fcrew li.you {
+  background: var(--duck);
+}
+#fcrew li.wait {
+  opacity: 0.6;
+}
+.who {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;
@@ -898,7 +936,8 @@ button:active {
   font-weight: 700;
   font-size: 15px;
 }
-#sailor {
+#sailor,
+#friends input {
   font:
     700 17px 'Nunito Sans',
     system-ui,
@@ -910,7 +949,8 @@ button:active {
   padding: 9px 12px;
   width: 11em;
 }
-#sailor:focus-visible {
+#sailor:focus-visible,
+#friends input:focus-visible {
   outline: 3px solid var(--ink);
 }
 #blist {

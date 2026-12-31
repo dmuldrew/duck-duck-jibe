@@ -49,6 +49,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Sail along the edge of the red wedge on the dial to go upwind.
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
+- To race somebody you know, open the main site, tap "Race a friend" and send them the link.
 - New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
@@ -99,23 +100,24 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 
 ## Where things are
 
-| File               | What's in it                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `src/sim.ts`       | The race: wind, boats, penalties, computer sailors, ducks, planes. No drawing, no page |
-| `src/nights.ts`    | Race nights such as Halloween, and the visitor each one brings                         |
-| `src/types.ts`     | The shapes shared between files. Start here to see what a race is made of              |
-| `src/main.ts`      | Controls, on-screen instruments, messages, menus and the flow of a race                |
-| `src/scene.ts`     | Draws the lake, boats, ducks and camera                                                |
-| `src/looks.ts`     | Shapes of sailors, dogs, birds and paddle boarders                                     |
-| `src/dress.ts`     | Costumes, scenery and visitors for race nights                                         |
-| `src/committee.ts` | The race committee's barge                                                             |
-| `src/seattle.ts`   | The shore, bridges, Space Needle and Mount Rainier                                     |
-| `src/solid.ts`     | The boxes, cones, balls and tubes everything is built from                             |
-| `src/music.ts`     | The tunes. `ambience.ts` and `quack.ts` are the lake and the ducks                     |
-| `src/board.ts`     | Leaderboards                                                                           |
-| `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them     |
-| `src/school.ts`    | The How to sail pages                                                                  |
-| `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks             |
+| File               | What's in it                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `src/sim.ts`       | The race: wind, boats, penalties, computer sailors, ducks, planes. No drawing, no page  |
+| `src/nights.ts`    | Race nights such as Halloween, and the visitor each one brings                          |
+| `src/types.ts`     | The shapes shared between files. Start here to see what a race is made of               |
+| `src/main.ts`      | Controls, on-screen instruments, messages, menus and the flow of a race                 |
+| `src/scene.ts`     | Draws the lake, boats, ducks and camera                                                 |
+| `src/looks.ts`     | Shapes of sailors, dogs, birds and paddle boarders                                      |
+| `src/dress.ts`     | Costumes, scenery and visitors for race nights                                          |
+| `src/committee.ts` | The race committee's barge                                                              |
+| `src/seattle.ts`   | The shore, bridges, Space Needle and Mount Rainier                                      |
+| `src/solid.ts`     | The boxes, cones, balls and tubes everything is built from                              |
+| `src/music.ts`     | The tunes. `ambience.ts` and `quack.ts` are the lake and the ducks                      |
+| `src/board.ts`     | Leaderboards                                                                            |
+| `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them      |
+| `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, and `wire.ts` lists what is sent |
+| `src/school.ts`    | The How to sail pages                                                                   |
+| `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks              |
 
 `sim.ts` moves the race on 60 times a second and lists what happened as events. `scene.ts` and `main.ts` read it to draw, make noise and talk to you, and never change where the boats go except through the controls. The same seed always gives the same race, which makes problems easy to repeat.
 
@@ -130,3 +132,5 @@ Every change to `main` is checked, built and uploaded to [itch.io](https://dmuld
 Every change to `main` is also published to the [main site](https://duck-duck-jibe.dmuldrew.workers.dev) on Cloudflare, and every branch pushed to this repository gets a preview link that is posted on its pull request. Cloudflare runs the builds itself, using `wrangler.jsonc`. Pull requests from forks may not get a preview.
 
 The Cloudflare site has shared leaderboards, kept in a small database there. `worker/` holds that part. Each preview has its own empty leaderboards, so test scores never reach the real ones. Copies of the game anywhere else, itch.io included, keep scores on the player's device. The game runs on the player's device, so a determined cheat can still send a made-up score.
+
+Races with friends also need the Cloudflare site, which runs each race itself in `worker/room.ts`. [`docs/multiplayer.md`](docs/multiplayer.md) has a diagram of how it works. `npm run dev` doesn't have them, but the preview link on a pull request does. To try them on your own computer, run `npx vite build --mode cloudflare` and then `npx wrangler dev`.

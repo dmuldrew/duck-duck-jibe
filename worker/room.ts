@@ -1,0 +1,247 @@
+// A race between friends. This holds the one true race: players send their steering, and everyone gets the same lake back.
+// Nothing here is Cloudflare's own, so the tests can run it.
+import { create } from '../src/sim.ts';
+import type { Boat, Race } from '../src/types.ts';
+import { SEATS, createWire, letGo, play } from '../src/wire.ts';
+import type { Move, No, ToPlayer, ToRoom, Wire } from '../src/wire.ts';
+
+/** One player's connection. */
+export interface Line {
+  send(text: string): void;
+  close(): void;
+}
+interface Seat {
+  name: string;
+  /** Proves that someone coming back is the same person. */
+  key: string;
+  line: Line | null;
+  /** When the connection dropped. */
+  left: number;
+  boat: Boat | null;
+  moves: Move[];
+  /** Fewest steps to spare on moves since the last update, or null when none came. */
+  spare: number | null;
+  heard: number;
+  regret: number;
+}
+
+/** How often to call beat, in milliseconds: four steps of the race. */
+export const BEAT = 1000 / 15;
+const LET_GO = 1000; // with no word for this long, the boat sails itself
+const GRACE = 20_000; // how long a seat is kept for someone whose connection dropped before the race
+const IDLE = 15 * 60_000;
+const LONGEST = 15 * 60; // seconds of racing
+const AFTER = 60; // seconds of sailing on once every person has finished
+
+const clean = (name: unknown) =>
+  String(name ?? '')
+    .replace(/[\p{C}\p{Zl}\p{Zp}<>&"]/gu, '')
+    .trim()
+    .slice(0, 16) || 'Sailor';
+
+export function createRoom(dice: () => number = Math.random) {
+  let seats: Seat[] = [];
+  let easy = true;
+  let S: Race | null = null;
+  let wire: Wire;
+  let seed = 0;
+  let names: string[] = [];
+  let t0 = 0;
+  let tick = 0;
+  let sent: unknown[] = [];
+  /** Race time when the last person finished, or 0. */
+  let done = 0;
+  let busy = 0;
+
+  const say = (s: Seat, m: ToPlayer) => s.line?.send(JSON.stringify(m));
+  const racing = () => !!S && !done;
+  const tellRoom = () =>
+    seats.forEach((s, you) =>
+      say(s, { k: 'room', crew: seats.map(q => ({ name: q.name, here: !!q.line })), you, racing: racing() }),
+    );
+  const start = (s: Seat) => {
+    const you = wire.fleet.indexOf(s.boat!);
+    say(s, { k: 'go', seed, easy, names, you });
+    say(s, { k: 's', m: null, f: 1, n: tick, w: wire.diff(null, sent) });
+  };
+  const stop = () => {
+    S = null;
+    for (const s of seats) {
+      s.boat = null;
+      say(s, { k: 'over' });
+    }
+    tellRoom();
+  };
+
+  function go(now: number) {
+    const here = seats.filter(s => s.line);
+    if (racing() || here.length < 2) return;
+    seats = here;
+    seed = (dice() * 1e9) | 0;
+    S = create({ seed, easy, night: 'classic', friends: seats.length - 1 });
+    S.boats[0].you = false; // nobody plays on this device
+    names = seats.map(s => s.name);
+    seats.forEach((s, i) => {
+      Object.assign(s, { boat: S!.boats[i], moves: [], spare: null, heard: now, regret: 0 });
+      s.boat!.name = s.name;
+    });
+    wire = createWire(S);
+    sent = wire.pack();
+    t0 = now;
+    tick = done = 0;
+    busy = now;
+    tellRoom();
+    seats.forEach(start);
+  }
+
+  function step(S: Race, now: number) {
+    tick++;
+    for (const s of seats) {
+      const b = s.boat;
+      if (!b) continue;
+      if (now - s.heard > LET_GO) letGo(S, b);
+      while (s.moves.length && s.moves[0][0] <= tick) play(S, b, s.moves.shift()!);
+      s.regret = b.robot && !b.sorry ? s.regret + 1 : 0;
+      if (s.regret > 180) S.apologise(b);
+    }
+    for (const b of S.boats)
+      if (b.human && !seats.some(s => s.boat === b)) {
+        letGo(S, b); // they left, so their boat finishes without them
+        if (!b.sorry && S.t > b.cool) S.apologise(b);
+      }
+    S.step(1 / 60);
+  }
+
+  function hear(s: Seat, m: ToRoom, now: number) {
+    if (m.k === 'name') {
+      s.name = clean(m.name);
+      tellRoom();
+    } else if (m.k === 'go') go(now);
+    else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {
+      s.heard = now;
+      if (s.boat.robot) Object.assign(s.boat, { robot: false, hold: false });
+      const ok = m.i
+        .slice(0, 60)
+        .filter(q => Array.isArray(q) && q.length === 5 && q.every(Number.isFinite) && q[0] <= tick + 240);
+      for (const [n, rudder, sheet, flags, act] of ok)
+        s.moves.push([n, Math.max(-1, Math.min(1, rudder)), Math.max(0, Math.min(1, sheet)), flags & 3, act]);
+      s.moves.splice(0, s.moves.length - 300);
+      const early = ok.length ? ok[0][0] - tick - 1 : m.n - tick - 3;
+      s.spare = Math.min(s.spare ?? 1e9, early);
+    }
+  }
+
+  return {
+    /** Someone has connected. They have to say hi before anything else counts. */
+    join(line: Line) {
+      let seat: Seat | null = null;
+      const no = (why: No) => {
+        line.send(JSON.stringify({ k: 'no', why } satisfies ToPlayer));
+        line.close();
+      };
+      return {
+        hear(text: string, now: number) {
+          if (text.length > 4000) return;
+          let m: ToRoom;
+          try {
+            m = JSON.parse(text);
+          } catch {
+            return;
+          }
+          if (!m || typeof m !== 'object') return;
+          if (seat) {
+            if (seat.line !== line) return; // they have connected again since
+            if (m.k === 'bye') {
+              seats = seats.filter(s => s !== seat);
+              seat = null;
+              line.close();
+              tellRoom();
+            } else hear(seat, m, now);
+            return;
+          }
+          if (m.k !== 'hi' || typeof m.key !== 'string' || m.key.length < 16) return;
+          const { key } = m;
+          const old = seats.find(s => s.key === key);
+          if (old) {
+            const was = old.line;
+            old.line = line;
+            old.name = clean(m.name);
+            was?.close();
+            seat = old;
+          } else {
+            if (!seats.length && !m.make) return no('gone');
+            if (seats.length && m.make) return no('taken');
+            if (seats.length >= SEATS) return no('full');
+            if (!seats.length) easy = m.easy !== false;
+            seat = {
+              name: clean(m.name),
+              key,
+              line,
+              left: 0,
+              boat: null,
+              moves: [],
+              spare: null,
+              heard: now,
+              regret: 0,
+            };
+            seats.push(seat);
+          }
+          busy = now;
+          tellRoom();
+          if (S && seat.boat) start(seat);
+        },
+        /** True once they are in, so that connections which never say hi can be dropped. */
+        met: () => !!seat,
+        gone(now: number) {
+          if (!seat || seat.line !== line) return;
+          seat.line = null;
+          seat.left = now;
+          tellRoom();
+        },
+      };
+    },
+    /** Moves the race on to now and tells everyone. Call it every BEAT. Returns false once the room is empty and can be forgotten. */
+    beat(now: number): boolean {
+      const kept = seats.filter(s => s.line || s.boat || now - s.left < GRACE);
+      if (kept.length !== seats.length) {
+        seats = kept;
+        tellRoom();
+      }
+      if (!seats.some(s => s.line || now - s.left < GRACE)) {
+        seats = [];
+        S = null;
+        return false;
+      }
+      if (!S && now - busy > IDLE) {
+        for (const s of seats) {
+          say(s, { k: 'no', why: 'idle' });
+          s.line?.close();
+        }
+        seats = [];
+        return false;
+      }
+      if (!S) return true;
+      const goal = Math.floor((now - t0) * 0.06);
+      if (goal - tick > 60) t0 += ((goal - tick - 4) * 1000) / 60; // the server stalled: carry on from here instead of racing to catch up
+      const upto = Math.floor((now - t0) * 0.06);
+      while (tick < upto) step(S, now);
+      const all = wire.pack();
+      const e = S.events.map(wire.tell);
+      S.events.length = 0;
+      const rest = JSON.stringify({ n: tick, w: wire.diff(sent, all), ...(e.length ? { e } : {}) }).slice(1);
+      sent = all;
+      for (const s of seats)
+        if (s.boat) {
+          s.line?.send(`{"k":"s","m":${s.spare},${rest}`);
+          s.spare = null;
+        }
+      if (!done && (S.boats.every(b => !b.human || b.finish) || S.t > LONGEST)) {
+        done = S.t;
+        busy = now;
+        tellRoom();
+      }
+      if (done && (S.t > done + AFTER || S.boats.every(b => b.finish))) stop();
+      return true;
+    },
+  };
+}

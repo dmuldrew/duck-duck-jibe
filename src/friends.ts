@@ -1,0 +1,125 @@
+// The connection to a race with friends. worker/room.ts is the other end.
+import type { No, ToPlayer, ToRoom } from './wire.ts';
+
+/** Where this site keeps its races, or null when this copy of the game has none, as on itch.io. */
+export const findRooms = () => document.querySelector<HTMLMetaElement>('meta[name="duck-rooms"]')?.content ?? null;
+
+/** The race code in this page's address, when it was opened from a friend's link. */
+export const invited = () => /^[a-z]{6}$/.exec(new URLSearchParams(location.search).get('race') ?? '')?.[0] ?? null;
+export const linkTo = (code: string) => `${location.origin}${location.pathname}?race=${code}`;
+/** Puts the race in the page's address, so that reloading comes back to it, or takes it out. */
+export const remember = (code: string | null) => {
+  try {
+    history.replaceState(null, '', code ? linkTo(code) : location.pathname);
+  } catch {
+    // some frames don't allow it
+  }
+  try {
+    sessionStorage.setItem('duck-race', code ?? '');
+  } catch {
+    // a reload will ask before joining again
+  }
+};
+/** True when this tab was already in that race before a reload. */
+export const wasIn = (code: string) => {
+  try {
+    return sessionStorage.getItem('duck-race') === code;
+  } catch {
+    return false;
+  }
+};
+
+const random = (letters: string, n: number) =>
+  Array.from(crypto.getRandomValues(new Uint8Array(n)), b => letters[b % letters.length]).join('');
+/** No vowels, so a code never spells anything. */
+export const newCode = () => random('bcdfghjkmnpqrstvwxz', 6);
+
+/** Tells the room that this is the same person after a reload. Each tab is its own person. */
+function ticket() {
+  let key: string | null = null;
+  try {
+    key = sessionStorage.getItem('duck-seat');
+  } catch {
+    // private browsing
+  }
+  key ||= random('0123456789abcdef', 32);
+  try {
+    sessionStorage.setItem('duck-seat', key);
+  } catch {
+    // a reload will count as someone new
+  }
+  return key;
+}
+
+const TRIES = 15;
+
+export interface Link {
+  code: string;
+  send(m: ToRoom): void;
+  leave(): void;
+}
+interface Hopes {
+  hear(m: Exclude<ToPlayer, { k: 'no' }>): void;
+  /** The room said no, or can't be reached any more. The link is finished. */
+  over(why: No | 'lost'): void;
+  /** The connection dropped (false) or came back (true). */
+  back(on: boolean): void;
+}
+
+export function openLink(
+  rooms: string,
+  code: string,
+  make: boolean,
+  name: () => string,
+  easy: boolean,
+  on: Hopes,
+): Link {
+  const key = ticket();
+  let ws: WebSocket;
+  let done = false;
+  let met = false; // the room has let us in at least once
+  let tries = 0;
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  const connect = () => {
+    const url = new URL(`${rooms}/${code}`, location.href);
+    url.protocol = url.protocol.replace('http', 'ws');
+    const mine = (ws = new WebSocket(url));
+    mine.onopen = () =>
+      mine.send(JSON.stringify({ k: 'hi', name: name(), key, make: make && !met, easy } satisfies ToRoom));
+    mine.onmessage = e => {
+      if (done || mine !== ws) return;
+      const m: ToPlayer = JSON.parse(e.data);
+      if (m.k === 'no') {
+        done = true;
+        return on.over(m.why);
+      }
+      if (tries && met) on.back(true);
+      met = true;
+      tries = 0;
+      on.hear(m);
+    };
+    mine.onclose = () => {
+      if (done || mine !== ws) return;
+      if (++tries > (met ? TRIES : 2)) {
+        done = true;
+        return on.over('lost');
+      }
+      if (met && tries === 1) on.back(false);
+      wait = setTimeout(connect, tries === 1 ? 200 : 1500);
+    };
+  };
+  connect();
+  const send = (m: ToRoom) => {
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
+  };
+  return {
+    code,
+    send,
+    leave() {
+      send({ k: 'bye' });
+      done = true;
+      clearTimeout(wait);
+      ws.close();
+    },
+  };
+}

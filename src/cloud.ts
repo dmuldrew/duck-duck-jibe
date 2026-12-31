@@ -21,10 +21,10 @@ export function createCloud(url: string, store: Store): SharedStore {
     let runs: { id: string }[];
     try {
       const r = await fetch(url);
-      if (!r.ok) throw new Error(String(r.status));
+      if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? String(r.status));
       runs = await r.json();
-    } catch {
-      return error();
+    } catch (e) {
+      return error(e);
     }
     next({ docs: runs.map(r => ({ id: r.id, data: () => r })), metadata: { fromCache: false } });
   };

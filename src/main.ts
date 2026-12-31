@@ -6,6 +6,8 @@ import { findCloud } from './cloud.ts';
 import { cardPicture } from './cards.ts';
 import { LATE } from './committee.ts';
 import { $ } from './dom.ts';
+import { findRooms, invited, linkTo, newCode, openLink, remember, wasIn } from './friends.ts';
+import type { Link } from './friends.ts';
 import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
 import { NIGHTS, onNow } from './nights.ts';
@@ -13,6 +15,10 @@ import { createQuack } from './quack.ts';
 import { createScene } from './scene.ts';
 import { createSchool } from './school.ts';
 import { COURSE, D, LANE, bestBoom, clamp, create, polar, shore, trimPower, wrap } from './sim.ts';
+import { createSync, dressCrew } from './sync.ts';
+import type { Sync } from './sync.ts';
+import { DO } from './wire.ts';
+import type { Act, No, ToPlayer } from './wire.ts';
 import type { Bank, Boarder, Boat, Duck, NightId, PlaneTrouble, Race, RaceEvent, Rule } from './types.ts';
 
 /** Sets a button's on or off state. */
@@ -62,6 +68,9 @@ let me: Boat;
 let mode: 'menu' | 'race' | 'pause' | 'end' = 'menu';
 let easy = store.get('duck-fleet') !== 'keen';
 let acc = 0;
+/** The connection to a friend's race, and the race itself while one is on. */
+let link: Link | null = null;
+let sync: Sync | null = null;
 let note: { t: string; until: number; bad: boolean } | null = null;
 let frames = 0;
 let secs = 0;
@@ -991,6 +1000,7 @@ function deal(e: RaceEvent) {
     return;
   }
   if (e.type === 'puff') {
+    if (e.b !== me) return; // it is aimed at a friend
     const a = e.from / D;
     const w = Math.abs(a) < 25 ? 'ahead' : Math.abs(a) > 155 ? 'behind' : a > 0 ? 'the right' : 'the left';
     tone(300, 520, 0.5, 'sine', 0.25);
@@ -1289,6 +1299,14 @@ const setArrows = (v: boolean) => {
 };
 $('arrows1').onclick = $('arrows2').onclick = () => setArrows(!arrowsLook);
 setArrows(arrowsLook);
+// What you do to your boat goes through here, because a friend's race has to be told
+const act = (what: Act, here: () => unknown) => {
+  if (sync) sync.act(what);
+  else here();
+};
+const sorry = () => act(DO.sorry, () => S.apologise(me));
+const bribe = () => act(DO.bribe, () => S.bribe(me));
+const hoist = () => act(me.kiteOn ? DO.drop : DO.hoist, () => S.hoist(me, !me.kiteOn));
 let autoSpin = store.get('duck-spin') !== '0';
 const setSpin = (v: boolean) => {
   autoSpin = v;
@@ -1311,7 +1329,7 @@ const ponder = (dt: number) => {
   if (!me.owe || me.sorry || me.owe > owed) regret = REGRET;
   else if ((regret -= dt) <= 0) {
     regret = REGRET;
-    S.apologise(me);
+    sorry();
   }
   if (!me.owe || !me.sorry || me.part || me.owe > owed) think = THINK;
   else if (thinking()) think -= dt;
@@ -1564,7 +1582,7 @@ $('hush').onclick = () => {
 };
 hush();
 const apologise = () => {
-  if (mode === 'race') S.apologise(me);
+  if (mode === 'race') sorry();
 };
 $('sorry').onclick = apologise;
 const pause = (on: boolean) => {
@@ -1583,8 +1601,17 @@ const pause = (on: boolean) => {
     lake.set(false);
     engine.gain.value = 0;
   }
-  text('fps', secs > 1 ? `Average ${Math.round(frames / secs)} frames a second.` : '');
+  text('paused', sync ? 'Your boat is sailing itself' : 'Paused');
+  text('fps', [sync && 'Your friend is still racing.', sailed()].filter(Boolean).join(' '));
 };
+/** How smoothly it has been running. */
+const sailed = () =>
+  [
+    secs > 1 && `Average ${Math.round(frames / secs)} frames a second.`,
+    sync?.stats.n && `Server gap ${sync.stats.delay} ms, biggest correction ${sync.stats.worst.toFixed(1)} m.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 $('stop').onclick = () => pause(true);
 $('resume').onclick = () => {
   tilt.zero = null;
@@ -1592,6 +1619,7 @@ $('resume').onclick = () => {
 };
 $('quit').onclick = () => {
   show('pause', false);
+  leave();
   menu();
 };
 document.addEventListener('visibilitychange', () => {
@@ -1641,8 +1669,8 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   input.keys[k] = true;
   if (mode === 'race' && !e.repeat) {
-    if (k === 'b') S.bribe(me);
-    if (k === 'k') S.hoist(me, !me.kiteOn);
+    if (k === 'b') bribe();
+    if (k === 'k') hoist();
   }
   if (/^arrow| /.test(k)) e.preventDefault();
   if (e.repeat) return;
@@ -1652,7 +1680,7 @@ addEventListener('keydown', e => {
   if (k === 'm') $('hush').click();
   if (k === 't' && mode === 'race') setAuto(!me.auto);
   if (k === 'p' || k === 'escape') pause(mode === 'race');
-  if (k === 'enter' && mode === 'menu') race();
+  if (k === 'enter' && mode === 'menu' && $('friends').hidden) race();
 });
 addEventListener('keyup', e => {
   input.keys[e.key.toLowerCase()] = false;
@@ -1796,8 +1824,8 @@ let shownB = 0;
 let wasV = 0;
 let trend = 0;
 let pinBox = { left: 0, right: 0, top: 0, bottom: 0 };
-// Small labels over the two nearest boats: how much faster or slower than you they are going.
-const chips = [0, 1].map(() => {
+// Small labels over the two nearest boats: how much faster or slower than you they are going. A third follows your friend anywhere.
+const chips = [0, 1, 2].map(() => {
   const d = document.createElement('div');
   d.className = 'chip';
   d.hidden = true;
@@ -1811,7 +1839,7 @@ function paces(dt: number) {
       ? []
       : S.boats
           .slice(1)
-          .filter(b => !b.finish)
+          .filter(b => !b.finish && !b.human)
           .map(b => ({ far: Math.hypot(b.x - me.x, b.z - me.z), b }))
           .filter(q => q.far < 48)
           .sort((a, b) => a.far - b.far)
@@ -1820,11 +1848,10 @@ function paces(dt: number) {
     const p = pace.get(b);
     pace.set(b, p === undefined ? knots(b) : p + (knots(b) - p) * Math.min(1, dt * 1.5));
   }
+  const pal = mode === 'race' ? S.boats.find(b => b.human && b !== me) : undefined;
   chips.forEach((el, i) => {
-    const b = near[i]?.b;
-    const s = b && scene.screen(b.x, 10.4, b.z);
-    const on =
-      !!s &&
+    const b = i === 2 ? pal : near[i]?.b;
+    const fits = (s: { x: number; y: number; z: number }) =>
       s.z > 0 &&
       s.x > 50 &&
       s.x < innerWidth - 50 &&
@@ -1833,13 +1860,20 @@ function paces(dt: number) {
       ![...boxes, pinBox].some(
         r => s.x + 48 > r.left && s.x - 48 < r.right && s.y > r.top - 2 && s.y - 24 < r.bottom + 2,
       );
-    el.hidden = !on; // never under a panel
-    if (!on) return;
+    // Over the mast. A friend's name slides down the sail when something is in the way.
+    const s = b && (b === pal ? [10.4, 6, 2] : [10.4]).map(y => scene.screen(b.x, y, b.z)).find(fits);
+    el.hidden = !s; // never under a panel
+    if (!s) return;
     const d = pace.get(b)! - pace.get(me)!;
     const k = Math.abs(d) < 0.25 ? 'even' : d > 0 ? 'fast' : 'slow';
-    const t = k === 'even' ? 'Same speed' : `${Math.abs(d).toFixed(1)} ${k === 'fast' ? 'faster' : 'slower'}`;
+    const t =
+      b === pal
+        ? b.name
+        : k === 'even'
+          ? 'Same speed'
+          : `${Math.abs(d).toFixed(1)} ${k === 'fast' ? 'faster' : 'slower'}`;
     if (el.textContent !== t) el.textContent = t;
-    el.dataset.k = k;
+    el.dataset.k = b === pal ? 'friend' : k;
     el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%)`;
   });
 }
@@ -1901,8 +1935,8 @@ function readouts() {
 let coast: [x: number, z: number][] | null = null;
 let shownBeer = -1;
 let flapAt = 0;
-$('bribe').onclick = () => S.bribe(me);
-$('kite').onclick = () => S.hoist(me, !me.kiteOn);
+$('bribe').onclick = bribe;
+$('kite').onclick = hoist;
 
 function map() {
   const [g, w, h] = pen('map');
@@ -2055,7 +2089,7 @@ function map() {
     g.save();
     g.translate(X(b.x), Y(b.z));
     g.rotate(b.h);
-    const s = b.you ? 1.5 : 1;
+    const s = b.you ? 1.5 : b.human ? 1.25 : 1;
     g.fillStyle = b.color;
     g.strokeStyle = CREAM;
     g.lineWidth = b.you ? 1.6 : 0.8;
@@ -2347,6 +2381,7 @@ function hud(dt: number) {
   const a = lane ? null : advise();
   const live = note && performance.now() < note.until && !((a || lane) && !note.bad);
   let n = live ? note!.t : a ? a.head : me.owe ? '' : coach();
+  if (sync && sync.quiet(performance.now()) > 1.5) n = 'Bad connection. Trying to reach the race.';
   if ((typed || (mouse && full())) && !document.hasFocus() && !me.finish) n = 'Click the game to use the keys again.';
   const squall = S.puff;
   const near = squall.on && !me.dry && !me.finish && squall.gap < 55;
@@ -2432,9 +2467,20 @@ function drawRules() {
 
 // ---- Race flow ----
 const seed = () => (Math.random() * 1e9) | 0;
-function begin(robot: boolean, free = false) {
-  raceEasy = easy;
-  S = create({ seed: seed(), easy, night: night.id, free: free ? 180 : 0 });
+function begin(robot: boolean, free = false, shared?: Go) {
+  raceEasy = shared ? shared.easy : easy;
+  S = create({
+    seed: shared ? shared.seed : seed(),
+    easy: raceEasy,
+    night: night.id,
+    free: free ? 180 : 0,
+    friends: shared ? shared.names.length - 1 : 0,
+  });
+  sync = null;
+  if (shared) {
+    dressCrew(S.boats, shared.names, shared.you);
+    sync = createSync(S, shared.you, m => link?.send(m), shared.seed);
+  }
   show('beer', !S.free);
   part('call').textContent = S.free ? 'Lake gossip' : 'Race committee';
   me = S.boats[0];
@@ -2516,11 +2562,11 @@ function menu() {
   const b = store.get('duck-best');
   if (b) text('best', `Your best race is ${mmss(+b)}. Drag the tiller to steer, or press A and D.`);
 }
-function race(free = false) {
+function race(free = false, shared?: Go) {
   master();
   if (tilt.want && !tilt.seen) startTilt();
   tilt.zero = null;
-  begin(false, free);
+  begin(false, free, shared);
   mode = 'race';
   hornDue = opened = false;
   camT = 0;
@@ -2532,7 +2578,8 @@ function race(free = false) {
   }
   scene.setView(0);
   setAuto(true);
-  for (const i of ['menu', 'end', 'pause']) show(i, false);
+  for (const i of ['menu', 'end', 'pause', 'friends', 'board']) show(i, false);
+  for (const i of ['who', 'board2']) show(i, !sync); // a friend's race has no score to save
   show('hud', true);
 }
 const sticker = (p: number | 'black') => {
@@ -2710,6 +2757,26 @@ function tally() {
   drawRank();
   $('end').scrollTop = 0;
 }
+/** Who finished where. With a friend it fills in as the others cross the line. */
+function standings() {
+  $('list').replaceChildren(
+    ...S.order().map(b => {
+      const li = document.createElement('li');
+      const i = document.createElement('i');
+      const s = document.createElement('span');
+      if (b.you) li.className = 'you';
+      i.style.background = b.color;
+      s.textContent = b.name;
+      if (b.fouls) {
+        const m = document.createElement('small');
+        m.textContent = `${b.fouls} penalty ${b.fouls === 1 ? 'spin' : 'spins'}`;
+        s.append(' ', m);
+      }
+      li.append(i, s, b.finish ? mmss(b.finish) : 'Still sailing');
+      return li;
+    }),
+  );
+}
 function finish() {
   if (S.free) return tally();
   show('black', true);
@@ -2717,22 +2784,17 @@ function finish() {
   mode = 'end';
   const p = me.place!;
   const best = +store.get('duck-best')! || 1e9;
-  if (me.finish < best) store.set('duck-best', String(me.finish));
+  if (me.finish < best && !sync) store.set('duck-best', String(me.finish));
   if (lake) {
     lake.set(false);
     engine.gain.value = 0;
   }
   $('stick').innerHTML = sticker(p);
   text('won', ['Gold duck!', 'Silver duck!', 'Bronze duck!'][p - 1] || `${nth(p)} place`);
-  $('list').innerHTML = S.order()
-    .map(
-      b =>
-        `<li class="${b.you ? 'you' : ''}"><i style="background:${b.color}"></i><span>${b.name}${b.fouls ? ` <small>${b.fouls} penalty ${b.fouls === 1 ? 'spin' : 'spins'}</small>` : ''}</span>${b.finish ? mmss(b.finish) : 'Still sailing'}</li>`,
-    )
-    .join('');
+  standings();
   text(
     'stats',
-    `${ducksHit === 0 ? 'No ducks startled.' : ducksHit === 1 ? 'One duck startled.' : ducksHit + ' ducks startled.'}${boardsHit ? ` ${boardsHit === 1 ? 'One paddle boarder' : boardsHit + ' paddle boarders'} soaked.` : ''}${me.finish < best && best < 1e9 ? ' A new best time.' : ''} ${tacks} tacks. Average ${Math.round(frames / secs)} frames a second, slowest moment ${Math.round(1 / worst)}.`,
+    `${ducksHit === 0 ? 'No ducks startled.' : ducksHit === 1 ? 'One duck startled.' : ducksHit + ' ducks startled.'}${boardsHit ? ` ${boardsHit === 1 ? 'One paddle boarder' : boardsHit + ' paddle boarders'} soaked.` : ''}${me.finish < best && best < 1e9 && !sync ? ' A new best time.' : ''} ${tacks} tacks. ${sync ? sailed() : `Average ${Math.round(frames / secs)} frames a second, slowest moment ${Math.round(1 / worst)}.`}`,
   );
   show('hud', false);
   show('end', true);
@@ -2744,6 +2806,12 @@ function finish() {
       ? `${naughty.you ? 'You win' : naughty.name + ' wins'} the black duck for general outrageousness: ${points(pts(naughty))} for ${deeds(naughty)}.${naughty.you ? '' : ` You had ${me.pts ? points(me.pts) : 'none'}.`}`
       : 'No black duck this time. Everyone behaved.',
   );
+  if (sync) {
+    runId = '';
+    text('rank', 'Races with friends are not on the leaderboards yet.');
+    $('end').scrollTop = 0;
+    return;
+  }
   runId = board.add({
     name: sailor.value.trim() || 'Sailor',
     time: me.finish,
@@ -2758,13 +2826,159 @@ function finish() {
 }
 $('start').onclick = () => race();
 $('fowl').onclick = () => race(true);
-$('again').onclick = () => race(!!S.free);
+$('again').onclick = () => {
+  if (!link) return race(!!S.free);
+  show('end', false);
+  drawFriends();
+  show('friends', true);
+};
+
+// ---- Races with friends ----
+type Go = Extract<ToPlayer, { k: 'go' }>;
+let crew: Extract<ToPlayer, { k: 'room' }> | null = null;
+let invite: string | null = null; // the code from a friend's link, until it is used
+let snag = ''; // what went wrong last, if anything
+const rooms = findRooms();
+const fname = $<HTMLInputElement>('fname');
+/** Puts on a night's costumes without changing the one that was picked. */
+const wear = (n: typeof night) => {
+  if (n === night) return;
+  night = n;
+  if (music) music.setNight(n.id);
+  scene.setNight(n);
+};
+const leave = () => {
+  link?.leave();
+  link = crew = null;
+  invite = null;
+  remember(null);
+  wear(NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic);
+};
+const APART: Record<Exclude<No, 'cap'> | 'lost', string> = {
+  gone: 'That race is over. Start a new one and send your friend the link.',
+  full: 'That race already has two sailors.',
+  taken: 'That did not work. Try again.',
+  idle: 'Nobody started the race, so it was closed.',
+  down: 'Races with friends are not working right now. Try again later.',
+  lost: 'Lost the connection to the race. Check your internet and try again.',
+};
+/** When Cloudflare's daily allowance starts again: midnight UTC, in the player's own time. */
+const reopens = () =>
+  new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+function drawFriends() {
+  const here = crew?.crew.filter(q => q.here).length ?? 0;
+  text(
+    'fsay',
+    crew
+      ? crew.racing
+        ? 'The last race is still going. You can start again when everyone has finished.'
+        : here > 1
+          ? 'Everyone is here. Either of you can start.'
+          : 'Send this link to your friend. The race can start when they arrive.'
+      : link
+        ? 'Rowing out to the start.'
+        : snag || (invite ? 'A friend wants to race you around the lake.' : ''),
+  );
+  show('flink', !!crew && here < 2);
+  if (link) $<HTMLInputElement>('furl').value = linkTo(link.code);
+  $('fcrew').replaceChildren(
+    ...(crew?.crew ?? []).map((q, i) => {
+      const li = document.createElement('li');
+      li.textContent = q.name + (i === crew!.you ? ' (you)' : q.here ? '' : ' (reconnecting)');
+      li.className = i === crew!.you ? 'you' : q.here ? '' : 'wait';
+      return li;
+    }),
+  );
+  text('fgo', link ? 'Start race' : invite ? 'Join the race' : 'New race');
+  $<HTMLButtonElement>('fgo').disabled = !!link && (here < 2 || !!crew?.racing);
+  text('fback', link ? 'Leave' : 'Back');
+}
+function connect(code: string, make: boolean) {
+  snag = '';
+  wear(NIGHTS.classic);
+  link = openLink(rooms!, code, make, () => fname.value.trim() || 'Sailor', easy, {
+    hear(m) {
+      if (m.k === 'room') {
+        crew = m;
+        remember(code);
+      }
+      if (m.k === 'go') {
+        if (sync && sync.seed === m.seed)
+          sync.fresh(); // the same race, after the connection came back
+        else race(false, m);
+      }
+      if (m.k === 's') sync?.take(m, performance.now());
+      if (m.k === 'over') sync?.over();
+      if (m.k !== 's') drawFriends();
+    },
+    back(on) {
+      if (on) sync?.fresh();
+    },
+    over(why) {
+      const sailing = mode === 'race' || mode === 'pause';
+      leave();
+      snag =
+        why === 'cap'
+          ? `The lake is full for today, so races with friends are closed until ${reopens()}. You can still race the computer boats.`
+          : APART[why];
+      if (sailing) menu();
+      if (mode === 'end') sync?.over();
+      else {
+        show('menu', false);
+        show('friends', true);
+      }
+      drawFriends();
+    },
+  });
+  drawFriends();
+}
+const openFriends = () => {
+  fname.value = store.get('duck-name') || '';
+  show('menu', false);
+  show('friends', true);
+  drawFriends();
+};
+$('friend1').onclick = () => {
+  master();
+  snag = '';
+  openFriends();
+  connect(newCode(), true);
+};
+$('fgo').onclick = () => {
+  master();
+  if (link) link.send({ k: 'go' });
+  else connect(invite ?? newCode(), !invite);
+  invite = null;
+};
+$('fback').onclick = () => {
+  leave();
+  show('friends', false);
+  menu();
+};
+$('fcopy').onclick = async () => {
+  const url = $<HTMLInputElement>('furl').value;
+  if (!mouse && navigator.share)
+    return navigator.share({ title: 'Duck, Duck, Jibe', text: 'Race me around the lake.', url }).catch(() => {});
+  try {
+    await navigator.clipboard.writeText(url);
+    text('fcopy', 'Copied');
+    setTimeout(() => text('fcopy', 'Copy link'), 1500);
+  } catch {
+    $<HTMLInputElement>('furl').select();
+  }
+};
+fname.placeholder = 'Sailor';
+fname.onchange = () => {
+  sailor.value = fname.value.trim();
+  store.set('duck-name', sailor.value);
+  link?.send({ k: 'name', name: sailor.value });
+};
 let heavy = 0.016;
 let settle = 4;
 const key = (...k: string[]) => k.some(n => input.keys[n]);
 scene.app.on('update', (raw: number) => {
   const dt = Math.min(raw, 0.1);
-  if (mode === 'pause') return;
+  if (mode === 'pause' && !sync) return;
   paces(dt);
   if (mode === 'race') {
     ponder(dt);
@@ -2833,13 +3047,20 @@ scene.app.on('update', (raw: number) => {
       lastSide = me.side;
     }
   }
-  acc += dt;
-  while (acc >= 1 / 60) {
-    S.step(1 / 60);
-    acc -= 1 / 60;
+  if (sync) {
+    for (const e of sync.frame(performance.now(), mode === 'race')) {
+      deal(e);
+      if (e.type === 'finish' && mode === 'end') standings();
+    }
+  } else {
+    acc += dt;
+    while (acc >= 1 / 60) {
+      S.step(1 / 60);
+      acc -= 1 / 60;
+    }
+    for (const e of S.events) deal(e);
+    S.events.length = 0;
   }
-  for (const e of S.events) deal(e);
-  S.events.length = 0;
   if (mode === 'menu' && me.finish) return menu();
   scene.draw(dt);
   if (mode === 'race') {
@@ -2861,5 +3082,14 @@ scene.size();
 scene.setNight(night);
 drawNight();
 menu();
+if (rooms) {
+  show('friend1', true);
+  invite = invited();
+  if (invite) openFriends();
+  if (invite && wasIn(invite)) {
+    connect(invite, false);
+    invite = null;
+  }
+}
 scene.app.start();
 $('wait').remove();
