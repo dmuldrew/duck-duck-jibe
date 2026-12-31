@@ -20,5 +20,5 @@ By opening a pull request, you agree that:
 ## After you open it
 
 - GitHub runs the same checks and tests by itself. Fix anything that fails.
-- Once Cloudflare is connected, branches in this repository also get a link to play your version, posted on the pull request. Pull requests from forks may not get one, so add a screenshot of anything people can see.
+- Branches in this repository also get a link to play your version, posted on the pull request. Pull requests from forks may not get one, so add a screenshot of anything people can see.
 - Daniel reviews and merges. Merging publishes the game straight away.

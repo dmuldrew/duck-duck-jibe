@@ -4,7 +4,9 @@ It's sunset on Seattle's Lake Union. Five other boats want to win. The ducks are
 
 Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced spinnaker on the way back down. Then deal with everybody else on the lake.
 
-**[Play it on itch.io](https://dmuldrew.itch.io/duck-duck-jibe)**
+**[Play it on the main site](https://duck-duck-jibe.dmuldrew.workers.dev)**, with permanent leaderboards shared by everyone who plays there
+
+[Or play it on itch.io](https://dmuldrew.itch.io/duck-duck-jibe)
 
 ![Racing downwind under a duck-faced spinnaker, with Mount Rainier and the Space Needle behind](itch/screenshot-1.png)
 
@@ -125,6 +127,6 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 
 Every change to `main` is checked, built and uploaded to [itch.io](https://dmuldrew.itch.io/duck-duck-jibe) by `.github/workflows/itch.yml`. The text and pictures for that page are in [`itch/`](itch).
 
-Once the repository is connected to Cloudflare, `main` is also published there, and every branch pushed to this repository gets a preview link that is posted on its pull request. Cloudflare runs the builds itself, using `wrangler.jsonc`. Pull requests from forks may not get a preview.
+Every change to `main` is also published to the [main site](https://duck-duck-jibe.dmuldrew.workers.dev) on Cloudflare, and every branch pushed to this repository gets a preview link that is posted on its pull request. Cloudflare runs the builds itself, using `wrangler.jsonc`. Pull requests from forks may not get a preview.
 
 The Cloudflare site has shared leaderboards, kept in a small database there. `worker/` holds that part. Each preview has its own empty leaderboards, so test scores never reach the real ones. Copies of the game anywhere else, itch.io included, keep scores on the player's device. The game runs on the player's device, so a determined cheat can still send a made-up score.
