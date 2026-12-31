@@ -93,7 +93,7 @@ If there's no sound, tap the screen or press a key once. Browsers don't count a 
 | Sound on or off                | M                   |
 | Pause or carry on              | P or Esc            |
 
-Want to look around with the arrow keys instead? Click "Arrow keys" on the start screen or pause menu, then steer with A and D and trim with W and S.
+The arrow keys can turn the view instead of sailing the boat. Switch them with the "Arrow keys" button on the start screen or pause menu, and sail with W, A, S and D.
 
 A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
 
