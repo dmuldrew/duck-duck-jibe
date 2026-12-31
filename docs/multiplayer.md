@@ -19,8 +19,10 @@ flowchart TB
     C0["<b>worker/index.ts</b><br/>Finds the room for a race code"]
     C1["<b>Room</b>: one per race, in memory only<br/>worker/room.ts + sim.ts<br/>The true race: wind, ducks, computer boats,<br/>bumps, penalties and places"]
     C2[("<b>Leaderboard</b><br/>Solo scores only, for now")]
+    C3["<b>Door</b><br/>worker/door.ts<br/>How long each network's<br/>rooms have run today"]
     C0 --> C1
     C0 --> C2
+    C1 -- "five more minutes?" --> C3
   end
 
   B1["<b>Each friend's device</b><br/>The same game, with<br/>its own copy of the lake"]
