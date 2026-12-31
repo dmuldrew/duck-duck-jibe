@@ -1699,6 +1699,11 @@ button:active {
   font-weight: 700;
   line-height: 1.25;
 }
+/* what to press looks like a button, in the same cream as the clock */
+.pane .act {
+  background: var(--cream);
+  color: var(--ink);
+}
 /* a penalty is the one thing nobody should miss */
 .pane .note.bad {
   padding: 1.4vmin 2.4vmin;
