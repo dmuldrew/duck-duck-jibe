@@ -25,10 +25,13 @@ flowchart TB
 
   B1["<b>Your friend's device</b><br/>The same game, with<br/>its own copy of the lake"]
 
+  D1["<b>A TV or laptop</b><br/>watch.ts: everyone's view,<br/>side by side"]
+
   A2 -- "steering and sail trim,<br/>up to 20 times a second" --> C1
   C1 -- "what changed on the lake,<br/>15 times a second" --> A2
   B1 -- "steering" --> C1
   C1 -- "what changed" --> B1
+  C1 -- "what changed" --> D1
 ```
 
 `worker/index.ts` only handles the first connection. After that, each device talks straight to its room over a WebSocket.
@@ -48,6 +51,12 @@ sequenceDiagram
   Note over You: Go back to step 640, replay your<br/>steering since, slide any difference away
   Note over Friend: The same, so your boat<br/>turns there too
 ```
+
+## Watching on a big screen
+
+`/watch` shows every player's view at once, for a TV or laptop that everybody can see. Type in the race code, or add it to the address: `/watch?race=code`.
+
+A screen that watches says `watch` to the room instead of `hi`. It hears everything the players hear but has no seat, so it can't steer or start a race, and it doesn't keep the room open. Up to four can watch one race. `scene.split` in `src/scene.ts` draws one view for each player, so it is ready for more than two.
 
 ## Rules of the road
 

@@ -55,6 +55,22 @@ test('a friend joins by link, and both sail the same race', async () => {
     assert.deepEqual(where[0].slice(0, 2), ['You', 'bBo/b']); // no way to slip a tag in
     assert.deepEqual(where[1].slice(0, 2), ['You', 'Ann']);
 
+    // A TV shows both views, with a code typed in
+    const tv = await visit(new URL('watch', site.resolvedUrls!.local[0]).href);
+    await tv.fill('#wcode', new URL(ann.url()).searchParams.get('race')!);
+    await tv.click('#wform button');
+    await tv.locator('.pane').nth(1).waitFor();
+    assert.deepEqual(await tv.locator('.pane b').allTextContents(), ['Ann', 'bBo/b']);
+    assert.equal(await tv.locator('#watch').isVisible(), false);
+    const spot = (page: typeof tv) =>
+      page.evaluate(() => {
+        const b = window.duck.S.boats.find(b => b.name === 'Ann')!;
+        return [b.x, b.z];
+      });
+    const [p, q] = await Promise.all([spot(tv), spot(bo)]);
+    assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 6, 'the TV shows Ann somewhere else');
+    await tv.close();
+
     // Bo reloads the page and is back in the same boat
     await bo.reload();
     await bo.waitForFunction(() => window.duck?.S.boats[1].name === 'Ann');

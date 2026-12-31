@@ -1,0 +1,248 @@
+// The page for a TV or laptop that everyone looks at: each player's view of the race, side by side. It only watches, so nothing here steers.
+import { $ } from './dom.ts';
+import { findRooms, invited, openWatch } from './friends.ts';
+import type { Link } from './friends.ts';
+import { NIGHTS } from './nights.ts';
+import { createScene } from './scene.ts';
+import { create } from './sim.ts';
+import { createSync, dressPeople } from './sync.ts';
+import type { Sync } from './sync.ts';
+import type { Boat, Race } from './types.ts';
+import type { No, ToPlayer } from './wire.ts';
+
+const show = (id: string, on: boolean) => {
+  if ($(id).hidden === on) $(id).hidden = !on;
+};
+const put = (e: Element, t: string) => {
+  if (e.textContent !== t) e.textContent = t;
+};
+const text = (id: string, t: string) => put($(id), t);
+const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const nth = (n: number) => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
+const start = () => {
+  try {
+    return createScene($<HTMLCanvasElement>('lake'));
+  } catch (e) {
+    text('why', 'This browser could not start 3D graphics.');
+    throw e;
+  }
+};
+const scene = start();
+const rooms = findRooms();
+const code = $<HTMLInputElement>('wcode');
+
+let S: Race;
+/** The race being watched, or null while the computer boats sail behind the words. */
+let sync: Sync | null = null;
+let link: Link | null = null;
+let crew: Extract<ToPlayer, { k: 'room' }> | null = null;
+let snag = '';
+let ended = false; // the room has stopped the race
+let acc = 0;
+let views: { boat: Boat; box: HTMLElement; place: Element; name: Element; now: Element }[] = [];
+
+/** Rows of views that fill the screen: side by side on a wide one, one above the other on a tall one. A short last row is stretched. */
+function layout(n: number, wide: number): [x: number, y: number, w: number, h: number][] {
+  const cols = wide > 1 ? Math.ceil(Math.sqrt(n)) : Math.floor(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  return Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / cols);
+    const mine = row === rows - 1 ? n - cols * row : cols;
+    return [(i % cols) / mine, row / rows, 1 / mine, 1 / rows];
+  });
+}
+function arrange() {
+  const places = layout(views.length, innerWidth / innerHeight);
+  scene.split(
+    views.map(({ boat }, i) => {
+      const [x, y, w, h] = places[i];
+      return { boat, rect: [x, 1 - y - h, w, h] };
+    }),
+  );
+  views.forEach(({ box }, i) => {
+    const [x, y, w, h] = places[i].map(v => `${v * 100}%`);
+    Object.assign(box.style, { left: x, top: y, width: w, height: h });
+  });
+}
+
+/** Computer boats, for something to look at until the race starts. */
+function idle() {
+  sync = null;
+  views = [];
+  $('views').replaceChildren();
+  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: 'classic' });
+  Object.assign(S.boats[0], { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
+  scene.load(S);
+  window.duck = { S, scene };
+}
+function begin(m: Extract<ToPlayer, { k: 'go' }>) {
+  if (sync?.seed === m.seed) return sync.fresh(); // the same race, after the connection came back
+  S = create({ seed: m.seed, easy: m.easy, night: 'classic', friends: m.names.length - 1 });
+  dressPeople(S.boats, m.names);
+  ended = false;
+  sync = createSync(S, m.you, () => {}, m.seed);
+  scene.load(S);
+  views = S.boats
+    .filter(b => b.human)
+    .map(boat => {
+      const box = document.createElement('div');
+      box.className = 'pane';
+      box.innerHTML = '<div><span class="big"></span><section><b></b><p></p></section></div>';
+      const [place, name, now] = ['span', 'b', 'p'].map(q => box.querySelector(q)!);
+      put(name, boat.name);
+      return { boat, box, place, name, now };
+    });
+  $('views').replaceChildren(...views.map(v => v.box));
+  arrange();
+  window.duck = { S, scene };
+}
+
+const APART: Record<No | 'lost', string> = {
+  gone: 'There is no race with that code right now. Codes stop working when everyone leaves.',
+  full: 'That race already has as many screens watching as it can take.',
+  taken: 'That did not work. Try again.',
+  idle: 'Nobody started the race, so it was closed.',
+  cap: 'Races with friends are closed for the day.',
+  down: 'Races with friends are not working right now. Try again later.',
+  lost: 'Lost the connection to the race. Check your internet and try again.',
+};
+function join(race: string) {
+  snag = '';
+  link?.leave();
+  link = openWatch(rooms!, race, {
+    hear(m) {
+      if (m.k === 'room') {
+        crew = m;
+        history.replaceState(null, '', `${location.pathname}?race=${race}`); // so a reload comes back to it
+      }
+      if (m.k === 'go') begin(m);
+      if (m.k === 's') sync?.take(m, performance.now());
+      if (m.k === 'over') {
+        ended = true;
+        sync?.over();
+      }
+      if (m.k !== 's') words();
+    },
+    back(on) {
+      if (on) sync?.fresh();
+    },
+    over(why) {
+      link = crew = null;
+      snag = APART[why];
+      if (sync) idle();
+      history.replaceState(null, '', location.pathname);
+      words();
+    },
+  });
+  words();
+}
+$('wform').onsubmit = e => {
+  e.preventDefault();
+  const race = code.value.trim().toLowerCase();
+  if (/^[a-z]{6}$/.test(race) && rooms) return join(race);
+  snag = 'A race code is six letters. Players see it on the Race a friend screen.';
+  words();
+};
+
+/** The panel in the middle: a code to type in, who is here, or who won. Away while they race. */
+function words() {
+  const done = !!sync && (ended || views.every(v => v.boat.finish));
+  show('watch', !sync || done);
+  show('wform', !link);
+  show('wlist', done);
+  show('wclock', !!sync);
+  if (done) {
+    const order = S.order();
+    const best = order.findIndex(b => b.human);
+    const { name, finish } = order[best];
+    text('wtitle', !finish ? 'The race is over' : best ? `${name} came in ${nth(best + 1)}` : `${name} won!`);
+    text('wsay', 'The next race will show up here when somebody starts it.');
+    $('wlist').replaceChildren(
+      ...order.map((b, i) => {
+        const li = document.createElement('li');
+        const who = document.createElement('span');
+        if (b.human) li.className = 'you';
+        who.textContent = b.name;
+        li.append(nth(i + 1), who, b.finish ? mmss(b.finish) : 'Still sailing');
+        return li;
+      }),
+    );
+    return;
+  }
+  text('wtitle', crew ? 'Waiting for the start' : 'Watch a race');
+  const names = crew?.crew.filter(q => q.here).map(q => q.name) ?? [];
+  text(
+    'wsay',
+    !rooms
+      ? 'Races with friends are not part of this copy of the game.'
+      : crew
+        ? `${names.join(' and ')} ${names.length === 1 ? 'is' : 'are'} here. The race will show up when somebody starts it.`
+        : link
+          ? 'Rowing out to the start.'
+          : snag || "See every player's view on one screen. Type the code from the Race a friend screen.",
+  );
+}
+function doing(b: Boat) {
+  const knots = `${(b.v / 0.5144 / S.T.speedUp).toFixed(1)} knots`;
+  if (b.finish) return `Finished in ${mmss(b.finish)}`;
+  if (S.t < 0) return knots;
+  if (b.owe) return b.sorry ? (b.owe > 400 ? 'Owes two spins' : 'Owes a spin') : 'Owes an apology';
+  const lap = `Lap ${Math.min(S.T.laps, Math.floor(b.leg / 3) + 1)} of ${S.T.laps}`;
+  return `${lap}, ${b.robot ? 'sailing itself' : knots}`;
+}
+function labels() {
+  const order = S.order();
+  for (const v of views) {
+    put(v.place, nth(v.boat.finish ? v.boat.place! : order.indexOf(v.boat) + 1));
+    put(v.now, doing(v.boat));
+  }
+  const late = sync!.quiet(performance.now()) > 1.5;
+  text('wclock', late ? 'Reconnecting' : S.t < 0 ? `Starts in ${mmss(0.99 - S.t)}` : mmss(S.t));
+  text('wcount', S.t < 0 && S.t > -5 ? String(Math.ceil(-S.t)) : S.t >= 0 && S.t < 1.2 ? 'Go!' : '');
+}
+
+let slow = 0;
+let heavy = 0.016;
+let settle = 4;
+scene.app.on('update', (raw: number) => {
+  const dt = Math.min(raw, 0.1);
+  if (raw < 1) {
+    heavy += (raw - heavy) * 0.02;
+    if ((settle -= raw) < 0 && heavy > 0.027) {
+      settle = 4;
+      scene.soften();
+    }
+  } // struggling: draw a little less sharply rather than stutter
+  if (sync) {
+    for (const e of sync.frame(performance.now(), false)) {
+      if (e.type === 'bribe') scene.party.bribe(e.b, e.n);
+      if (e.type === 'finish') words();
+    }
+  } else {
+    for (acc += dt; acc >= 1 / 60; acc -= 1 / 60) S.step(1 / 60);
+    S.events.length = 0;
+    if (S.boats[0].finish) idle();
+  }
+  scene.draw(dt);
+  if (sync && (slow -= dt) <= 0) {
+    slow = 0.1;
+    labels();
+  }
+});
+addEventListener('resize', arrange);
+
+/** Nobody touches this screen during a race, so ask it not to go dark. */
+const stayOn = () => {
+  if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {});
+};
+document.addEventListener('visibilitychange', stayOn);
+stayOn();
+
+scene.size();
+scene.setNight(NIGHTS.classic);
+idle();
+words();
+const race = invited();
+if (race && rooms) join(race);
+scene.app.start();
+$('wait').remove();

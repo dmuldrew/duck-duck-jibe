@@ -50,6 +50,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
 - To race somebody you know, open the main site, tap "Race a friend" and send them the link.
+- To show everyone's view on a TV or laptop, open `/watch` on the main site there and type the race code.
 - New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
@@ -116,6 +117,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/board.ts`     | Leaderboards                                                                            |
 | `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them      |
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, and `wire.ts` lists what is sent |
+| `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`                      |
 | `src/school.ts`    | The How to sail pages                                                                   |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks              |
 

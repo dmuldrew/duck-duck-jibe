@@ -422,6 +422,11 @@ button:active {
   border-right: 0;
   border-left: 10px solid var(--cream);
 }
+#wcount {
+  position: fixed;
+  pointer-events: none;
+}
+#wcount,
 #count {
   left: 50%;
   top: 22%;
@@ -937,6 +942,7 @@ button:active {
   font-size: 15px;
 }
 #sailor,
+#watch input,
 #friends input {
   font:
     700 17px 'Nunito Sans',
@@ -950,6 +956,7 @@ button:active {
   width: 11em;
 }
 #sailor:focus-visible,
+#watch input:focus-visible,
 #friends input:focus-visible {
   outline: 3px solid var(--ink);
 }
@@ -1280,6 +1287,84 @@ button:active {
 }
 #wait h1 {
   font-size: 56px;
+}
+
+/* watch.html: everyone's view at once, sized to be read from across a room */
+.pane {
+  position: fixed;
+  overflow: hidden;
+  outline: 2px solid var(--ink);
+  pointer-events: none;
+}
+.pane > div {
+  position: absolute;
+  left: 2.2vmin;
+  bottom: 2.2vmin;
+  max-width: calc(100% - 4.4vmin);
+  display: flex;
+  align-items: center;
+  gap: 1.8vmin;
+  padding: 1.3vmin 2.2vmin;
+  border-radius: 14px;
+  background: #17303ae0;
+  color: var(--cream);
+}
+.pane .big {
+  font-size: clamp(26px, 6.4vmin, 90px);
+  color: var(--duck);
+}
+.pane b {
+  display: block;
+  font-size: clamp(16px, 3.2vmin, 46px);
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pane p {
+  margin: 0;
+  font-size: clamp(13px, 2.2vmin, 32px);
+  font-variant-numeric: tabular-nums;
+}
+#wclock {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1vmin 2.4vmin 1.2vmin;
+  border-radius: 0 0 14px 14px;
+  background: var(--cream);
+  font-size: clamp(20px, 4.4vmin, 62px);
+  font-variant-numeric: tabular-nums;
+}
+#watch {
+  background: #17303a59;
+}
+#watch p {
+  margin: 0;
+}
+#watch form {
+  justify-content: center;
+}
+#watch ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+#watch li {
+  display: flex;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+#watch li.you {
+  background: var(--duck);
+}
+#watch li span {
+  flex: 1;
+  text-align: left;
 }
 
 @media (max-width: 1000px) {

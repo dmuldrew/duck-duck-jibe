@@ -30,8 +30,13 @@ const forCloudflare: Plugin = {
 };
 
 // WORKERS_CI is set while Cloudflare builds the site. `npx vite build --mode cloudflare` makes the same version anywhere else.
+const cloudflare = (mode: string) => mode === 'cloudflare' || (mode !== 'claude' && !!process.env.WORKERS_CI);
 export default defineConfig(({ mode }) => ({
   base: './', // relative links, so the build works in any folder: itch.io, a preview or your own site
-  build: { chunkSizeWarningLimit: 4000 }, // the 3D engine is one big file
-  plugins: mode === 'claude' ? [forClaude] : mode === 'cloudflare' || process.env.WORKERS_CI ? [forCloudflare] : [],
+  build: {
+    chunkSizeWarningLimit: 4000, // the 3D engine is one big file
+    // Only the Cloudflare site has races to watch, so only that one gets the page that shows them
+    ...(cloudflare(mode) ? { rolldownOptions: { input: ['index.html', 'watch.html'] } } : {}),
+  },
+  plugins: mode === 'claude' ? [forClaude] : cloudflare(mode) ? [forCloudflare] : [],
 }));

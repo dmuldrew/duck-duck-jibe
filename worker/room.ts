@@ -2,10 +2,10 @@
 // Nothing here is Cloudflare's own, so the tests can run it.
 import { create } from '../src/sim.ts';
 import type { Boat, Race } from '../src/types.ts';
-import { SEATS, createWire, letGo, play } from '../src/wire.ts';
+import { SEATS, WATCHERS, createWire, letGo, play } from '../src/wire.ts';
 import type { Move, No, ToPlayer, ToRoom, Wire } from '../src/wire.ts';
 
-/** One player's connection. */
+/** One connection, from a player or a screen that watches. */
 export interface Line {
   send(text: string): void;
   close(): void;
@@ -41,6 +41,8 @@ const clean = (name: unknown) =>
 
 export function createRoom(dice: () => number = Math.random) {
   let seats: Seat[] = [];
+  /** Screens that only look on. They have no seat, so they can't steer, start a race or keep the room open. */
+  let watchers: Line[] = [];
   let easy = true;
   let S: Race | null = null;
   let wire: Wire;
@@ -55,14 +57,29 @@ export function createRoom(dice: () => number = Math.random) {
 
   const say = (s: Seat, m: ToPlayer) => s.line?.send(JSON.stringify(m));
   const racing = () => !!S && !done;
-  const tellRoom = () =>
-    seats.forEach((s, you) =>
-      say(s, { k: 'room', crew: seats.map(q => ({ name: q.name, here: !!q.line })), you, racing: racing() }),
-    );
-  const start = (s: Seat) => {
-    const you = wire.fleet.indexOf(s.boat!);
-    say(s, { k: 'go', seed, easy, names, you });
-    say(s, { k: 's', m: null, f: 1, n: tick, w: wire.diff(null, sent) });
+  const show = (line: Line, m: ToPlayer) => line.send(JSON.stringify(m));
+  const roomFor = (you: number): ToPlayer => ({
+    k: 'room',
+    crew: seats.map(q => ({ name: q.name, here: !!q.line })),
+    you,
+    racing: racing(),
+  });
+  const tellRoom = () => {
+    seats.forEach((s, you) => say(s, roomFor(you)));
+    for (const w of watchers) show(w, roomFor(-1));
+  };
+  const start = (line: Line | null, you: number) => {
+    if (!line) return;
+    show(line, { k: 'go', seed, easy, names, you });
+    show(line, { k: 's', m: null, f: 1, n: tick, w: wire.diff(null, sent) });
+  };
+  const startSeat = (s: Seat) => start(s.line, wire.fleet.indexOf(s.boat!));
+  const dismiss = (why: No) => {
+    for (const w of watchers) {
+      show(w, { k: 'no', why });
+      w.close();
+    }
+    watchers = [];
   };
   const stop = () => {
     S = null;
@@ -70,6 +87,7 @@ export function createRoom(dice: () => number = Math.random) {
       s.boat = null;
       say(s, { k: 'over' });
     }
+    for (const w of watchers) show(w, { k: 'over' });
     tellRoom();
   };
 
@@ -91,7 +109,8 @@ export function createRoom(dice: () => number = Math.random) {
     tick = done = 0;
     busy = now;
     tellRoom();
-    seats.forEach(start);
+    seats.forEach(startSeat);
+    for (const w of watchers) start(w, -1);
   }
 
   function step(S: Race, now: number) {
@@ -159,6 +178,21 @@ export function createRoom(dice: () => number = Math.random) {
             } else hear(seat, m, now);
             return;
           }
+          if (watchers.includes(line)) {
+            if (m.k === 'bye') {
+              watchers = watchers.filter(w => w !== line);
+              line.close();
+            }
+            return;
+          }
+          if (m.k === 'watch') {
+            if (!seats.length) return no('gone');
+            if (watchers.length >= WATCHERS) return no('full');
+            watchers.push(line);
+            show(line, roomFor(-1));
+            if (S) start(line, -1);
+            return;
+          }
           if (m.k !== 'hi' || typeof m.key !== 'string' || m.key.length < 16) return;
           const { key } = m;
           const old = seats.find(s => s.key === key);
@@ -188,11 +222,12 @@ export function createRoom(dice: () => number = Math.random) {
           }
           busy = now;
           tellRoom();
-          if (S && seat.boat) start(seat);
+          if (S && seat.boat) startSeat(seat);
         },
         /** True once they are in, so that connections which never say hi can be dropped. */
-        met: () => !!seat,
+        met: () => !!seat || watchers.includes(line),
         gone(now: number) {
+          watchers = watchers.filter(w => w !== line);
           if (!seat || seat.line !== line) return;
           seat.line = null;
           seat.left = now;
@@ -210,6 +245,7 @@ export function createRoom(dice: () => number = Math.random) {
       if (!seats.some(s => s.line || now - s.left < GRACE)) {
         seats = [];
         S = null;
+        dismiss('gone');
         return false;
       }
       if (!S && now - busy > IDLE) {
@@ -218,6 +254,7 @@ export function createRoom(dice: () => number = Math.random) {
           s.line?.close();
         }
         seats = [];
+        dismiss('idle');
         return false;
       }
       if (!S) return true;
@@ -235,6 +272,7 @@ export function createRoom(dice: () => number = Math.random) {
           s.line?.send(`{"k":"s","m":${s.spare},${rest}`);
           s.spare = null;
         }
+      for (const w of watchers) w.send(`{"k":"s","m":null,${rest}`);
       if (!done && (S.boats.every(b => !b.human || b.finish) || S.t > LONGEST)) {
         done = S.t;
         busy = now;
