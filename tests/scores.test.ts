@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createBoard } from '../src/board.ts';
 import { createCloud } from '../src/cloud.ts';
+import { reason } from '../worker/refuse.ts';
 import { scores } from './helpers.ts';
 
 const SITE = 'https://duck.example';
@@ -121,4 +122,36 @@ test('two devices share one board, and a score set offline is sent later', async
   openB();
   await settle();
   assert.equal((await list(handle)).length, 2);
+});
+
+test('when the free allowance runs out, scores wait on this device and are shared once it is back', async () => {
+  const kept = new Map<string, string>();
+  const store = { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string) => void kept.set(k, v) };
+  const handle = scores();
+  let closed = true;
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init) =>
+    closed ? Response.json({ error: 'cap' }, { status: 503 }) : handle(new Request(url as string, init));
+  const settle = () => new Promise(r => setTimeout(r, 20));
+  try {
+    const board = createBoard(store, () => {}, createCloud(`${SITE}/api/runs`, store));
+    await settle();
+    assert.match(board.where(), /closed for the day/);
+    const { key, free, ...mine } = run();
+    board.add(mine);
+    await settle();
+    assert.equal((await list(handle)).length, 0);
+    closed = false;
+    board.refresh();
+    await settle();
+    assert.match(board.where(), /shared with everyone/);
+    assert.equal((await list(handle)).length, 1);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("Cloudflare's daily limit is told apart from other trouble", () => {
+  assert.equal(reason(new Error('Exceeded allowed duration in Durable Objects free tier.')), 'cap');
+  assert.equal(reason(new Error('Durable Object is overloaded. Too many requests queued.')), 'down');
 });

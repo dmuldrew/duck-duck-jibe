@@ -1,7 +1,9 @@
 // The Cloudflare site. Cloudflare serves the game's files itself and only asks this when nothing matches, which is how the leaderboards and the races with friends are reached.
 import { DurableObject } from 'cloudflare:workers';
 import type { Context, State } from 'cloudflare:workers';
+import type { ToPlayer } from '../src/wire.ts';
 import { BEAT, createRoom } from './room.ts';
+import { reason } from './refuse.ts';
 import { createScores } from './scores.ts';
 
 /** One small server with its own database. Every pull request preview gets a separate one, so test scores never reach the real boards. */
@@ -57,16 +59,35 @@ export class Room extends DurableObject {
   }
 }
 
+/** A refused connection can't say why to a web page, so this connects just long enough to tell it. */
+function turnAway(e: unknown) {
+  console.error('No room:', e); // Cloudflare's own words, for its logs
+  const { 0: theirs, 1: ours } = new WebSocketPair();
+  ours.accept();
+  ours.send(JSON.stringify({ k: 'no', why: reason(e) } satisfies ToPlayer));
+  ours.close(1000);
+  return new Response(null, { status: 101, webSocket: theirs } as ResponseInit);
+}
+
 export default {
-  fetch(request: Request, _env: unknown, ctx: Context) {
+  async fetch(request: Request, _env: unknown, ctx: Context) {
     const url = new URL(request.url);
     const [, code] = /^\/api\/rooms\/([a-z]{6})$/.exec(url.pathname) ?? [];
     if (code) {
       if (request.headers.get('upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
       if (request.headers.get('origin') !== url.origin) return new Response('Wrong site', { status: 403 });
-      return ctx.exports.Room.getByName(code).fetch(request);
+      try {
+        return await ctx.exports.Room.getByName(code).fetch(request);
+      } catch (e) {
+        return turnAway(e);
+      }
     }
     if (!url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
-    return ctx.exports.Leaderboard.getByName('main').fetch(request);
+    try {
+      return await ctx.exports.Leaderboard.getByName('main').fetch(request);
+    } catch (e) {
+      console.error('No leaderboards:', e);
+      return Response.json({ error: reason(e) }, { status: 503, headers: { 'cache-control': 'no-store' } });
+    }
   },
 };

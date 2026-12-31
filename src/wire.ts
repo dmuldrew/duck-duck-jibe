@@ -15,7 +15,8 @@ export type ToRoom =
   /** Moves up to step n. Steps that are left out were the same as the one before. */
   | { k: 'in'; n: number; i: Move[] }
   | { k: 'bye' };
-export type No = 'gone' | 'full' | 'taken' | 'idle';
+/** Why there is no place in a room. cap = Cloudflare's free allowance for the day is used up, down = its server isn't working. */
+export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down';
 /** From the room to the player's device. */
 export type ToPlayer =
   | { k: 'no'; why: No }

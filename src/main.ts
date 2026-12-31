@@ -2854,13 +2854,17 @@ const leave = () => {
   remember(null);
   wear(NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic);
 };
-const APART: Record<No | 'lost', string> = {
+const APART: Record<Exclude<No, 'cap'> | 'lost', string> = {
   gone: 'That race is over. Start a new one and send your friend the link.',
   full: 'That race already has two sailors.',
   taken: 'That did not work. Try again.',
   idle: 'Nobody started the race, so it was closed.',
+  down: 'Races with friends are not working right now. Try again later.',
   lost: 'Lost the connection to the race. Check your internet and try again.',
 };
+/** When Cloudflare's daily allowance starts again: midnight UTC, in the player's own time. */
+const reopens = () =>
+  new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 function drawFriends() {
   const here = crew?.crew.filter(q => q.here).length ?? 0;
   text(
@@ -2913,7 +2917,10 @@ function connect(code: string, make: boolean) {
     over(why) {
       const sailing = mode === 'race' || mode === 'pause';
       leave();
-      snag = APART[why];
+      snag =
+        why === 'cap'
+          ? `The lake is full for today, so races with friends are closed until ${reopens()}. You can still race the computer boats.`
+          : APART[why];
       if (sailing) menu();
       if (mode === 'end') sync?.over();
       else {
