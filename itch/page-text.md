@@ -15,20 +15,22 @@
 
 ## Description (copy from here down)
 
-Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks who were here first.
+**Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks who were here first.**
 
 Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced spinnaker on the way back down. Then deal with everybody else on the lake.
 
-New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
+A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
+
+**New to sailing?** Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
 
 **On the water**
 
-- Ducks. Startle one and you owe it an apology and two full spins.
-- Paddle boarders. They travel with dogs, a furious cat, mischievous otter, parrot companions, and a raccoon out there just living its best life.
-- A goose who has taken over somebody's board.
-- A seagull who steals beer and facilitates the chaos.
-- A float plane. When the lights flash, get out of the lane.
-- The race committee. They can be bribed.
+- **Ducks.** Startle one and you owe it an apology and two full spins.
+- **Paddle boarders.** They travel with dogs, a furious cat, mischievous otter, parrot companions, and a raccoon out there just living its best life.
+- **A goose** who has taken over somebody's board.
+- **A seagull** who steals beer and facilitates the chaos.
+- **A float plane.** When the lights flash, get out of the lane.
+- **The race committee.** They can be bribed.
 
 **Fowl Play**
 
@@ -44,26 +46,8 @@ Too well behaved to win? Skip the race. You get three minutes on the lake, no sp
 
 Every night has its own costumes, sails, scenery, music and surprise. Yes, the ducks dress up too.
 
-- Theme nights: Classic sunset, Tropical (a giant flamingo gets loose), Pirate (dodge the cannonballs, grab the treasure) and Toga (Neptune does favors).
-- Special events: Fourth of July, Halloween (shake off the ghost boat), Holiday lights (do not knock Santa in) and New Year's Eve (midnight strikes on lap two).
-
-**Play with a game controller**
-
-Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. Pair it with your phone or computer, open the game and press any button. This is new, so expect a few rough edges.
-
-| What it does                                  | Button                         |
-| --------------------------------------------- | ------------------------------ |
-| Steer                                         | Left stick                     |
-| Trim the sail yourself                        | Right stick, up or down        |
-| Go back to auto trim                          | Press the right stick          |
-| Ease the sail in a gust (hold)                | Any shoulder button or trigger |
-| Spinnaker up or down                          | Top or left button             |
-| Say sorry, then give a beer to skip the spins | Bottom or right button         |
-| Choose in menus                               | Bottom or right button         |
-| Change the view                               | View or −                      |
-| Pause                                         | Menu or +                      |
-
-If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
+- **Theme nights:** Classic sunset, Tropical (a giant flamingo gets loose), Pirate (dodge the cannonballs, grab the treasure) and Toga (Neptune does favors).
+- **Special events:** Fourth of July, Halloween (shake off the ghost boat), Holiday lights (do not knock Santa in) and New Year's Eve (midnight strikes on lap two).
 
 **How to play**
 
@@ -94,9 +78,25 @@ If there's no sound, tap the screen or press a key once. Browsers don't count a 
 
 The arrow keys can turn the view instead of sailing the boat. Switch them with the "Arrow keys" button on the start screen or pause menu, and sail with W, A, S and D.
 
-A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
+**Play with a game controller**
 
-Inspired by Seattle's Duck Dodge sailboat race, but not connected with it. The right-of-way rules are simplified, so please learn the real ones before you sail a real boat.
+Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. Pair it with your phone or computer, open the game and press any button. This is new, so expect a few rough edges.
+
+| What it does                                  | Button                         |
+| --------------------------------------------- | ------------------------------ |
+| Steer                                         | Left stick                     |
+| Trim the sail yourself                        | Right stick, up or down        |
+| Go back to auto trim                          | Press the right stick          |
+| Ease the sail in a gust (hold)                | Any shoulder button or trigger |
+| Spinnaker up or down                          | Top or left button             |
+| Say sorry, then give a beer to skip the spins | Bottom or right button         |
+| Choose in menus                               | Bottom or right button         |
+| Change the view                               | View or −                      |
+| Pause                                         | Menu or +                      |
+
+If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
+
+_Inspired by Seattle's Duck Dodge sailboat race, but not connected with it. The right-of-way rules are simplified, so please learn the real ones before you sail a real boat._
 
 **Credits**
 
