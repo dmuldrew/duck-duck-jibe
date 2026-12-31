@@ -38,9 +38,14 @@ export function createHelm() {
 }
 
 /** What this player should know, and what to do about it. */
-export function advice(S: Race, b: Boat): { t: string; act: string; bad: boolean } {
+export function advice(S: Race, b: Boat, sideways = false): { t: string; act: string; bad: boolean } {
   const say = (t: string, act = '', bad = false) => ({ t, act, bad });
-  if (S.t < (S.free ? -4 : -9)) return say('Left stick steers. Hold a shoulder button to ease the sail in a gust.');
+  if (S.t < (S.free ? -4 : -9))
+    return say(
+      sideways
+        ? 'The stick steers. Hold SL or SR to ease the sail in a gust.'
+        : 'Left stick steers. Hold a shoulder button to ease the sail in a gust.',
+    );
   if (b.finish) return say('');
   if (b.owe) {
     if (!b.sorry)
@@ -59,7 +64,7 @@ export function advice(S: Race, b: Boat): { t: string; act: string; bad: boolean
   }
   const near = S.puff.on && !b.dry && Math.hypot(b.x - S.puff.x, b.z - S.puff.z) < 55;
   if (b.load > 2.2 || (b.tip > 0.25 && b.ease < 0.5))
-    return say('Gust! Ease the sail until it passes.', 'Hold a shoulder button', true);
+    return say('Gust! Ease the sail until it passes.', sideways ? 'Hold SL or SR' : 'Hold a shoulder button', true);
   if (b.strain > 0.3 && b.kite > 0.3) return say('Too close to the wind!', 'Drop spinnaker', true);
   if (near) return say('', 'Hold to ease sail');
   if (b.twa < 33) return say('Pointing into the wind. Turn until the sail fills.');

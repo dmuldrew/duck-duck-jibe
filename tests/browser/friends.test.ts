@@ -9,7 +9,7 @@ import type { Browser } from 'playwright';
 import { build, preview } from 'vite';
 import type { ToPlayer } from '../../src/wire.ts';
 import { BEAT, createRoom } from '../../worker/room.ts';
-import { fakePads, setPad, tapPad } from './pads.ts';
+import { fakePads, frames, setPad, tapPad } from './pads.ts';
 
 type Room = ReturnType<typeof createRoom>;
 
@@ -257,6 +257,44 @@ test('two controllers plugged into the TV race with no phones', () =>
     await tapPad(tv, 2, 0);
     await setPad(tv, 2, [], [1, 0, 0, 0]);
     await tv.waitForFunction(() => !window.duck.S.boats[1].robot && window.duck.S.boats[1].rudder > 0.9);
+  }));
+
+test('two people share a pair of Joy-Cons on the TV', () =>
+  lake(async (site, visit) => {
+    const tv = await visit(new URL('watch', site).href);
+    await fakePads(tv);
+    await tv.reload();
+    await tv.click('#wnew');
+    await tv.locator('#wbig', { hasText: /./ }).waitFor();
+    const hold = async (held: number[], axes?: number[]) => {
+      await setPad(tv, 0, held, axes, true);
+      await frames(tv);
+    };
+    const here = (t: string) => tv.locator('#wsay', { hasText: t }).waitFor();
+
+    await hold([1]); // an ordinary press only brings up the choice
+    await tv.locator('#wpair').waitFor();
+    assert.equal(await tv.locator('#wstart').isVisible(), false);
+    await hold([4, 5]); // one player with both
+    await here('Player 1 is here');
+    await hold([18, 19]); // the left one alone, in the same place
+    await hold([20, 21]); // then the right one
+    await here('Player 1 and Player 2 are here');
+    await hold([4, 5]); // back to one player
+    await here('Player 1 is here');
+    await hold([18, 19]);
+    await hold([20, 21]);
+    await here('Player 1 and Player 2 are here');
+    await hold([]);
+    await tv.waitForTimeout(800);
+    await hold([1]);
+    await tv.locator('.pane').nth(1).waitFor();
+    await tv.locator('.pane .note', { hasText: 'The stick steers' }).first().waitFor();
+    await hold([4, 5, 18, 19], [0, 1, 0, 1]); // and nothing splits or joins them now
+    await tv.waitForFunction(() => {
+      const [a, b] = window.duck.S.boats;
+      return a.rudder > 0.9 && a.easing && b.rudder < -0.9 && !b.easing;
+    });
   }));
 
 test('friends can play Fowl Play, with both scores on show', () =>

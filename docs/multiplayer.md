@@ -32,6 +32,10 @@ flowchart TB
   B1 -- "steering" --> C1
   C1 -- "what changed" --> B1
   C1 -- "what changed" --> D1
+
+  E1["<b>Game controllers</b><br/>plugged into the TV's computer"]
+  E1 -- "sticks and buttons" --> D1
+  D1 -- "each controller's steering" --> C1
 ```
 
 `worker/index.ts` only handles the first connection. After that, each device talks straight to its room over a WebSocket.
@@ -56,7 +60,7 @@ sequenceDiagram
 
 `/watch` shows every player's view at once, for a TV or laptop that everybody can see. Press New game there to set one up, or type in the code of a race that already exists. The code can also go in the address: `/watch?race=code`.
 
-A screen that watches says `watch` to the room instead of `hi`. It hears everything the players hear but has no seat, so it can't steer or start a race. The players do that on their own devices, so nobody has to walk up to the TV.
+A screen that watches says `watch` to the room instead of `hi`. It hears everything the players hear but has no seat, so it can't steer or start a race. The players do that on their own devices, or with [controllers plugged into the TV](#controllers-plugged-into-the-tv), so nobody has to walk up to it.
 
 A room set up by a player closes when the players leave. A room set up from the watch page (`watch` with `make`) stays open while a screen is watching, so the next people can join with the same code. It still closes after 15 minutes without a race.
 
@@ -69,6 +73,8 @@ The phone still sails its own copy of the race, but doesn't draw it. It works ou
 ## Controllers plugged into the TV
 
 A game controller connected to the TV's computer takes a seat of its own, over its own connection (`sit` in `src/watch.ts`). To the room it looks like any other player. The watch page has no copy of the race that runs ahead for it, so `src/helm.ts` only turns the sticks and buttons into moves, works off penalties and picks the words. The boat turns when the room's answer comes back, as it does on the TV with a phone.
+
+Chrome joins a left and a right Joy-Con into one controller. The panel asks what to do with a joined pair: L and R together seats it as one player, and SL and SR together seats that half on its own, held sideways. Players can change this until the race starts. `half` in `src/pad.ts` turns the stick and buttons.
 
 `src/pad.ts` reads the controllers here and in the normal game.
 

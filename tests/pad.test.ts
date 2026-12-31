@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHelm } from '../src/helm.ts';
-import { jolt, read } from '../src/pad.ts';
+import { half, isPair, jolt, read } from '../src/pad.ts';
 import type { Press, Raw } from '../src/pad.ts';
 import { DO, play } from '../src/wire.ts';
 import { quiet, run } from './helpers.ts';
@@ -26,6 +26,31 @@ test('swapped letters make no difference, and a worn stick stays straight', () =
 test('a sideways Joy-Con steers and eases with one stick and four small buttons', () => {
   const g = read({ mapping: 'standard', axes: [1, 0], buttons: raw([5]).buttons });
   assert.deepEqual([g.steer, g.trim, g.ease], [1, 0, true]);
+});
+
+test('each half of a pair of Joy-Cons works sideways', () => {
+  const pair = (buttons: number[], axes = [0, 0, 0, 0]): Raw => ({
+    mapping: 'standard',
+    axes,
+    buttons: Array.from({ length: 22 }, (_, i) => ({ pressed: buttons.includes(i), value: +buttons.includes(i) })),
+  });
+  assert.equal(isPair({ ...pair([]), id: 'Joy-Con L+R (STANDARD GAMEPAD Vendor: 057e Product: 200e)' }), true);
+  assert.equal(isPair({ ...raw(), id: 'Joy-Con (L)' }), false);
+  const press = (side: 'left' | 'right', i: number) => [...read(half(pair([i]), side)).down];
+  for (const i of [13, 14]) assert.deepEqual(press('left', i), ['sorry']);
+  for (const i of [12, 15]) assert.deepEqual(press('left', i), ['kite']);
+  for (const i of [1, 3]) assert.deepEqual(press('right', i), ['sorry']);
+  for (const i of [0, 2]) assert.deepEqual(press('right', i), ['kite']);
+  // rail up, the left one's stick goes right when its own down is pushed, and the right one's when its own up is
+  assert.equal(read(half(pair([], [0, 1, 0, 0]), 'left')).steer, 1);
+  assert.equal(read(half(pair([], [0, 0, 0, -1]), 'right')).steer, 1);
+  assert.deepEqual([...read(half(pair([], [-1, 0, 0, 0]), 'left')).down], ['down']);
+  assert.deepEqual([...read(half(pair([], [0, 0, 1, 0]), 'right')).down], ['down']);
+  // one player's buttons do nothing for the other
+  for (const i of [18, 19, 6]) {
+    assert.equal(read(half(pair([i]), 'left')).ease, true);
+    assert.equal(read(half(pair([i]), 'right')).ease, false);
+  }
 });
 
 test('an unknown controller never trims by accident', () => {

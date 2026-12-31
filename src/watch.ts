@@ -8,7 +8,7 @@ import { advice, createHelm } from './helm.ts';
 import { three } from './leaders.ts';
 import type { Row } from './leaders.ts';
 import { NIGHTS } from './nights.ts';
-import { createMenuPad, createPads, jolt, silent } from './pad.ts';
+import { createMenuPad, createPads, isHalf, jolt, kind, silent } from './pad.ts';
 import { drawQR } from './qr.ts';
 import { createScene } from './scene.ts';
 import { create } from './sim.ts';
@@ -272,7 +272,13 @@ interface Seat {
   told: string;
 }
 let seats: Seat[] = [];
-const pads = createPads();
+const pads = createPads((was, now) => {
+  // a pair of Joy-Cons was split or joined: the first player keeps their place, and a second one has nothing left to hold
+  const [first, ...rest] = seats.filter(s => was.includes(s.pad));
+  if (first) first.pad = now;
+  for (const s of rest) s.link.leave();
+  seats = seats.filter(s => !rest.includes(s));
+});
 const menuPad = createMenuPad();
 /** The controller that pressed New game, which joins as soon as there is a game. */
 let eager: number | null = null;
@@ -321,7 +327,8 @@ function sit(pad: number) {
 $('wgo').onclick = () => seats[0]?.link.send({ k: 'go' });
 $('wfowl').onclick = () => seats[0]?.link.send({ k: 'go', fowl: true });
 function handlePads(dt: number) {
-  const all = pads.poll();
+  const all = pads.poll(!crew?.racing);
+  show('wpair', !!crew?.tv && !crew.racing && all.some(p => p.pair));
   menuPad(null, dt);
   for (const p of all) {
     const seated = seats.some(s => s.pad === p.index);
@@ -331,13 +338,15 @@ function handlePads(dt: number) {
     }
     if (crew?.tv && !seated) {
       // a controller that comes back can have a new number, and takes the place it had
-      const lost = seats.find(s => !all.some(q => q.index === s.pad));
+      if (p.pair === 'undecided') continue; // the panel asks whether they are sharing it
+      const gone = seats.filter(s => !all.some(q => q.index === s.pad));
+      const lost = gone.find(s => kind(s.pad) === kind(p.index)) ?? gone[0];
       if (lost) lost.pad = p.index;
       else if (!crew.racing && crew.crew.length < SEATS) sit(p.index);
     } else if (!seats.some(s => s.pad === p.index && performance.now() - s.sat < 700)) {
       // not the same press that joined
       if (seated || !crew) menuPad(p, dt);
-      if (link && !crew) eager = p.index;
+      if (link && !crew && p.pair !== 'undecided') eager = p.index;
     }
   }
   if (!sync || ended) return;
@@ -353,7 +362,7 @@ function handlePads(dt: number) {
       s.sent = sig;
       s.at = now;
     }
-    const words = advice(S, b);
+    const words = advice(S, b, isHalf(s.pad));
     const told = JSON.stringify(words);
     if (told !== s.told) {
       s.link.send({ k: 'tell', ...words });
