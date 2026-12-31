@@ -1,0 +1,65 @@
+# itch.io page for Duck, Duck, Jibe
+
+## Settings
+
+- **Title:** Duck, Duck, Jibe
+- **Short description:** A funny sailing race on Seattle's Lake Union. Dodge the ducks. Bribe the committee.
+- **Kind of project:** HTML
+- **Pricing:** No payments
+- **Upload:** the `html5` one, sent by `.github/workflows/itch.yml` on every change to `main`, with "This file will be played in the browser" ticked
+- **Embed options:** Click to launch in fullscreen, with Mobile friendly ticked
+- **Genre:** Racing
+- **Tags:** sailing, funny, ducks, 3d, animals, seattle, arcade, singleplayer
+- **Generative AI:** Yes. Tick code, graphics, sound and text: Claude wrote the code that draws the boats and plays the music, and wrote the words. Only the duck recording and the old tunes came from people.
+- **Pictures:** cover, banner, run-game background and screenshots are in this folder
+
+## Description (copy from here down)
+
+It's sunset on Seattle's Lake Union. Five other boats want to win. The ducks are watching.
+
+Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced spinnaker on the way back down. Then deal with everybody else on the lake.
+
+**On the water**
+
+- Ducks. Startle one and you owe it an apology and two full spins.
+- Paddle boarders. They travel with dogs, a furious cat, mischievous otter, parrot companions, and a raccoon out there just living its best life.
+- A goose who has taken over somebody's board.
+- A seagull who steals beer and facilitates the chaos.
+- A float plane. When the lights flash, get out of the lane.
+- The race committee. They can be bribed.
+
+**Fowl Play**
+
+Too well behaved to win? Skip the race. You get three minutes on the lake, no spins and no apologies, and every bad deed scores.
+
+- Soak paddle boarders, ram the other boats and pick a fight with a float plane.
+- Leave the ducks alone. Every one you startle costs you points.
+- The other boats see you coming and dodge. Each one only scores once.
+- Every beer you swipe adds 30 seconds, and seagulls fly in with more.
+- Your crimes go on the black duck leaderboard. Get enough points and you're banned from the lake.
+
+**Pick a race night**
+
+Every night has its own costumes, sails, scenery, music and surprise. Yes, the ducks dress up too.
+
+- Theme nights: Classic sunset, Tropical (a giant flamingo gets loose), Pirate (dodge the cannonballs, grab the treasure) and Toga (Neptune does favors).
+- Special events: Fourth of July, Halloween (shake off the ghost boat), Holiday lights (do not knock Santa in) and New Year's Eve (midnight strikes on lap two).
+
+**How to play**
+
+- Drag the tiller to steer, or use A and D or the left and right arrow keys.
+- Drag the water to look around. To do it with the arrow keys instead, click "Arrow keys" on the start screen or pause menu.
+- Auto trim sets the sail for you. To do it yourself, press W or the up arrow to let it out, and S or the down arrow to pull it in. If the sail on the dial turns red, move it to the yellow line.
+- Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
+- Sail along the edge of the red wedge on the dial to go upwind.
+- When a strong gust hits, hold "ease sail" or press E.
+- Press K for the spinnaker and B to bribe the committee.
+- New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
+
+A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
+
+Inspired by Seattle's Duck Dodge sailboat race, but not connected with it. The right-of-way rules are simplified, so please learn the real ones before you sail a real boat.
+
+**Credits**
+
+Made with PlayCanvas. Duck quacks from a public-domain recording by squashy555 on Freesound. Sea tunes, Yankee Doodle and Auld Lang Syne are traditional. Jingle Bells is by James Pierpont and In the Hall of the Mountain King is by Edvard Grieg. The code, art, music arrangements and words were made with Claude, an AI model.

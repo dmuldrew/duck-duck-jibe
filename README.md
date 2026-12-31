@@ -6,6 +6,8 @@ Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced s
 
 **[Play it on itch.io](https://dmuldrew.itch.io/duck-duck-jibe)**
 
+![Racing downwind under a duck-faced spinnaker, with Mount Rainier and the Space Needle behind](itch/screenshot-1.png)
+
 ## On the water
 
 - Ducks. Startle one and you owe it an apology and two full spins.
@@ -14,6 +16,8 @@ Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced s
 - A seagull who steals beer and facilitates the chaos.
 - A float plane. When the lights flash, get out of the lane.
 - The race committee. They can be bribed.
+
+![A yellow float plane about to take off across the course in front of your boat](itch/screenshot-3.png)
 
 ## Fowl Play
 
@@ -105,4 +109,4 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 - In the browser's console, `duck.S` is the race being sailed, and `duckNight('pirate')` changes the night.
 - Tilt steering is switched off until it has had more testing. Set `TILT` to `true` in `src/main.ts` to try it.
 
-Every change to `main` is checked, built and uploaded to [itch.io](https://dmuldrew.itch.io/duck-duck-jibe) by `.github/workflows/itch.yml`.
+Every change to `main` is checked, built and uploaded to [itch.io](https://dmuldrew.itch.io/duck-duck-jibe) by `.github/workflows/itch.yml`. The text and pictures for that page are in [`itch/`](itch).
