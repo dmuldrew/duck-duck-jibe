@@ -66,6 +66,14 @@ In a room set up from the watch page, one player is enough, and phones and table
 
 The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. The TV makes the sound and the phone stays quiet.
 
+## Controllers plugged into the TV
+
+A game controller connected to the TV's computer takes a seat of its own, over its own connection (`sit` in `src/watch.ts`). To the room it looks like any other player. The watch page has no copy of the race that runs ahead for it, so `src/helm.ts` only turns the sticks and buttons into moves, works off penalties and picks the words. The boat turns when the room's answer comes back, as it does on the TV with a phone.
+
+`src/pad.ts` reads the controllers here and in the normal game.
+
+## More views
+
 Up to four screens can watch one race. `scene.split` in `src/scene.ts` draws one view for each player, two to a row. The page expects a computer with a graphics chip: it starts at full quality, lowers the sharpness only if the frame rate drops, and says so when the browser is drawing without one.
 
 ## Joining

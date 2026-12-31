@@ -45,17 +45,17 @@ const random = (letters: string, n: number) =>
 /** No vowels, so a code never spells anything. */
 export const newCode = () => random('bcdfghjkmnpqrstvwxz', 6);
 
-/** Tells the room that this is the same person after a reload. Each tab is its own person. */
-function ticket() {
+/** Tells the room that this is the same person after a reload. Each tab is its own person, and so is each controller on a TV. */
+function ticket(slot: string) {
   let key: string | null = null;
   try {
-    key = sessionStorage.getItem('duck-seat');
+    key = sessionStorage.getItem('duck-seat' + slot);
   } catch {
     // private browsing
   }
   key ||= random('0123456789abcdef', 32);
   try {
-    sessionStorage.setItem('duck-seat', key);
+    sessionStorage.setItem('duck-seat' + slot, key);
   } catch {
     // a reload will count as someone new
   }
@@ -77,7 +77,7 @@ interface Hopes {
   back(on: boolean): void;
 }
 
-/** Connects as a player. */
+/** Connects as a player. slot = which of several players on this device. */
 export function openLink(
   rooms: string,
   code: string,
@@ -85,8 +85,9 @@ export function openLink(
   name: () => string,
   easy: boolean,
   on: Hopes,
+  slot = '',
 ): Link {
-  const key = ticket();
+  const key = ticket(slot);
   return dial(rooms, code, met => ({ k: 'hi', name: name(), key, make: make && !met, easy }), on);
 }
 /** Connects as a screen that only watches. make = set up a new game for others to join. */

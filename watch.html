@@ -21,13 +21,15 @@
     <div id="wcount" class="big"></div>
     <div id="watch" class="sheet"
       ><div class="panel"
-        ><h2 id="wtitle">Watch a race</h2><p id="wsay" role="status"></p><ol id="wlist" hidden></ol
+        ><h2 id="wtitle">Watch a race</h2><p id="wsay" role="status"></p><p id="wquiet"></p><ol id="wlist" hidden></ol
         ><p id="wslow" hidden
           >This browser is drawing without a graphics chip, so the race may be jerky. Look for "graphics acceleration"
           in its settings, or use another computer.</p
         ><div id="wscan" class="scan" hidden
           ><svg id="wqr" role="img" aria-label="Code to scan with a phone camera"></svg
           ><b id="wbig" class="code"></b></div
+        ><div id="wstart" class="row" hidden
+          ><button class="go" id="wgo">Start race</button><button class="go" id="wfowl">Fowl Play</button></div
         ><button class="go" id="wnew" autofocus>New game</button
         ><button id="wsound" aria-pressed="true" hidden>Sound on</button
         ><form id="wform" class="row"

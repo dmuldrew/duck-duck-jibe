@@ -146,6 +146,7 @@ button {
   touch-action: manipulation;
 }
 button:focus-visible,
+.picked:focus,
 [role='slider']:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
@@ -1789,6 +1790,12 @@ button:active {
 }
 #watch p {
   margin: 0;
+}
+#watch #wgo {
+  background: var(--duck);
+}
+#watch p:empty {
+  display: none;
 }
 #watch form {
   justify-content: center;
