@@ -12,7 +12,8 @@ export const three = (id: string, rows: Row[], none: string) => {
       const s = document.createElement('span');
       if (mine) li.className = 'you';
       s.textContent = name;
-      li.style.flexShrink = name.length > 10 ? '1' : '0';
+      // Short of room, the longer names give up the most, and the shortest stay whole.
+      li.style.flexShrink = `${Math.max(0, name.length - 5)}`;
       li.append(n, s, v);
       return li;
     }),

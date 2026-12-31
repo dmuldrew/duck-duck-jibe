@@ -1671,6 +1671,7 @@ button:active {
   max-width: calc(50% - 9vmin);
 }
 #wlead b {
+  flex: none;
   color: #9fe3f2;
   font-size: 0.87em;
 }
@@ -1695,6 +1696,12 @@ button:active {
 }
 #wlead li.you {
   color: var(--duck);
+}
+/* less room beside the clock: only the top three, since each view shows its own player's place */
+@media (max-aspect-ratio: 8/5) {
+  #wlead li:nth-child(n + 4) {
+    display: none;
+  }
 }
 /* no room for both lists on a tall, narrow screen */
 @media (max-aspect-ratio: 1) {
