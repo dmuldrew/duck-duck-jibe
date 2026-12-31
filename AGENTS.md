@@ -1,0 +1,82 @@
+# Working on Duck, Duck, Jibe
+
+For anyone changing the game, person or AI agent. The [README](README.md) says how to run it, what each file does and which units it uses. This file is about keeping it feeling like the same game.
+
+**Agents: never push or merge to `main` without asking Daniel first.** Every change to `main` is published to itch.io straight away. Work on a branch and open a pull request. A yes covers that one change, not later ones.
+
+## The feel
+
+It's a funny sailing race at sunset that quietly teaches real sailing. Keep it easy to pick up, light and a little absurd. The lake is full of trouble, but nobody gets hurt and the ducks have the moral high ground.
+
+If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They were chosen on purpose.
+
+### Ducks, boards and Jimothy
+
+- Startling a duck is always bad. In a race you owe an apology and two full spins. In Fowl Play it costs 3 points.
+- Jimothy the raccoon can't be knocked off his board. He wobbles and you bounce. He is worth nothing: no points and no penalty.
+
+### Penalties
+
+- Penalty spins are a little wide, not on the spot. `spin` in `src/sim.ts` sets this.
+- With a beer aboard, auto spin waits three seconds so you can bribe the committee instead.
+- Beer can't buy off an apology. Sorry buttons press themselves after three seconds.
+
+### Fowl Play
+
+- It lasts three minutes. Each beer adds 30 seconds, and seagulls bring more.
+- There are no spins and no apologies.
+- Each boat scores once.
+
+### Controls
+
+- W or up lets the sail out. S or down pulls it in.
+- A and D always steer. The arrow keys steer and trim by default, and turning the view with them is an option.
+- Everything must work by touch as well as by keyboard.
+- Tilt steering stays off (`TILT` in `src/main.ts`) until it has been tested more.
+
+## Words
+
+- The duck teaches "How to sail" in short, dry, funny lines. The best joke also explains something true about sailing: "There are no brakes. I checked. So did several docks."
+- In a lesson, the plain text (`p`) teaches and the duck's line (`q`) jokes. A reader who skips the joke should still learn the skill.
+- Messages during a race are read while steering. Keep them to a sentence or two, and say what to do: "Too shallow. Turn back to the lake."
+- Use plain words and American spelling for anything players read. Explain a sailing term or leave it out.
+- Daniel edits the wording closely. Don't reword existing lines in passing, and list new or changed lines in the pull request.
+
+## Looks
+
+- Simple, flat-shaded shapes in warm sunset colors. Build them in code from `src/solid.ts`. Sail art is drawn in code too. Don't add image or model files.
+- Daniel plans to add a stylized photogrammetry model of the shore and buildings later. Leave that to Daniel unless asked.
+- Race nights change the costumes, sails, scenery, music and one surprise. They don't change the basic rules.
+- Sails must be on the correct side for the wind, in the game, lesson drawings and screenshots. The sail swings out on the side away from the wind: wind from the left, sail on the right.
+
+## Keep it smooth
+
+- The game must stay smooth on an iPad. Test anything that adds shapes, effects or work on every frame, and say in the pull request what you tested on.
+- Join still shapes into one mesh with `Solid()`, so they are drawn together.
+- The game lowers its sharpness when a device struggles. That is a safety net, not room to spend.
+
+## Code
+
+- `src/sim.ts` and `src/nights.ts` hold the rules. Keep drawing and web page code out of them, so they run in tests. `src/scene.ts` draws the race and never changes it.
+- The same seed must always give the same race. In those two files use the seeded dice, never `Math.random()` or the clock.
+- The race moves in steps of 1/60 second. Don't tie the rules to the frame rate.
+- When something happens on the lake, emit an event. `src/main.ts` turns events into words, sound and points.
+- Numbers that set how sailing feels are in `T` at the top of `src/sim.ts`. Points for mischief are in `DEEDS` in `src/main.ts`.
+- Shared types go in `src/types.ts`. Type checking is strict, so avoid `any`.
+- Comments are short, plain sentences that say why.
+- `src/lakeunion.ts` and `src/ducks.ts` are baked data. Don't edit them by hand.
+- The game works offline and keeps scores on the player's device. Don't add trackers, accounts or files loaded from other sites.
+
+## Before you open a pull request
+
+1. Run `npm run format`, `npm run check`, `npm test` and `npm run build`.
+2. Add a test in `tests/` when you change a rule.
+3. Play it. Sail a race, or Fowl Play if you changed that, and try a phone-sized window.
+4. For anything you can see, add a screenshot.
+5. Wait for Daniel's yes before merging.
+
+If players will notice the change, update these too:
+
+- The How to sail lessons in `src/school.ts`.
+- The README and `itch/page-text.md`, which share the same description. The itch.io page doesn't update itself, so remind Daniel to paste the new text in.
+- `public/CREDITS.txt`, for any new sound, font, tune or data. Check that its license allows it.
