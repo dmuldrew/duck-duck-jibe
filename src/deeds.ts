@@ -1,6 +1,6 @@
 // Black duck points. Duck Dodge gives its black duck for general outrageousness, so every boat's misdeeds are counted, for the first ten minutes of a race.
 // In a game with friends the room keeps the score, so everyone sees the same one, even after a reload.
-import type { Boarder, Boat, Race, RaceEvent } from './types.ts';
+import type { Boat, Race, RaceEvent } from './types.ts';
 
 export const DEEDS: Record<string, [points: number, one: string, many: string]> = {
   crash: [4, 'crash', 'crashes'],
@@ -27,16 +27,12 @@ export const DEEDS: Record<string, [points: number, one: string, many: string]> 
 /** The boat an event is about. For a bump, that is whoever is to blame. */
 export const boatOf = (e: RaceEvent) => (e.type === 'bump' ? e.fault : 'b' in e ? e.b : null);
 
-/** Whether soaking this paddle boarder scores in Fowl Play. Jimothy and the goose are worth nothing, so nothing should point players at them. */
-export const worth = (p: Boarder) => p.pals !== 'raccoon' && p.pals !== 'goose';
-
 /** Whose score an event counts towards, and as which deed, or null when it doesn't count. */
 export function deedOf(S: Race, e: RaceEvent): { b: Boat; k: string } | null {
   const k = e.type === 'bump' ? (e.hard ? 'crash' : 'bump') : e.type === 'plane' ? e.why : e.type;
   const b = boatOf(e);
   if (!b || !DEEDS[k] || b.finish || (S.t > 600 && !S.free) || (k === 'beer' && !S.free)) return null;
   if (S.free && b.human && b.robot) return null; // nobody is on board to take the credit
-  if (S.free && e.type === 'splash' && !worth(e.p)) return null;
   return { b, k };
 }
 export function credit(b: Boat, k: string) {

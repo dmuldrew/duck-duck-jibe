@@ -153,6 +153,7 @@ export function jolt(e: RaceEvent, b: Boat) {
     boarded: 0.7,
     aground: 0.6,
     splash: 0.5,
+    goose: 0.5,
     duck: 0.5,
     boing: 0.5,
     jimothy: 0.4,

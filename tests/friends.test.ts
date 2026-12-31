@@ -407,6 +407,7 @@ for (const free of [0, 180])
         S.gusts,
         S.beers,
         [S.gull],
+        [S.goose],
         [S.plane],
         [S.mail],
       ];

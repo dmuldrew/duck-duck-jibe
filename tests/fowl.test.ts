@@ -1,7 +1,6 @@
 // Fowl Play: three minutes with no rules.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deedOf } from '../src/deeds.ts';
 import { create } from '../src/sim.ts';
 import { happened, put, quiet, run } from './helpers.ts';
 
@@ -28,24 +27,6 @@ test('nobody owes a spin or an apology', () => {
   put(me, d.x, d.z + 3, 0, 5);
   run(S, 0.5);
   assert.ok(S.events.some(e => e.type === 'duck' && e.b === me));
-  assert.deepEqual([me.owe, me.sorry], [0, true]);
-});
-
-test('the goose is worth nothing, and the orange tag never points at it', () => {
-  const { S, me } = quiet({ free: 180 });
-  const soak = (pals: string) => {
-    const p = S.boarders.find(p => p.pals === pals)!;
-    S.events.length = 0;
-    p.cool = 0;
-    put(me, p.x, p.z + 2, 0);
-    const target = S.target(me);
-    S.step(1 / 60);
-    const splash = S.events.find(e => e.type === 'splash')!;
-    p.cool = 1e9;
-    return { fell: p.swim > 0, target: target.name, deed: deedOf(S, splash)?.k };
-  };
-  assert.deepEqual(soak('goose'), { fell: true, target: 'open water', deed: undefined });
-  assert.deepEqual(soak('otter hen'), { fell: true, target: 'paddle boarder', deed: 'splash' });
   assert.deepEqual([me.owe, me.sorry], [0, true]);
 });
 

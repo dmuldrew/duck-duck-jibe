@@ -242,7 +242,6 @@ export interface Boarder extends Point {
   /** A shove, dying away. */
   kx: number;
   kz: number;
-  honk: number;
   /** Jimothy wobbles until this time. */
   wob: number;
   met?: boolean;
@@ -272,6 +271,19 @@ export interface Gull extends Point {
   climb: number;
   can: boolean;
   b: Boat | null;
+}
+/** The Canada goose. It flies in, takes somebody's paddle board for a while, and leaves. */
+export interface Goose extends Point {
+  /** The board it is heading for or sitting on. */
+  p: Boarder | null;
+  mode: 'away' | 'in' | 'sit' | 'out';
+  y: number;
+  h: number;
+  /** Seconds until it comes, or goes. */
+  t: number;
+  climb: number;
+  /** No more honking at boats until this time. */
+  honk: number;
 }
 export interface Beer extends Point {
   /** Seconds until it is back. 0 = floating there now. */
@@ -432,6 +444,8 @@ export type RaceEvent =
   | { type: 'duck'; b: Boat; d: Duck }
   | { type: 'splash'; b: Boat; p: Boarder; more: boolean }
   | { type: 'jimothy'; b: Boat; p: Boarder }
+  /** The goose took a board. No boat had anything to do with it. */
+  | { type: 'evict'; p: Boarder }
   | { type: 'plane'; b: Boat; why: PlaneTrouble }
   | { type: 'bribe'; b: Boat; n: number; all: boolean }
   | { type: 'aground'; b: Boat; what: Bank }
@@ -447,6 +461,7 @@ export type RaceEvent =
         | 'beer'
         | 'gull'
         | 'honk'
+        | 'goose'
         | 'sighting'
         | 'flat'
         | 'rode'
@@ -515,6 +530,7 @@ export interface Race {
   puff: Puff;
   beers: Beer[];
   gull: Gull;
+  goose: Goose;
   mail: Courier;
   plane: Plane;
   guest: Guest | null;

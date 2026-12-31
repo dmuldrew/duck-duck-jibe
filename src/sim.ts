@@ -1,6 +1,5 @@
 // Duck, Duck, Jibe prototype: wind, sailing and race rules. No drawing here, so it can run in Node for tests.
 // Units: metres, seconds, radians. x = east, z = south. Heading 0 = north, clockwise positive.
-import { worth } from './deeds.ts';
 import { visit } from './nights.ts';
 import type {
   Approach,
@@ -15,6 +14,7 @@ import type {
   EventData,
   EventType,
   Gang,
+  Goose,
   Gull,
   Line,
   Lookout,
@@ -97,7 +97,7 @@ const COURSE: Course = {
     { name: 'bottom buoy', x: 8, z: 120, out: [0, 1] },
   ],
 };
-const PALS = ['dog0', 'duck parrot', 'cat', 'dog1', 'raccoon', 'dog2 duck', 'dog3 gull', 'goose', 'otter hen']; // who rides on each paddle board
+const PALS = ['dog0', 'duck parrot', 'cat', 'dog1', 'raccoon', 'dog2 duck', 'dog3 gull', '', 'otter hen']; // who rides on each paddle board
 const LANE = { x: 66, half: 14, z0: -150, z1: 165, buoys: [-140, -70, 0, 70, 140], dock: [168, -50] as Pair }; // float planes land and take off here, into the wind
 const FLEET = [
   // skill = share of best speed; gun = seconds after the start signal
@@ -158,6 +158,7 @@ function trimPower(boom: number, deg: number) {
 
 function create(opt: RaceOptions = {}): Race {
   const R = rng(opt.seed ?? 1);
+  const G = rng((opt.seed ?? 1) + 7919); // the goose rolls its own dice, so it doesn't change the rest of the race
   const easy = opt.easy ? 0.92 : 1;
   const friends = opt.friends ?? 0;
   const ph = [R() * 6, R() * 6, R() * 6];
@@ -355,7 +356,6 @@ function create(opt: RaceOptions = {}): Race {
         rest: 0,
         kx: 0,
         kz: 0,
-        honk: -99,
         wob: -99,
       };
       gang.mates.push(p);
@@ -377,6 +377,7 @@ function create(opt: RaceOptions = {}): Race {
     can: false,
     b: null,
   };
+  S.goose = { p: null, mode: 'away', x: 0, y: 0, z: 0, h: 0, t: 34 + G() * 8, climb: 0, honk: -99 };
   S.plane = { mode: 'away', t: 26 + R() * 14, x: LANE.x, z: 700, y: 60, h: 0, v: 0, held: 0, hot: false, hurt: 0 };
   const emit = <K extends EventType>(type: K, data: EventData<K>) => {
     S.events.push({ type, ...data } as unknown as RaceEvent);
@@ -469,7 +470,7 @@ function create(opt: RaceOptions = {}): Race {
   const preyOf = new Map<Boat, Boarder | null>();
   /** Someone playing Fowl Play. A person's boat that is sailing itself goes round the buoys instead, and scores nothing. */
   const loose = (b: Boat) => !!S.free && !!b.human && !b.robot;
-  const ripe = (o: Boarder) => worth(o) && !(o.swim > 0) && !(o.cool > S.t);
+  const ripe = (o: Boarder) => o.pals !== 'raccoon' && !(o.swim > 0) && !(o.cool > S.t);
   const hunt = (b: Boat): Target => {
     const far = (o: Point) => Math.hypot(o.x - b.x, o.z - b.z);
     const prey = preyOf.get(b);
@@ -1381,10 +1382,6 @@ function create(opt: RaceOptions = {}): Race {
       }
       if (b.human && q < T.duckWarn) {
         if (b.you) p.near = 1 - q / T.duckWarn;
-        if (q < 10 && p.pals === 'goose' && !(p.honk > S.t)) {
-          p.honk = S.t + 15;
-          emit('honk', { b });
-        }
       }
       if (q > T.boardScare) continue;
       if (p.pals === 'raccoon') {
@@ -1415,25 +1412,103 @@ function create(opt: RaceOptions = {}): Race {
     }
   }
 
+  /** Moves a bird straight towards a spot and says how far it had to go. */
+  function glide(g: Gull | Goose, x: number, y: number, z: number, step: number, v: number) {
+    const dx = x - g.x;
+    const dy = y - g.y;
+    const dz = z - g.z;
+    const d = Math.hypot(dx, dy, dz) || 0.01;
+    const k = Math.min(1, step / d);
+    g.x += dx * k;
+    g.y += dy * k;
+    g.z += dz * k;
+    g.climb = (dy / d) * v;
+    if (Math.hypot(dx, dz) > 0.5) g.h = Math.atan2(dx, -dz);
+    return d;
+  }
+
+  // The goose does as it likes. It flies in, takes a paddle board, sits there for a while and leaves, and then the owner climbs back on.
+  // It never lands beside a boat, so nobody is blamed for what it did. Sail into it and it leaves early.
+  function goose(g: Goose, dt: number) {
+    const leave = () => {
+      g.mode = 'out';
+      g.t = 11;
+      g.p = null;
+    };
+    const free = (p: Boarder) =>
+      p.pals !== 'raccoon' &&
+      !p.pals.includes('parrot') && // no room for two birds
+      !(p.swim > 0) &&
+      !(p.cool > S.t) &&
+      !S.boats.some(b => !b.finish && Math.hypot(b.x - p.x, b.z - p.z) < 16);
+    // One of the three nearest to somebody, so that it gets seen
+    const choose = () => {
+      const who = S.boats.filter(b => b.human);
+      const far = (p: Boarder) => Math.min(...who.map(b => Math.hypot(b.x - p.x, b.z - p.z)));
+      const near = S.boarders.filter(free).sort((a, b) => far(a) - far(b));
+      return near[Math.floor(G() * Math.min(3, near.length))] || null;
+    };
+    g.t -= dt;
+    if (g.mode === 'away') {
+      if (g.t > 0) return;
+      const p = choose();
+      if (!p) {
+        g.t = 5;
+        return;
+      }
+      const a = G() * TAU;
+      Object.assign(g, { mode: 'in', p, x: p.x + Math.sin(a) * 110, y: 24, z: p.z - Math.cos(a) * 110 });
+    } else if (g.mode === 'in') {
+      if (!free(g.p!)) g.p = choose(); // somebody got there first
+      const p = g.p;
+      if (!p) return leave();
+      const off = Math.hypot(p.x - g.x, p.z - g.z);
+      if (glide(g, p.x, 0.22 + Math.min(24, off * 0.25), p.z, 15 * dt, 15) < 0.4) {
+        Object.assign(g, { mode: 'sit', y: 0.22, t: 20 + G() * 8, climb: 0 });
+        p.swim = 7;
+        emit('evict', { p });
+      }
+    } else if (g.mode === 'sit') {
+      const p = g.p!;
+      p.swim = Math.max(p.swim, 2); // the owner stays in the water until the goose has gone
+      g.x = p.x;
+      g.z = p.z;
+      g.h = wrap(g.h + clamp(wrap(p.h - g.h), -3 * dt, 3 * dt));
+      for (const b of S.boats) {
+        if (b.finish || b.hold) continue;
+        const q = Math.hypot(b.x - p.x, b.z - p.z);
+        if (b.you && q < T.duckWarn) p.near = 1 - q / T.duckWarn;
+        if (b.human && q < 10 && !(g.honk > S.t)) {
+          g.honk = S.t + 15;
+          emit('honk', { b });
+        }
+        if (q > T.boardScare) continue;
+        if (b.owe < 360) {
+          b.owe = 360;
+          b.spun = 0;
+        }
+        if (b.human) {
+          b.sorry = false;
+          b.victim = 'board';
+          b.pals = 'goose';
+        }
+        emit('goose', { b });
+        return leave();
+      }
+      if (g.t <= 0) leave();
+    } else {
+      glide(g, g.x + Math.sin(g.h) * 20, Math.min(30, g.y + 9), g.z - Math.cos(g.h) * 20, 14 * dt, 14);
+      if (g.t <= 0) Object.assign(g, { mode: 'away', t: 22 + G() * 14 });
+    }
+  }
+
   // The seagull rides on the back of a board. Pass close with beer aboard and it helps itself to one.
   function gull(g: Gull, dt: number) {
     const p = g.p;
     const sx = p.x - Math.sin(p.h) * 1.25;
     const sz = p.z + Math.cos(p.h) * 1.25;
     g.t -= dt;
-    const to = (x: number, y: number, z: number, v: number) => {
-      const dx = x - g.x;
-      const dy = y - g.y;
-      const dz = z - g.z;
-      const d = Math.hypot(dx, dy, dz) || 0.01;
-      const k = Math.min(1, (v * dt) / d);
-      g.x += dx * k;
-      g.y += dy * k;
-      g.z += dz * k;
-      g.climb = (dy / d) * v;
-      if (Math.hypot(dx, dz) > 0.5) g.h = Math.atan2(dx, -dz);
-      return d;
-    };
+    const to = (x: number, y: number, z: number, v: number) => glide(g, x, y, z, v * dt, v);
     if (g.mode === 'sit') {
       Object.assign(g, { x: sx, y: 0.24, z: sz, h: p.h, climb: 0 });
       if (S.t > 0 && g.t <= 0) {
@@ -1816,6 +1891,7 @@ function create(opt: RaceOptions = {}): Race {
     for (const d of S.ducks) paddle(d, dt);
     for (const p of S.boarders) board(p, dt);
     gull(S.gull, dt);
+    goose(S.goose, dt);
     fly(S.plane, dt);
     S.laneFor = b => inLane(b, 8);
     for (const b of S.boats) {

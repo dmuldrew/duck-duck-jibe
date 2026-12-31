@@ -473,12 +473,23 @@ function gull(s: Solid) {
     s.ball(k * 0.05, 0.01, -0.02, 0.035, 0.01, 0.05, [244, 160, 60], 5);
   }
 }
-// A Canada goose who has taken over the board
-function goose(s: Solid) {
+// A Canada goose, standing at the origin, or in the air with its neck out and its feet tucked up
+function goose(s: Solid, flying = false) {
   s.ball(0, 0.56, 0.08, 0.25, 0.24, 0.46, [142, 116, 92], 11);
   s.ball(0, 0.5, -0.2, 0.2, 0.19, 0.24, [214, 198, 176], 9);
   s.ball(0, 0.56, 0.52, 0.13, 0.09, 0.16, WHITE, 7);
   s.ball(0, 0.6, 0.62, 0.09, 0.035, 0.14, INKY, 6);
+  if (flying) {
+    s.tube([0, 0.6, -0.28], [0, 0.68, -0.95], 0.1, 0.062, 8, INKY);
+    s.ball(0, 0.69, -1.02, 0.085, 0.08, 0.125, INKY, 9);
+    s.ball(0, 0.67, -1.17, 0.04, 0.03, 0.09, [40, 38, 42], 6);
+    for (const k of [1, -1]) {
+      s.ball(k * 0.055, 0.655, -1, 0.042, 0.06, 0.055, WHITE, 7);
+      s.ball(k * 0.068, 0.72, -1.08, 0.013, 0.015, 0.013, WHITE, 5);
+      s.tube([k * 0.09, 0.4, 0.2], [k * 0.09, 0.42, 0.62], 0.024, 0.022, 5, [60, 54, 52]);
+    }
+    return;
+  }
   s.tube([0, 0.6, -0.28], [0, 0.95, -0.42], 0.1, 0.068, 8, INKY);
   s.tube([0, 0.95, -0.42], [0, 1.24, -0.4], 0.068, 0.062, 8, INKY);
   s.ball(0, 1.27, -0.44, 0.085, 0.08, 0.125, INKY, 9);

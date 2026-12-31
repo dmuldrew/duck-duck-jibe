@@ -1,6 +1,7 @@
 // Right of way, collisions and penalties.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { deedOf } from '../src/deeds.ts';
 import { happened, put, quiet, run } from './helpers.ts';
 
 test('wind from the left gives way to wind from the right', () => {
@@ -129,6 +130,50 @@ test('Jimothy the raccoon stays on his board and nobody is penalised', () => {
   assert.equal(jimothy.swim, 0);
   assert.deepEqual([me.owe, me.sorry], [0, true]);
 });
+
+/** Waits for the goose to take a board, with nobody in its way. */
+function goosed(free = 0) {
+  const { S, me } = quiet({ free });
+  for (const p of S.boarders) p.cool = 0;
+  me.hold = true;
+  for (let i = 0; i < 60 * 90 && S.goose.mode !== 'sit'; i++) {
+    put(me, 0, -260, 0);
+    S.step(1 / 60);
+  }
+  assert.equal(S.goose.mode, 'sit');
+  return { S, me, p: S.goose.p! };
+}
+
+test('the goose takes a paddle board, stays a while, and the owner climbs back on', () => {
+  const { S, me, p } = goosed();
+  assert.equal(happened(S, 'evict'), 1);
+  assert.equal(happened(S, 'splash'), 0);
+  assert.notEqual(p.pals, 'raccoon');
+  run(S, 15);
+  assert.equal(S.goose.mode, 'sit');
+  assert.ok(p.swim > 0, 'still in the water');
+  run(S, 17);
+  assert.notEqual(S.goose.mode, 'sit');
+  assert.ok(p.swim <= 0, 'back on the board');
+  assert.deepEqual([me.owe, me.sorry, me.pts || 0], [0, true, 0], 'nobody is blamed for it');
+});
+
+for (const free of [0, 180])
+  test(`upsetting the goose sends it away and is worth nothing, ${free ? 'in Fowl Play' : 'in a race'}`, () => {
+    const { S, me, p } = goosed(free);
+    S.events.length = 0;
+    for (const q of S.boarders) q.cool = 1e9; // leave the goose's neighbors out of it
+    me.hold = false;
+    put(me, p.x, p.z + 2, 0);
+    S.step(1 / 60);
+    assert.equal(happened(S, 'goose'), 1);
+    assert.equal(S.goose.mode, 'out');
+    assert.ok(S.events.every(e => !deedOf(S, e)));
+    assert.deepEqual([me.owe, me.sorry], free ? [0, true] : [360, false]);
+    put(me, 0, -260, 0);
+    run(S, 8);
+    assert.ok(p.swim <= 0, 'back on the board');
+  });
 
 test('a landing plane costs you two spins and all your beer', () => {
   const { S, me } = quiet();
