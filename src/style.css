@@ -1803,6 +1803,7 @@ button:active {
 #wsay {
   order: -2;
 }
+#wcrew,
 #wpair {
   order: -1;
 }
@@ -1834,6 +1835,43 @@ button:active {
 #watch li span {
   flex: 1;
   text-align: left;
+}
+/* who has joined, big enough to read from the sofa */
+#watch #wcrew:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+/* wider, so that everyone fits in one row and the code to scan stays on the screen */
+#watch .panel:has(#wcrew:not([hidden])) {
+  width: min(max(720px, 92vmin), 100%);
+}
+@media (max-width: 720px) {
+  #watch #wcrew:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#watch #wcrew li {
+  display: block;
+  border: 2px solid transparent;
+  padding: 6px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: clamp(17px, 2.4vmin, 24px);
+  font-weight: 800;
+}
+#watch #wcrew .in,
+#watch #wcrew .wait {
+  background: var(--duck);
+}
+#watch #wcrew .wait {
+  opacity: 0.6;
+}
+#watch #wcrew .open {
+  border: 2px dashed #17303a55;
+  font-weight: 400;
 }
 
 @media (max-width: 1000px) {
