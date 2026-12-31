@@ -2,11 +2,13 @@
 import { points, pts } from './deeds.ts';
 import { badTrim, drawDial } from './dial.ts';
 import { $ } from './dom.ts';
-import { PARTY, findRooms, invited, linkTo, newCode, openWatch, readCode } from './friends.ts';
+import { PARTY, findRooms, invited, linkTo, newCode, openLink, openWatch, readCode } from './friends.ts';
 import type { Link } from './friends.ts';
+import { advice, createHelm } from './helm.ts';
 import { three } from './leaders.ts';
 import type { Row } from './leaders.ts';
 import { NIGHTS } from './nights.ts';
+import { createMenuPad, createPads, jolt, silent } from './pad.ts';
 import { drawQR } from './qr.ts';
 import { createScene } from './scene.ts';
 import { create } from './sim.ts';
@@ -69,7 +71,12 @@ const hush = (v: boolean) => {
   $('wsound').setAttribute('aria-pressed', String(!v));
 };
 $('wsound').onclick = () => hush(!quiet);
-for (const k of ['pointerup', 'keydown']) addEventListener(k, () => crew?.tv && speaker.wake());
+for (const k of ['pointerup', 'keydown'])
+  addEventListener(k, () => {
+    if (!crew?.tv) return;
+    speaker.wake();
+    text('wquiet', '');
+  });
 addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'm' && !(e.target instanceof HTMLInputElement)) hush(!quiet);
 });
@@ -144,13 +151,18 @@ const APART: Record<No | 'lost', string> = {
   lost: 'Lost the connection to the race. Check your internet and try again.',
 };
 const HOW = `Scan this with a phone, or open the game there, tap ${PARTY}, then Join with a code.`;
+/** Shown when a controller could join, with a word about sound once somebody has used one. */
+const PLUG = ' Or press a button on a controller connected to this screen.';
 function join(race: string, make = false) {
   snag = '';
+  stand();
   link?.leave();
   link = openWatch(rooms!, race, make, {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
+        if (eager !== null && m.tv) sit(eager);
+        eager = null;
         history.replaceState(null, '', `${location.pathname}?race=${race}`); // so a reload comes back to it
       }
       if (m.k === 'go') begin(m);
@@ -176,6 +188,7 @@ function join(race: string, make = false) {
       if (on) sync?.fresh();
     },
     over(why) {
+      stand();
       link = crew = null;
       snag = APART[why];
       if (sync) idle();
@@ -198,6 +211,116 @@ $('wnew').onclick = () => {
   join(newCode(), true);
 };
 
+// ---- Controllers plugged into this screen ----
+// Each one takes a place in the room, just as a phone would, so the room can't tell the difference.
+interface Seat {
+  slot: number;
+  /** Which controller, by the browser's number. */
+  pad: number;
+  link: Link;
+  helm: ReturnType<typeof createHelm>;
+  /** The boat, and the race it belongs to. */
+  you: number;
+  seed: number;
+  /** The last step heard about. Moves for a step that has gone are done straight away. */
+  step: number;
+  sent: string;
+  at: number;
+  /** When it joined. */
+  sat: number;
+  told: string;
+}
+let seats: Seat[] = [];
+const pads = createPads();
+const menuPad = createMenuPad();
+/** The controller that pressed New game, which joins as soon as there is a game. */
+let eager: number | null = null;
+const stand = () => {
+  for (const s of seats) s.link.leave();
+  seats = [];
+};
+function sit(pad: number) {
+  const slot = Array.from({ length: SEATS }, (_, i) => i + 1).find(n => !seats.some(s => s.slot === n));
+  if (!slot || !link) return;
+  const seat: Seat = {
+    slot,
+    pad,
+    helm: createHelm(),
+    you: -1,
+    seed: NaN,
+    step: 0,
+    sent: '',
+    at: 0,
+    sat: performance.now(),
+    told: '',
+    link: openLink(
+      rooms!,
+      link.code,
+      false,
+      () => `Player ${slot}`,
+      true,
+      {
+        hear(m) {
+          if (m.k === 'go' && m.seed !== seat.seed)
+            Object.assign(seat, { you: m.you, seed: m.seed, helm: createHelm(), told: '' });
+          if (m.k === 's') seat.step = m.n;
+        },
+        back() {},
+        over() {
+          seats = seats.filter(s => s !== seat);
+          words();
+        },
+      },
+      `-pad${slot}`,
+    ),
+  };
+  seats.push(seat);
+  words();
+}
+$('wgo').onclick = () => seats[0]?.link.send({ k: 'go' });
+$('wfowl').onclick = () => seats[0]?.link.send({ k: 'go', fowl: true });
+function handlePads(dt: number) {
+  const all = pads.poll();
+  menuPad(null, dt);
+  for (const p of all) {
+    const seated = seats.some(s => s.pad === p.index);
+    if (!p.hit.size) {
+      if (p.trim && (seated || !crew)) menuPad(p, dt);
+      continue;
+    }
+    if (crew?.tv && !seated) {
+      // a controller that comes back can have a new number, and takes the place it had
+      const lost = seats.find(s => !all.some(q => q.index === s.pad));
+      if (lost) lost.pad = p.index;
+      else if (!crew.racing && crew.crew.length < SEATS) sit(p.index);
+    } else if (!seats.some(s => s.pad === p.index && performance.now() - s.sat < 700)) {
+      // not the same press that joined
+      if (seated || !crew) menuPad(p, dt);
+      if (link && !crew) eager = p.index;
+    }
+  }
+  if (!sync || ended) return;
+  const now = performance.now();
+  for (const s of seats) {
+    const b = s.seed === sync.seed ? S.boats[s.you] : null;
+    const p = all.find(q => q.index === s.pad);
+    if (!b || !p) continue; // the room lets a boat with nobody at the helm sail itself
+    const m = s.helm.move(S, b, p, dt);
+    const sig = String(m);
+    if (m[4] || (sig !== s.sent && now - s.at > 45) || now - s.at > 250) {
+      s.link.send({ k: 'in', n: s.step, i: [[s.step, m[1], m[2], m[3], m[4]]] });
+      s.sent = sig;
+      s.at = now;
+    }
+    const words = advice(S, b);
+    const told = JSON.stringify(words);
+    if (told !== s.told) {
+      s.link.send({ k: 'tell', ...words });
+      s.told = told;
+    }
+  }
+}
+
 /** The panel in the middle: a code to type in, who is here, or who won. Away while they race. */
 function words() {
   const done = !!sync && (ended || views.every(v => v.boat.finish));
@@ -212,9 +335,11 @@ function words() {
     text('wbig', link.code);
   }
   show('wsound', !!crew?.tv);
+  show('wstart', !!crew?.tv && !crew.racing && seats.length > 0 && names.length > 0);
   show('wlist', done);
   show('wclock', !!sync);
   if (!sync || done) show('wlead', false);
+  text('wquiet', seats.length && silent() ? 'Click here or press a key once to turn the sound on.' : '');
   if (done) {
     const order = S.free ? [...S.boats].sort((a, b) => +!!b.human - +!!a.human || pts(b) - pts(a)) : S.order();
     const best = order.findIndex(b => b.human);
@@ -225,7 +350,9 @@ function words() {
     else text('wtitle', !finish ? 'The race is over' : best ? `${name} came in ${nth(best + 1)}` : `${name} won!`);
     text(
       'wsay',
-      room ? `${HOW} The next one will show up here.` : 'The next one will show up here when somebody starts it.',
+      room
+        ? `${HOW}${crew?.tv ? PLUG : ''} The next one will show up here.`
+        : 'The next one will show up here when somebody starts it.',
     );
     $('wlist').replaceChildren(
       ...order.map((b, i) => {
@@ -246,12 +373,12 @@ function words() {
       ? 'Races with friends are not part of this copy of the game.'
       : crew
         ? room
-          ? `${!names.length ? (crew.tv ? 'One or two people can play. The phones steer.' : '') : crew.tv ? `${names[0]} is here, and can start now or wait for a friend.` : `${names[0]} is here, and needs somebody to race.`} ${HOW}`.trim()
+          ? `${!names.length ? (crew.tv ? 'One or two people can play, with a phone or a game controller each.' : '') : crew.tv ? `${names[0]} is here, and can start now or wait for a friend.` : `${names[0]} is here, and needs somebody to race.`} ${HOW}${crew.tv ? PLUG : ''}`.trim()
           : `${names.join(' and ')} are here. Either of them can start, and it will show up here.`
         : link
           ? 'Rowing out to the start.'
           : snag ||
-            "See every player's view on one screen. Start a new game here for one or two people, who steer with their phones, or type the code of a race to watch it.",
+            "See every player's view on one screen. Start a new game here for one or two people, who steer with phones or game controllers, or type the code of a race to watch it.",
   );
 }
 function doing(b: Boat) {
@@ -317,11 +444,13 @@ scene.app.on('update', (raw: number) => {
       scene.soften();
     }
   } // struggling: draw a little less sharply rather than stutter
+  handlePads(dt);
   if (sync) {
     for (const e of sync.frame(performance.now(), false)) {
       if (e.type === 'bribe') scene.party.bribe(e.b, e.n);
       if (e.type === 'finish') words();
       if (crew?.tv) speaker.hear(e);
+      for (const s of seats) if (s.seed === sync.seed && S.boats[s.you]) pads.rumble(s.pad, jolt(e, S.boats[s.you]));
     }
     // everyone's boat makes the same sounds, so listen from the first one still sailing
     if (crew?.tv && !ended) speaker.play(S, (views.find(v => !v.boat.finish) ?? views[0]).boat);

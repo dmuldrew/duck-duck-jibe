@@ -9,6 +9,7 @@ import type { Browser } from 'playwright';
 import { build, preview } from 'vite';
 import type { ToPlayer } from '../../src/wire.ts';
 import { BEAT, createRoom } from '../../worker/room.ts';
+import { fakePads, setPad, tapPad } from './pads.ts';
 
 type Room = ReturnType<typeof createRoom>;
 
@@ -214,6 +215,40 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await bo.click('#pad2');
     await bo.locator('#hud').waitFor();
     assert.equal(await bo.locator('#remote').isVisible(), false);
+  }));
+
+test('two controllers plugged into the TV race with no phones', () =>
+  lake(async (site, visit) => {
+    const tv = await visit(new URL('watch', site).href);
+    await fakePads(tv);
+    await tv.reload();
+    await tv.locator('#wnew').waitFor();
+    await tv.waitForTimeout(800);
+    await tapPad(tv, 0, 0); // New game, which this controller then joins
+    await tv.locator('#wsay', { hasText: 'Player 1 is here' }).waitFor();
+    await tapPad(tv, 1, 0);
+    await tv.locator('#wsay', { hasText: 'Player 1 and Player 2 are here' }).waitFor();
+    await tv.waitForTimeout(800);
+    await tapPad(tv, 1, 0);
+    await tv.locator('.pane').nth(1).waitFor();
+    await tv.locator('.pane .note', { hasText: 'Left stick steers' }).first().waitFor();
+
+    // Each one steers its own boat
+    await setPad(tv, 0, [], [1, 0, 0, 0]);
+    await setPad(tv, 1, [5], [-1, 0, 0, 0]);
+    await tv.waitForFunction(() => {
+      const [a, b] = window.duck.S.boats;
+      return a.rudder > 0.9 && b.rudder < -0.9 && !a.easing && b.easing;
+    });
+    // One that disconnects leaves its boat to sail itself, and gets it back under a new number
+    await tv.evaluate(() => {
+      const { pads } = window as unknown as { pads: (object | null)[] };
+      pads[1] = null;
+    });
+    await tv.waitForFunction(() => window.duck.S.boats[1].robot);
+    await tapPad(tv, 2, 0);
+    await setPad(tv, 2, [], [1, 0, 0, 0]);
+    await tv.waitForFunction(() => !window.duck.S.boats[1].robot && window.duck.S.boats[1].rudder > 0.9);
   }));
 
 test('friends can play Fowl Play, with both scores on show', () =>

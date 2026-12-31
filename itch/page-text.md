@@ -54,6 +54,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Sail along the edge of the red wedge on the dial to go upwind.
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
+- Or use a game controller, such as a Switch, Xbox or PlayStation one. Pair it with your phone or computer and press a button. The left stick steers, the right stick trims, and a shoulder button eases the sail. The bottom button says sorry or gives a beer, and the top one is for the spinnaker.
 - New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
 A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
