@@ -1,4 +1,5 @@
 dist
+LICENSES
 node_modules
 src/ducks.ts
 src/lakeunion.ts
