@@ -219,7 +219,7 @@ $('wform').onsubmit = e => {
   e.preventDefault();
   const race = readCode(code.value);
   if (race && rooms) return join(race);
-  snag = 'A race code is six letters. Players see it on their Invite a friend screen.';
+  snag = 'A race code is six letters. Players see it on their Invite friends screen.';
   words();
 };
 

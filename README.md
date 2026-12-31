@@ -44,7 +44,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 Play with up to three friends, or on a TV with your phones as the controllers. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
 
-- **Invite a friend.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
+- **Invite friends.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
 - **Play on a TV.** Open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) on a TV or laptop, press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here".
 - **Join with a code.** Type the six letters from a friend or a TV.
 

@@ -2969,7 +2969,7 @@ const reopens = () =>
 function drawFriends() {
   const here = crew?.crew.filter(q => q.here).length ?? 0;
   const tv = !!crew?.tv; // set up from a TV, which has the code on it
-  text('fh', tv || typing === 'tv' ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite a friend');
+  text('fh', tv || typing === 'tv' ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite friends');
   text(
     'fsay',
     crew
