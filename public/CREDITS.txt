@@ -1,6 +1,7 @@
 Duck, Duck, Jibe
 
 Game engine: PlayCanvas 2.24.4, MIT License (text below). https://playcanvas.com
+Code for scanning: uqr 0.1.3, MIT License (text below). https://github.com/unjs/uqr
 Fonts: Lilita One and Nunito Sans, SIL Open Font License 1.1 (texts in the fonts folder).
 Duck quacks: cut from "ducks1.wav" by squashy555, CC0. https://freesound.org/s/244329/
 Shoreline buildings: simplified from "Seattle 3D Buildings 2015", City of Seattle, Office of Planning and Community Development.
@@ -15,7 +16,8 @@ The engine, fonts, duck recordings, map data and old tunes above keep their own 
 
 ----
 
-Copyright (c) 2011-2026 PlayCanvas Ltd.
+PlayCanvas: Copyright (c) 2011-2026 PlayCanvas Ltd.
+uqr: Copyright (c) Project Nayuki, Copyright (c) 2023 Anthony Fu <https://github.com/antfu>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

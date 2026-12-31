@@ -77,6 +77,7 @@ test('Fowl Play takes points away for a startled duck', () =>
       const { S } = window.duck;
       const d = S.ducks.find(d => !d.fly && !d.mode)!;
       d.cool = 0;
+      for (const m of S.beers) m.x = 1e4; // a beer beside the duck would add a point
       Object.assign(S.boats[0], { x: d.x, z: d.z + 3, v: 0 });
     });
     await page.waitForFunction(() => /^\u22123 points/.test(document.getElementById('place')!.innerText));

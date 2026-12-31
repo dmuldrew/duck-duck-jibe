@@ -24,6 +24,8 @@ interface Seat {
   spare: number | null;
   heard: number;
   regret: number;
+  /** The last words for the TV. */
+  told: ToPlayer | null;
 }
 
 /** How often to call beat, in milliseconds: four steps of the race. */
@@ -35,16 +37,20 @@ const LONGEST = 15 * 60; // seconds of racing
 const FOWL = 180; // seconds of Fowl Play, before anyone finds beer
 const AFTER = 60; // seconds of sailing on once every person has finished
 
-const clean = (name: unknown) =>
-  String(name ?? '')
-    .replace(/[\p{C}\p{Zl}\p{Zp}<>&"]/gu, '')
+const plain = (words: unknown, most: number) =>
+  String(words ?? '')
+    .replace(/[\p{C}\p{Zl}\p{Zp}<>&]/gu, '')
     .trim()
-    .slice(0, 16) || 'Sailor';
+    .slice(0, most);
+const clean = (name: unknown) => plain(String(name ?? '').replaceAll('"', ''), 16) || 'Sailor';
 
 export function createRoom(dice: () => number = Math.random) {
   let seats: Seat[] = [];
-  /** Screens that only look on. They have no seat, so they can't steer, start a race or keep the room open. */
+  /** Screens that only look on. They have no seat, so they can't steer or start a race. */
   let watchers: Line[] = [];
+  /** Set up from the watch page. Then the room stays while someone watches, even with nobody in it. */
+  let hosted = false;
+  let watched = 0; // when a screen was last there
   let easy = true;
   let S: Race | null = null;
   let wire: Wire;
@@ -60,12 +66,14 @@ export function createRoom(dice: () => number = Math.random) {
 
   const say = (s: Seat, m: ToPlayer) => s.line?.send(JSON.stringify(m));
   const racing = () => !!S && !done;
+  const onTv = () => hosted && watchers.length > 0;
   const show = (line: Line, m: ToPlayer) => line.send(JSON.stringify(m));
   const roomFor = (you: number): ToPlayer => ({
     k: 'room',
     crew: seats.map(q => ({ name: q.name, here: !!q.line })),
     you,
     racing: racing(),
+    tv: onTv(),
   });
   const tellRoom = () => {
     seats.forEach((s, you) => say(s, roomFor(you)));
@@ -96,7 +104,7 @@ export function createRoom(dice: () => number = Math.random) {
 
   function go(now: number, fowl: boolean) {
     const here = seats.filter(s => s.line);
-    if (racing() || here.length < 2) return;
+    if (racing() || here.length < (onTv() ? 1 : 2)) return;
     seats = here;
     seed = (dice() * 1e9) | 0;
     free = fowl ? FOWL : 0;
@@ -104,7 +112,7 @@ export function createRoom(dice: () => number = Math.random) {
     S.boats[0].you = false; // nobody plays on this device
     names = seats.map(s => s.name);
     seats.forEach((s, i) => {
-      Object.assign(s, { boat: S!.boats[i], moves: [], spare: null, heard: now, regret: 0 });
+      Object.assign(s, { boat: S!.boats[i], moves: [], spare: null, heard: now, regret: 0, told: null });
       s.boat!.name = s.name;
     });
     wire = createWire(S);
@@ -140,7 +148,16 @@ export function createRoom(dice: () => number = Math.random) {
       s.name = clean(m.name);
       tellRoom();
     } else if (m.k === 'go') go(now, m.fowl === true);
-    else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {
+    else if (m.k === 'tell' && S && s.boat) {
+      s.told = {
+        k: 'tell',
+        b: S.boats.indexOf(s.boat),
+        t: plain(m.t, 160),
+        act: plain(m.act, 40),
+        bad: m.bad === true,
+      };
+      for (const w of watchers) show(w, s.told);
+    } else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {
       s.heard = now;
       if (s.boat.robot) Object.assign(s.boat, { robot: false, hold: false });
       const ok = m.i
@@ -186,15 +203,25 @@ export function createRoom(dice: () => number = Math.random) {
             if (m.k === 'bye') {
               watchers = watchers.filter(w => w !== line);
               line.close();
+              if (hosted) tellRoom();
             }
             return;
           }
           if (m.k === 'watch') {
-            if (!seats.length) return no('gone');
+            if (m.make ? seats.length || hosted : !seats.length && !hosted) return no(m.make ? 'taken' : 'gone');
             if (watchers.length >= WATCHERS) return no('full');
+            if (m.make) {
+              hosted = true;
+              busy = now;
+            }
+            watched = now;
             watchers.push(line);
-            show(line, roomFor(-1));
-            if (S) start(line, -1);
+            if (hosted) tellRoom();
+            else show(line, roomFor(-1));
+            if (S) {
+              start(line, -1);
+              for (const s of seats) if (s.boat && s.told) show(line, s.told);
+            }
             return;
           }
           if (m.k !== 'hi' || typeof m.key !== 'string' || m.key.length < 16) return;
@@ -207,8 +234,8 @@ export function createRoom(dice: () => number = Math.random) {
             was?.close();
             seat = old;
           } else {
-            if (!seats.length && !m.make) return no('gone');
-            if (seats.length && m.make) return no('taken');
+            if (!seats.length && !hosted && !m.make) return no('gone');
+            if ((seats.length || hosted) && m.make) return no('taken');
             if (seats.length >= SEATS) return no('full');
             if (!seats.length) easy = m.easy !== false;
             seat = {
@@ -221,6 +248,7 @@ export function createRoom(dice: () => number = Math.random) {
               spare: null,
               heard: now,
               regret: 0,
+              told: null,
             };
             seats.push(seat);
           }
@@ -231,7 +259,10 @@ export function createRoom(dice: () => number = Math.random) {
         /** True once they are in, so that connections which never say hi can be dropped. */
         met: () => !!seat || watchers.includes(line),
         gone(now: number) {
-          watchers = watchers.filter(w => w !== line);
+          if (watchers.includes(line)) {
+            watchers = watchers.filter(w => w !== line);
+            if (hosted) tellRoom();
+          }
           if (!seat || seat.line !== line) return;
           seat.line = null;
           seat.left = now;
@@ -246,11 +277,20 @@ export function createRoom(dice: () => number = Math.random) {
         seats = kept;
         tellRoom();
       }
+      if (watchers.length) watched = now;
       if (!seats.some(s => s.line || now - s.left < GRACE)) {
+        const race = !!S;
         seats = [];
-        S = null;
-        dismiss('gone');
-        return false;
+        if (!hosted || now - watched > GRACE) {
+          S = null;
+          hosted = false;
+          dismiss('gone');
+          return false;
+        }
+        if (race) {
+          busy = now;
+          stop(); // everyone left, so the screen goes back to waiting for players
+        }
       }
       if (!S && now - busy > IDLE) {
         for (const s of seats) {
@@ -258,6 +298,7 @@ export function createRoom(dice: () => number = Math.random) {
           s.line?.close();
         }
         seats = [];
+        hosted = false;
         dismiss('idle');
         return false;
       }
