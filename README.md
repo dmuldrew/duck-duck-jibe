@@ -82,13 +82,16 @@ npm run dev
 
 Open the address it prints. The page updates as you save.
 
-| Command          | What it does                                             |
-| ---------------- | -------------------------------------------------------- |
-| `npm run dev`    | Runs the game while you work on it                       |
-| `npm run build`  | Checks the types, then puts the finished game in `dist/` |
-| `npm run check`  | Checks types and formatting                              |
-| `npm run format` | Fixes formatting                                         |
-| `npm test`       | Sails some races without graphics and checks the rules   |
+| Command                | What it does                                               |
+| ---------------------- | ---------------------------------------------------------- |
+| `npm run dev`          | Runs the game while you work on it                         |
+| `npm run build`        | Checks the types, then puts the finished game in `dist/`   |
+| `npm run check`        | Checks types and formatting                                |
+| `npm run format`       | Fixes formatting                                           |
+| `npm test`             | Sails some races without graphics and checks the rules     |
+| `npm run test:browser` | Builds the game and plays a little of it in a real browser |
+
+The browser tests need a browser of their own. Run `npx playwright install chromium` once to get it. Every pull request runs all the tests.
 
 The build uses relative links, so `dist/` works in any folder on any web host.
 

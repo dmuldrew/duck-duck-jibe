@@ -69,8 +69,8 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 
 ## Before you open a pull request
 
-1. Run `npm run format`, `npm run check`, `npm test` and `npm run build`.
-2. Add a test in `tests/` when you change a rule.
+1. Run `npm run format`, `npm run check`, `npm test` and `npm run test:browser`, which also builds the game.
+2. Add a test in `tests/` when you change a rule. `tests/helpers.ts` sets up a quiet lake with two boats.
 3. Play it. Sail a race, or Fowl Play if you changed that, and try a phone-sized window.
 4. For anything you can see, add a screenshot.
 5. Wait for Daniel's yes before merging.
