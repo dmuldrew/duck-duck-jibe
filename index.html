@@ -120,6 +120,13 @@
         ></div
       >
     </div>
+    <div id="remote" hidden
+      ><div id="rtop"
+        ><p id="rsay">Look at the TV</p><button id="rlake">Show the lake here</button
+        ><button id="rpause">Pause</button></div
+      ><div id="rsteer"><i></i><span>Slide to steer</span></div
+      ><button id="rdo">Nothing to do</button></div
+    >
     <div id="menu" class="sheet" hidden
       ><div>
         <h1>Duck, Duck, Jibe</h1>
@@ -157,7 +164,7 @@
               /></svg
             ><span><small>Themes and events</small><b id="night0">Classic sunset</b></span></button
           ><button id="hot1" hidden><small id="hot2"></small><b id="hot0"></b></button
-          ><button id="friend1" hidden>Race a friend</button><button id="join1" hidden>Join with a code</button
+          ><button id="raft1" hidden><b>Raft up</b><small>Party mode</small></button
           ><button id="board1">Leaderboards</button><button id="rules1">Who gives way?</button
           ><button id="arrows1" aria-pressed="false" hidden>Arrow keys: steer</button
           ><button id="help1" aria-pressed="true">Right-of-way help on</button
@@ -177,7 +184,7 @@
     <div id="pause" class="sheet" hidden
       ><div class="panel"
         ><h2 id="paused">Paused</h2><p id="fps" style="margin: 0"></p><p id="sound" style="margin: 0"></p
-        ><button class="go" id="resume">Keep sailing</button
+        ><button class="go" id="resume">Keep sailing</button><button id="pad2" hidden>Use as a controller</button
         ><div class="row" style="justify-content: center"
           ><button id="help2" aria-pressed="true">Right-of-way help on</button
           ><button id="tune2" aria-pressed="true">Music on</button
@@ -191,6 +198,18 @@
           >Shoreline buildings: City of Seattle, Office of Planning and Community Development (2015), simplified. Hills
           and trees: USGS and King County laser scans (2021). Mount Rainier: USGS elevation data.</small
         ></div
+      ></div
+    >
+    <div id="raft" class="sheet" hidden
+      ><div class="panel" role="dialog" aria-labelledby="rh"
+        ><h2 id="rh">Raft up</h2
+        ><button class="choice" id="friend1"
+          ><b>Invite a friend</b><small>Each of you plays on your own device</small></button
+        ><button class="choice" id="tv1"
+          ><b>Play on a TV</b><small>One or two people, with phones as controllers</small></button
+        ><button class="choice" id="join1"
+          ><b>Join with a code</b><small>Six letters from a friend or a TV</small></button
+        ><div class="row"><button id="rback">Back</button></div></div
       ></div
     >
     <div id="friends" class="sheet" hidden

@@ -63,6 +63,7 @@ function crew(room: Room, name: string, how: 'make' | 'join', heard: (names: str
 test('a friend joins by link, and both sail the same race', () =>
   lake(async (site, visit) => {
     const ann = await visit(site);
+    await ann.click('#raft1');
     await ann.click('#friend1');
     await ann.fill('#fname', 'Ann');
     await ann.locator('#furl').waitFor();
@@ -135,6 +136,7 @@ test('a TV sets up a game, and a friend joins by typing its code', () =>
     assert.equal(await tv.getAttribute('#wqr', 'data-link'), `${site}?race=${code}`);
 
     const bo = await visit(site);
+    await bo.click('#raft1');
     await bo.click('#join1');
     await bo.fill('#fin', 'abc');
     await bo.click('#fgo');
@@ -148,6 +150,36 @@ test('a TV sets up a game, and a friend joins by typing its code', () =>
     await bo.locator('#fgo:enabled').click();
     await bo.locator('#hud').waitFor();
     await tv.locator('.pane').nth(1).waitFor();
+  }));
+
+test('one person plays on a TV, with a phone as the controller', () =>
+  lake(async (site, visit) => {
+    const tv = await visit(new URL('watch', site).href);
+    await tv.click('#wnew');
+    const code = await tv.locator('#wbig', { hasText: /./ }).textContent();
+    const bo = await visit(`${site}?race=${code}`);
+    await bo.evaluate(() => localStorage.setItem('duck-pad', '1'));
+    await bo.fill('#fname', 'Bo');
+    await bo.click('#fgo');
+    await bo.locator('#fgo:enabled', { hasText: 'Start race' }).click();
+    await bo.locator('#remote').waitFor();
+    assert.equal(await bo.locator('#hud').isVisible(), false);
+    await tv.locator('.pane .note', { hasText: 'left thumb' }).waitFor();
+    assert.equal(await tv.locator('.pane').count(), 1);
+
+    // Sliding steers from wherever the thumb lands, and the TV sees it
+    await bo.mouse.move(80, 200);
+    await bo.mouse.down();
+    await bo.mouse.move(180, 200, { steps: 4 });
+    await tv.waitForFunction(() => window.duck.S.boats[0].rudder > 0.9);
+    await bo.mouse.up();
+    await tv.waitForFunction(() => Math.abs(window.duck.S.boats[0].rudder) < 0.1);
+
+    // The lake can come back to the phone
+    await bo.click('#rpause');
+    await bo.click('#pad2');
+    await bo.locator('#hud').waitFor();
+    assert.equal(await bo.locator('#remote').isVisible(), false);
   }));
 
 test('friends can play Fowl Play, with both scores on show', () =>

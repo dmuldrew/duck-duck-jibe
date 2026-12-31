@@ -6,7 +6,9 @@ import { findCloud } from './cloud.ts';
 import { cardPicture } from './cards.ts';
 import { LATE } from './committee.ts';
 import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
+import { CREAM, DUCK, INK, WIND, drawDial, pen } from './dial.ts';
 import { $ } from './dom.ts';
+import { createEffects } from './effects.ts';
 import { findRooms, invited, linkTo, newCode, openLink, readCode, remember, wasIn, watchPage } from './friends.ts';
 import type { Link } from './friends.ts';
 import { createMusic } from './music.ts';
@@ -96,6 +98,9 @@ let music: Music | undefined;
 let birds: ReturnType<typeof createQuack> | undefined;
 let musicOn = store.get('duck-music') !== '0';
 let muted = store.get('duck-mute') === '1';
+/** The race is on a TV, which makes the noise, so this phone stays quiet. */
+let onTv = false;
+const loud = () => (muted || onTv ? 0 : 0.7);
 // iPhones and iPads: ask for the media channel, so the silent switch doesn't mute the game. Older versions need a silent looping track instead.
 let hushTrack: HTMLAudioElement | null = null;
 let askedAt = 0;
@@ -182,7 +187,7 @@ const master = () => {
       return null;
     }
     out = ac.createGain();
-    out.gain.value = muted ? 0 : 0.7;
+    out.gain.value = loud();
     out.connect(ac.destination);
     lake = createAmbience(ac, out);
     birds = createQuack(ac);
@@ -206,31 +211,7 @@ const master = () => {
   wake(false);
   return ac;
 };
-const tone = (f0: number, f1: number, len: number, type: OscillatorType, vol: number, at = 0, band = 0) => {
-  if (!ac) return;
-  const t = ac.currentTime + at;
-  const o = ac.createOscillator();
-  const g = ac.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.exponentialRampToValueAtTime(f1, t + len);
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + 0.015);
-  g.gain.exponentialRampToValueAtTime(0.001, t + len);
-  let n: AudioNode = o;
-  if (band) {
-    const b = ac.createBiquadFilter();
-    b.type = 'bandpass';
-    b.frequency.value = band;
-    b.Q.value = 3;
-    o.connect(b);
-    n = b;
-  }
-  n.connect(g);
-  g.connect(out);
-  o.start(t);
-  o.stop(t + len + 0.05);
-};
+const { tone, glug, wham, quack, horn } = createEffects(() => (ac ? { ac, out, birds } : null));
 const setMusic = (v: boolean) => {
   musicOn = v;
   store.set('duck-music', v ? '1' : '0');
@@ -436,23 +417,6 @@ function report(e: RaceEvent) {
       );
   }
 }
-const glug = () => {
-  for (let i = 0; i < 4; i++) tone(170 + i * 45, 330 + i * 55, 0.1, 'sine', 0.5, i * 0.11);
-};
-const wham = () => {
-  tone(150, 32, 0.9, 'triangle', 1);
-  tone(900, 70, 0.6, 'sawtooth', 0.5, 0, 1400);
-  tone(260, 90, 0.35, 'square', 0.4, 0.08, 700);
-  tone(520, 60, 1.1, 'sine', 0.4, 0.35);
-};
-const quack = (n = 3) => {
-  if (ac && birds) birds.call(out, ac.currentTime + 0.01, n, 0.75, (Math.random() * 6) | 0);
-};
-const horn = () => {
-  tone(233, 230, 0.9, 'square', 0.16);
-  tone(294, 290, 0.9, 'square', 0.12);
-};
-
 const say = (t: string, sec = 3.5, bad = false) => {
   note = { t, until: performance.now() + sec * 1000, bad };
 };
@@ -1560,7 +1524,7 @@ $('view').onclick = () => scene.setView(scene.view + 1);
 const hush = () => {
   press('hush', !muted);
   text('hush', `All sound ${muted ? 'off' : 'on'}`);
-  if (ac) out.gain.value = muted ? 0 : 0.7;
+  if (ac) out.gain.value = loud();
 };
 $('hush').onclick = () => {
   muted = !muted;
@@ -1569,6 +1533,151 @@ $('hush').onclick = () => {
   text('sound', soundState());
 };
 hush();
+// ---- This phone as a controller, for a race on a TV ----
+// Nobody looks at it, so there are only two places to touch: the left side steers from wherever the thumb lands, and the right side does
+// whatever the boat needs now. The words go to the TV. The lake isn't drawn here, which saves the battery.
+let remote = false;
+let holding = false; // a thumb is on the right side
+let job = ''; // the button of the full game that the right side stands for now
+let jobAt = 0;
+let told = '';
+let awake: WakeLockSentinel | null = null;
+const buzz = (...ms: number[]) => navigator.vibrate?.(ms); // iPhones can't
+const setRemote = (on: boolean) => {
+  if (remote && !on) link?.send({ k: 'tell', t: '', act: '', bad: false }); // the words are on this phone again
+  remote = on;
+  onTv = on;
+  job = told = '';
+  holding = input.held = input.ease = false;
+  scene.app.autoRender = !on;
+  show('remote', on);
+  show('hud', !on && (mode === 'race' || mode === 'pause'));
+  hush();
+  text('pad2', on ? 'Show the lake here' : 'Use as a controller');
+  awake?.release().catch(() => {});
+  awake = null;
+  if (on)
+    navigator.wakeLock?.request('screen').then(
+      w => {
+        if (remote) awake = w;
+        else w.release().catch(() => {});
+      },
+      () => {},
+    );
+};
+/** Leaves the controller at the end of a race. The sound stays on the TV. */
+const putDown = () => {
+  const was = onTv;
+  if (remote) setRemote(false);
+  onTv = was;
+  hush();
+};
+const seen = (id: string) => !$(id).hidden;
+/** What the right side does now, most pressing first. hud() has already worked out which buttons make sense. */
+const chore = () => {
+  if (me.finish) return '';
+  const owing = seen('debt');
+  if (owing && seen('sorry')) return 'sorry';
+  if (seen('ease')) return 'ease';
+  const kite = seen('kite') && !$<HTMLButtonElement>('kite').disabled;
+  if (kite && $('kite').classList.contains('alarm')) return 'kite';
+  if (owing) return seen('bribe') ? 'bribe' : '';
+  return kite ? 'kite' : '';
+};
+/** Keeps the right side, the buzzing and the words on the TV up to date. */
+function relay() {
+  const was = job;
+  job = chore();
+  if (job !== was) {
+    jobAt = performance.now();
+    if (job) buzz(40);
+  }
+  input.ease = holding && job === 'ease';
+  const face = job ? $(job).textContent!.trim() : '';
+  const bad = seen('say') && $('say').classList.contains('bad');
+  const words =
+    S.t < (S.free ? -4 : -9)
+      ? 'Slide your left thumb to steer. When a yellow button shows up here, press the right side of your phone.'
+      : seen('say')
+        ? $('head').textContent!
+        : seen('debt') && !seen('sorry')
+          ? `${$('owe').textContent}. ${$('how').textContent}.`
+          : '';
+  text('rdo', face || 'Nothing to do');
+  $('rdo').classList.toggle('on', !!job);
+  text('rsay', crew?.tv ? 'Look at the TV' : 'The TV has gone');
+  const now = JSON.stringify([words, face, bad]);
+  if (now === told) return;
+  if (bad && !told.includes(JSON.stringify(words))) buzz(90, 60, 90);
+  told = now;
+  link?.send({ k: 'tell', t: words, act: face, bad });
+}
+{
+  const el = $('rsteer');
+  const REACH = 70; // pixels from straight to hard over
+  let id: number | null = null;
+  let from = 0;
+  const end = (e: PointerEvent) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    input.held = false;
+    input.tiller = 0;
+    el.style.setProperty('--turn', '0');
+  };
+  el.addEventListener('pointerdown', e => {
+    if (id !== null) return;
+    id = e.pointerId;
+    from = e.clientX;
+    el.setPointerCapture(id);
+  });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    let v = (e.clientX - from) / REACH;
+    // a thumb that has gone too far takes the middle with it, so coming back works at once
+    if (Math.abs(v) > 1) {
+      from = e.clientX - Math.sign(v) * REACH;
+      v = Math.sign(v);
+    }
+    input.held ||= Math.abs(v) > 0.08; // a resting thumb leaves auto spin alone
+    input.tiller = Math.sign(v) * Math.pow(Math.abs(v), 1.3);
+    el.style.setProperty('--turn', String(v));
+  });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) el.addEventListener(k, end);
+  const go = $('rdo');
+  const press = () => {
+    // a press that was meant for the button before this one shouldn't throw away a beer or the spinnaker
+    if (!job || job === 'ease' || (job !== 'sorry' && performance.now() - jobAt < 350)) return;
+    jobAt = performance.now() + 500;
+    buzz(20);
+    $(job).click();
+  };
+  go.addEventListener('pointerdown', e => {
+    holding = true;
+    go.setPointerCapture(e.pointerId);
+    press();
+  });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    go.addEventListener(k, () => {
+      holding = false;
+    });
+  go.addEventListener('click', e => {
+    if (!e.detail) press(); // from a keyboard or a screen reader
+  });
+  // Stops an iPhone from going back a page when a thumb slides in from the edge
+  for (const q of [el, go]) q.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  $('rpause').onclick = () => pause(true);
+  $('rlake').onclick = $('pad2').onclick = () => {
+    const on = !remote;
+    pause(false);
+    setRemote(on);
+    store.set('duck-pad', on ? '1' : '0');
+  };
+}
+/** Unless the player chose, a phone or tablet is a controller and a laptop is not. */
+const wantsRemote = () => {
+  const saved = store.get('duck-pad');
+  return !!crew?.tv && (saved ? saved === '1' : matchMedia('(pointer: coarse)').matches);
+};
 const apologise = () => {
   if (mode === 'race') sorry();
 };
@@ -1589,14 +1698,28 @@ const pause = (on: boolean) => {
     lake.set(false);
     engine.gain.value = 0;
   }
+  show('pad2', !!sync && !!(crew?.tv || remote));
+  if (!on && remote) setRemote(true); // the screen may have gone to sleep
   text('paused', sync ? 'Your boat is sailing itself' : 'Paused');
   text(
     'fps',
-    [sync && (S.free ? 'Your friend is still causing trouble.' : 'Your friend is still racing.'), sailed()]
+    [
+      sync &&
+        (S.free
+          ? solo()
+            ? ''
+            : 'Your friend is still causing trouble.'
+          : solo()
+            ? 'The race goes on without you.'
+            : 'Your friend is still racing.'),
+      sailed(),
+    ]
       .filter(Boolean)
       .join(' '),
   );
 };
+/** A race on the TV with nobody else in it. */
+const solo = () => !!sync && !friend();
 /** How smoothly it has been running. */
 const sailed = () =>
   [
@@ -1673,7 +1796,7 @@ addEventListener('keydown', e => {
   if (k === 'm') $('hush').click();
   if (k === 't' && mode === 'race') setAuto(!me.auto);
   if (k === 'p' || k === 'escape') pause(mode === 'race');
-  if (k === 'enter' && mode === 'menu' && $('friends').hidden) race();
+  if (k === 'enter' && mode === 'menu' && $('friends').hidden && $('raft').hidden) race();
 });
 addEventListener('keyup', e => {
   input.keys[e.key.toLowerCase()] = false;
@@ -1689,26 +1812,6 @@ addEventListener('keydown', () => {
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 // ---- Instruments ----
-function pen(id: string): [g: CanvasRenderingContext2D, w: number, h: number] {
-  const c = $<HTMLCanvasElement>(id);
-  const r = c.getBoundingClientRect();
-  const k = Math.min(devicePixelRatio || 1, 2);
-  const w = Math.round(r.width * k);
-  const h = Math.round(r.height * k);
-  if (c.width !== w || c.height !== h) {
-    c.width = w;
-    c.height = h;
-  }
-  const g = c.getContext('2d')!;
-  g.setTransform(k, 0, 0, k, 0, 0);
-  g.clearRect(0, 0, r.width, r.height);
-  return [g, r.width, r.height];
-}
-const INK = '#17303a';
-const CREAM = '#fff4dc';
-const DUCK = '#ffc933';
-const RED = '#e23d2e';
-const WIND = '#6fdcf5';
 // When you trim by hand: is the sail costing you more speed than auto trim would? Letting it out in a gust is on purpose, so that doesn't count.
 let trimOff = false;
 const checkTrim = () => {
@@ -1722,93 +1825,8 @@ const checkTrim = () => {
     k < (trimOff ? 0.965 : 0.95);
 };
 function dial() {
-  // your boat points up; blue arrow = wind, red = where you can't sail, orange pointer on the rim = next buoy
-  const [g, w] = pen('dial');
-  if (!w) return;
-  const c = w / 2;
-  const r = c - 1;
-  const rel = wrap(S.windDir - me.h);
-  const up = (a: number) => a - Math.PI / 2;
-  const ng = S.T.noGo * D;
-  const q = r * 0.8;
-  g.fillStyle = INK + 'f0';
-  g.beginPath();
-  g.arc(c, c, r, 0, 7);
-  g.fill();
-  g.fillStyle = '#24505d';
-  g.beginPath();
-  g.arc(c, c, q, 0, 7);
-  g.fill();
-  g.fillStyle = RED + 'cc';
-  g.beginPath();
-  g.moveTo(c, c);
-  g.arc(c, c, q, up(rel - ng), up(rel + ng));
-  g.fill();
-  g.fillStyle = CREAM;
-  g.beginPath();
-  g.moveTo(c, c - r * 0.36);
-  g.quadraticCurveTo(c + r * 0.2, c, c + r * 0.12, c + r * 0.4);
-  g.lineTo(c - r * 0.12, c + r * 0.4);
-  g.quadraticCurveTo(c - r * 0.2, c, c, c - r * 0.36);
-  g.fill();
-  const s =
-    Math.min(88, me.boom + (me.auto ? 48 * me.ease : 0)) * D * me.side +
-    (me.ease > 0.3 ? Math.sin(performance.now() / 40) * 0.12 : 0);
-  g.lineCap = 'round';
   checkTrim();
-  const sail = (a: number, len: number, w: number, col: string) => {
-    g.strokeStyle = col;
-    g.lineWidth = r * w;
-    g.beginPath();
-    g.moveTo(c, c - r * 0.1);
-    g.lineTo(c + Math.sin(a) * r * len, c - r * 0.1 + Math.cos(a) * r * len);
-    g.stroke();
-  };
-  if (trimOff) {
-    const t = bestBoom(me.twa) * D * me.side;
-    sail(t, 0.84, 0.15, INK);
-    sail(t, 0.84, 0.08, DUCK);
-    sail(s, 0.58, 0.2, CREAM);
-    sail(s, 0.58, 0.13, RED);
-  } else sail(s, 0.46, 0.06, INK); // off: a thick red sail, and a yellow line where it should be
-  const f = clamp(me.wind / 10, 0.7, 1.45);
-  const t = r * 0.07 * f;
-  const n = r * 0.17 * f;
-  g.save();
-  g.translate(c, c);
-  g.rotate(rel);
-  g.fillStyle = WIND;
-  g.strokeStyle = INK;
-  g.lineWidth = 2;
-  g.beginPath(); // thicker arrow = stronger wind
-  g.moveTo(0, -r * 0.4);
-  g.lineTo(-n, -r * 0.66);
-  g.lineTo(-t, -r * 0.66);
-  g.lineTo(-t, -r * 0.97);
-  g.lineTo(t, -r * 0.97);
-  g.lineTo(t, -r * 0.66);
-  g.lineTo(n, -r * 0.66);
-  g.closePath();
-  g.fill();
-  g.stroke();
-  g.restore();
-  const m = S.target(me);
-  const a = wrap(Math.atan2(m.x - me.x, me.z - m.z) - me.h);
-  g.fillStyle = '#ff7a2f';
-  g.strokeStyle = CREAM;
-  g.lineWidth = 2;
-  g.lineJoin = 'round';
-  g.save();
-  g.translate(c, c);
-  g.rotate(a);
-  g.beginPath();
-  g.moveTo(0, -r * 0.99);
-  g.lineTo(r * 0.17, -r * 0.7);
-  g.lineTo(-r * 0.17, -r * 0.7);
-  g.closePath();
-  g.fill();
-  g.stroke();
-  g.restore();
+  drawDial($<HTMLCanvasElement>('dial'), S, me, trimOff);
 }
 // Boats move faster than life in this game, so the display divides that back out: 5 knots here means what a sailor expects.
 const knots = (b: Boat) => b.v / 0.5144 / S.T.speedUp;
@@ -1932,7 +1950,7 @@ $('bribe').onclick = bribe;
 $('kite').onclick = hoist;
 
 function map() {
-  const [g, w, h] = pen('map');
+  const [g, w, h] = pen($<HTMLCanvasElement>('map'));
   if (!w) return;
   const k = Math.min(w / 440, h / 545);
   const X = (x: number) => w / 2 + x * k;
@@ -2229,7 +2247,7 @@ const three = (id: string, rows: Row[], none: string) => {
 };
 function leaders(o: Boat[]) {
   if (S.free) {
-    text('lt1', sync ? 'You two' : 'All time');
+    text('lt1', !sync ? 'All time' : solo() ? 'You' : 'You two');
     text('lt2', 'This run');
     show('beat', false);
     if (sync)
@@ -2561,6 +2579,7 @@ $('nback').onclick = () => {
 window.duckNight = choose;
 function menu() {
   mode = 'menu';
+  setRemote(false);
   quiet();
   if (music) music.stop();
   begin(true);
@@ -2591,7 +2610,7 @@ function race(free = false, shared?: Go) {
   setAuto(true);
   for (const i of ['menu', 'end', 'pause', 'friends', 'board']) show(i, false);
   for (const i of ['who', 'board2']) show(i, !sync); // a friend's race has no score to save
-  show('hud', true);
+  setRemote(!!shared && wantsRemote());
 }
 const sticker = (p: number | 'black') => {
   const c =
@@ -2714,6 +2733,7 @@ const RANKS: [from: number, title: string][] = [
 function tally() {
   // the end of Fowl Play: only the mischief counts
   mode = 'end';
+  putDown();
   if (lake) {
     lake.set(false);
     engine.gain.value = 0;
@@ -2757,7 +2777,7 @@ function tally() {
   show('end', true);
   if (sync) {
     runId = '';
-    text('rank', 'Games with friends are not on the leaderboards yet.');
+    text('rank', solo() ? NOBOARD : 'Games with friends are not on the leaderboards yet.');
     $('end').scrollTop = 0;
     return;
   }
@@ -2802,6 +2822,7 @@ function finish() {
   show('black', true);
   text('again', 'Race again');
   mode = 'end';
+  putDown();
   const p = me.place!;
   const best = +store.get('duck-best')! || 1e9;
   if (me.finish < best && !sync) store.set('duck-best', String(me.finish));
@@ -2828,7 +2849,7 @@ function finish() {
   );
   if (sync) {
     runId = '';
-    text('rank', 'Games with friends are not on the leaderboards yet.');
+    text('rank', solo() ? NOBOARD : 'Games with friends are not on the leaderboards yet.');
     $('end').scrollTop = 0;
     return;
   }
@@ -2854,10 +2875,12 @@ $('again').onclick = () => {
 };
 
 // ---- Races with friends ----
+const NOBOARD = 'Games on the TV are not on the leaderboards yet.';
 type Go = Extract<ToPlayer, { k: 'go' }>;
 let crew: Extract<ToPlayer, { k: 'room' }> | null = null;
 let invite: string | null = null; // the code from a friend's link, until it is used
-let typing = false; // joining with a code
+/** Joining with a code, from a friend or from the player's own TV. */
+let typing: '' | 'code' | 'tv' = '';
 let snag = ''; // what went wrong last, if anything
 const rooms = findRooms();
 const fname = $<HTMLInputElement>('fname');
@@ -2888,27 +2911,33 @@ const reopens = () =>
   new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 function drawFriends() {
   const here = crew?.crew.filter(q => q.here).length ?? 0;
+  const tv = !!crew?.tv; // set up from a TV, which has the code on it
+  text('fh', tv || typing === 'tv' ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite a friend');
   text(
     'fsay',
     crew
       ? crew.racing
         ? 'The last one is still going. You can start again when everyone has finished.'
-        : here > 1
-          ? 'Everyone is here. Either of you can start a race, or three minutes of Fowl Play.'
-          : 'Send your friend this link, or have them scan or type the code. You can start when they arrive.'
+        : tv && here < 2
+          ? 'Start whenever you like, or wait for a friend to join. This phone steers, and the race is on the TV.'
+          : here > 1
+            ? 'Everyone is here. Either of you can start a race, or three minutes of Fowl Play.'
+            : 'Send your friend this link, or have them scan or type the code. You can start when they arrive.'
       : link
         ? 'Rowing out to the start.'
         : snag ||
           (invite
             ? 'A friend wants to race you around the lake.'
             : typing
-              ? 'Type the six letters from the other screen.'
+              ? typing === 'tv'
+                ? `On the TV or laptop, open ${watchPage().replace(/^https?:\/\//, '')} and press New game. Then scan the code there, or type it here.`
+                : 'Type the six letters from the other screen.'
               : ''),
   );
-  show('flink', !!crew && here < 2);
-  show('fscan', !!crew && here < 2);
-  show('ftype', typing && !link);
-  show('ftv', !!crew);
+  show('flink', !!crew && here < 2 && !tv);
+  show('fscan', !!crew && here < 2 && !tv);
+  show('ftype', !!typing && !link);
+  show('ftv', !!crew && !tv);
   if (link) {
     $<HTMLInputElement>('furl').value = linkTo(link.code);
     drawQR($('fqr'), linkTo(link.code));
@@ -2927,7 +2956,7 @@ function drawFriends() {
     }),
   );
   text('fgo', link ? 'Start race' : invite || typing ? 'Join the race' : 'New race');
-  $<HTMLButtonElement>('fgo').disabled = !!link && (here < 2 || !!crew?.racing);
+  $<HTMLButtonElement>('fgo').disabled = !!link && (here < (tv ? 1 : 2) || !!crew?.racing);
   show('ffowl', !!link);
   $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
   text('fback', link ? 'Leave' : 'Back');
@@ -2939,7 +2968,7 @@ function connect(code: string, make: boolean) {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
-        typing = false;
+        typing = '';
         remember(code);
       }
       if (m.k === 'go') {
@@ -2977,24 +3006,35 @@ function connect(code: string, make: boolean) {
 const openFriends = () => {
   fname.value = store.get('duck-name') || '';
   show('menu', false);
+  show('raft', false);
   show('friends', true);
   drawFriends();
 };
 $('friend1').onclick = () => {
   master();
   snag = '';
-  typing = false;
+  typing = '';
   openFriends();
   connect(newCode(), true);
 };
 const codeBox = $<HTMLInputElement>('fin');
-$('join1').onclick = () => {
+const askCode = (from: 'code' | 'tv') => {
   master();
   snag = '';
-  typing = true;
+  typing = from;
   codeBox.value = '';
   openFriends();
-  codeBox.focus();
+  if (from === 'code') codeBox.focus();
+};
+$('join1').onclick = () => askCode('code');
+$('tv1').onclick = () => askCode('tv');
+$('raft1').onclick = () => {
+  show('menu', false);
+  show('raft', true);
+};
+$('rback').onclick = () => {
+  show('raft', false);
+  show('menu', true);
 };
 codeBox.onkeydown = e => {
   if (e.key === 'Enter') $('fgo').click();
@@ -3016,7 +3056,7 @@ $('ffowl').onclick = () => {
 };
 $('fback').onclick = () => {
   leave();
-  typing = false;
+  typing = '';
   show('friends', false);
   menu();
 };
@@ -3127,12 +3167,13 @@ scene.app.on('update', (raw: number) => {
     S.events.length = 0;
   }
   if (mode === 'menu' && me.finish) return menu();
-  scene.draw(dt);
+  if (!remote) scene.draw(dt);
   if (mode === 'race') {
     wander(dt);
     barge(dt);
     hud(dt);
-    pin(dt);
+    if (remote) relay();
+    else pin(dt);
     if (camT > 0) {
       const a = $('pin').getBoundingClientRect();
       const b = $('cam').getBoundingClientRect();
@@ -3148,8 +3189,7 @@ scene.setNight(night);
 drawNight();
 menu();
 if (rooms) {
-  show('friend1', true);
-  show('join1', true);
+  show('raft1', true);
   invite = invited();
   if (invite) openFriends();
   if (invite && wasIn(invite)) {

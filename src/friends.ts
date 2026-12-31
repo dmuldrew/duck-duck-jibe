@@ -4,6 +4,9 @@ import type { No, ToPlayer, ToRoom } from './wire.ts';
 /** Where this site keeps its races, or null when this copy of the game has none, as on itch.io. */
 export const findRooms = () => document.querySelector<HTMLMetaElement>('meta[name="duck-rooms"]')?.content ?? null;
 
+/** What the start screen calls playing together. The button itself is in index.html. */
+export const PARTY = 'Raft up';
+
 /** The race code in this page's address, when it was opened from a friend's link. */
 export const invited = () => /^[a-z]{6}$/.exec(new URLSearchParams(location.search).get('race') ?? '')?.[0] ?? null;
 /** The link that joins a race. It is the same from the watch page. */

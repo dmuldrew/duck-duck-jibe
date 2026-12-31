@@ -266,7 +266,7 @@ test('a big screen can set up the game, and is still there for the next players'
   const tv = w.player('TV', true, true);
   tv.asleep = true;
   w.run(30, [tv]);
-  assert.deepEqual(tv.got, [{ k: 'room', crew: [], you: -1, racing: false }]);
+  assert.deepEqual(tv.got, [{ k: 'room', crew: [], you: -1, racing: false, tv: true }]);
   const again = w.player('TV2', true, true);
   w.run(1, [tv]);
   assert.deepEqual(again.got, [{ k: 'no', why: 'taken' }]);
@@ -282,7 +282,7 @@ test('a big screen can set up the game, and is still there for the next players'
     w.run(1, [tv]);
     assert.ok(tv.got.some(m => m.k === 'over'));
     const last = tv.got.at(-1)!;
-    assert.deepEqual(last, { k: 'room', crew: [], you: -1, racing: false });
+    assert.deepEqual(last, { k: 'room', crew: [], you: -1, racing: false, tv: true });
     tv.got.length = 0;
   };
   play();
@@ -293,6 +293,39 @@ test('a big screen can set up the game, and is still there for the next players'
   const late = w.player('Cy', false, false);
   w.run(1, []);
   assert.deepEqual(late.got, [{ k: 'no', why: 'gone' }]);
+});
+
+test('one person can play on a TV, and the TV hears what their phone has to say', () => {
+  const w = world(10);
+  const a = w.player('Ann');
+  w.run(1, []);
+  a.send({ k: 'go' });
+  w.run(1, [a]);
+  assert.equal(a.sync, null, 'with no TV it takes two');
+
+  const v = world(10);
+  const tv = v.player('TV', true, true);
+  tv.asleep = true;
+  v.run(1, [tv]);
+  const b = v.player('Bo', false, false);
+  v.run(1, [tv, b]);
+  b.send({ k: 'go' });
+  v.run(2, [tv, b]);
+  assert.ok(b.sync && tv.sync);
+  assert.equal(b.sync.S.boats.filter(q => q.human).length, 1);
+  assert.equal(b.sync.S.boats.length, 6);
+  b.send({ k: 'tell', t: 'Turn left.', act: 'x'.repeat(99), bad: true });
+  v.run(1, [tv, b]);
+  const told = { k: 'tell', b: 0, t: 'Turn left.', act: 'x'.repeat(40), bad: true };
+  assert.deepEqual(tv.got.at(-1), told);
+  tv.drop();
+  v.run(1, [b]);
+  const last = b.got.at(-1)!;
+  assert.ok(last.k === 'room' && !last.tv, 'the phone should know the TV has gone');
+  // It comes back to the same words
+  const again = v.player('TV', true, false);
+  v.run(1, [b]);
+  assert.deepEqual(again.got.at(-1), told);
 });
 
 test('friends play Fowl Play on one clock, with one score that a late screen sees too', () => {

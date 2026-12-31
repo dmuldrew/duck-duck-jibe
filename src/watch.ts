@@ -1,12 +1,14 @@
 // The page for a TV or laptop that everyone looks at: each player's view of the race, side by side. It only watches, so nothing here steers.
 import { points, pts } from './deeds.ts';
+import { drawDial } from './dial.ts';
 import { $ } from './dom.ts';
-import { findRooms, invited, linkTo, newCode, openWatch, readCode } from './friends.ts';
+import { PARTY, findRooms, invited, linkTo, newCode, openWatch, readCode } from './friends.ts';
 import type { Link } from './friends.ts';
 import { NIGHTS } from './nights.ts';
 import { drawQR } from './qr.ts';
 import { createScene } from './scene.ts';
 import { create } from './sim.ts';
+import { createSpeaker } from './speaker.ts';
 import { createSync, dressPeople } from './sync.ts';
 import type { Sync } from './sync.ts';
 import type { Boat, Race } from './types.ts';
@@ -42,7 +44,31 @@ let crew: Extract<ToPlayer, { k: 'room' }> | null = null;
 let snag = '';
 let ended = false; // the room has stopped the race
 let acc = 0;
-let views: { boat: Boat; box: HTMLElement; place: Element; name: Element; now: Element }[] = [];
+interface View {
+  boat: Boat;
+  box: HTMLElement;
+  place: Element;
+  name: Element;
+  now: Element;
+  dial: HTMLCanvasElement;
+  /** What the player should know, and what the right side of their phone does. */
+  note: HTMLElement;
+  act: HTMLElement;
+}
+let views: View[] = [];
+const speaker = createSpeaker();
+let quiet = false;
+const hush = (v: boolean) => {
+  quiet = v;
+  speaker.mute(v);
+  text('wsound', v ? 'Sound off' : 'Sound on');
+  $('wsound').setAttribute('aria-pressed', String(!v));
+};
+$('wsound').onclick = () => hush(!quiet);
+for (const k of ['pointerup', 'keydown']) addEventListener(k, () => crew?.tv && speaker.wake());
+addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'm' && !(e.target instanceof HTMLInputElement)) hush(!quiet);
+});
 
 /** Rows of views that fill the screen: side by side on a wide one, one above the other on a tall one. A short last row is stretched. */
 function layout(n: number, wide: number): [x: number, y: number, w: number, h: number][] {
@@ -71,6 +97,7 @@ function arrange() {
 /** Computer boats, for something to look at until the race starts. */
 function idle() {
   sync = null;
+  speaker.stop();
   views = [];
   $('views').replaceChildren();
   S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: 'classic' });
@@ -90,10 +117,13 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
     .map(boat => {
       const box = document.createElement('div');
       box.className = 'pane';
-      box.innerHTML = '<div><span class="big"></span><section><b></b><p></p></section></div>';
+      box.innerHTML =
+        '<div><span class="big"></span><section><b></b><p></p></section></div><canvas></canvas><div class="words"><p class="note" hidden></p><p class="act" hidden></p></div>';
       const [place, name, now] = ['span', 'b', 'p'].map(q => box.querySelector(q)!);
       put(name, boat.name);
-      return { boat, box, place, name, now };
+      const dial = box.querySelector('canvas')!;
+      const [note, act] = ['.note', '.act'].map(q => box.querySelector<HTMLElement>(q)!);
+      return { boat, box, place, name, now, dial, note, act };
     });
   $('views').replaceChildren(...views.map(v => v.box));
   arrange();
@@ -109,7 +139,7 @@ const APART: Record<No | 'lost', string> = {
   down: 'Races with friends are not working right now. Try again later.',
   lost: 'Lost the connection to the race. Check your internet and try again.',
 };
-const HOW = 'Scan this with a phone, or open the game there, tap Join with a code and type the letters.';
+const HOW = `Scan this with a phone, or open the game there, tap ${PARTY}, then Join with a code.`;
 function join(race: string, make = false) {
   snag = '';
   link?.leave();
@@ -121,8 +151,19 @@ function join(race: string, make = false) {
       }
       if (m.k === 'go') begin(m);
       if (m.k === 's') sync?.take(m, performance.now());
+      if (m.k === 'tell') {
+        const v = views.find(v => v.boat === S.boats[m.b]);
+        if (!v) return;
+        put(v.note, m.t);
+        put(v.act, m.act);
+        v.note.hidden = !m.t;
+        v.act.hidden = !m.act;
+        v.note.classList.toggle('bad', m.bad);
+        return;
+      }
       if (m.k === 'over') {
         ended = true;
+        speaker.stop();
         sync?.over();
       }
       if (m.k !== 's') words();
@@ -144,11 +185,14 @@ $('wform').onsubmit = e => {
   e.preventDefault();
   const race = readCode(code.value);
   if (race && rooms) return join(race);
-  snag = 'A race code is six letters. Players see it on the Race a friend screen.';
+  snag = 'A race code is six letters. Players see it on their Invite a friend screen.';
   words();
 };
 
-$('wnew').onclick = () => join(newCode(), true);
+$('wnew').onclick = () => {
+  speaker.wake();
+  join(newCode(), true);
+};
 
 /** The panel in the middle: a code to type in, who is here, or who won. Away while they race. */
 function words() {
@@ -163,6 +207,7 @@ function words() {
     drawQR($('wqr'), linkTo(link.code));
     text('wbig', link.code);
   }
+  show('wsound', !!crew?.tv);
   show('wlist', done);
   show('wclock', !!sync);
   if (done) {
@@ -170,7 +215,8 @@ function words() {
     const best = order.findIndex(b => b.human);
     const { name, finish } = order[best];
     const people = order.filter(b => b.human).map(pts);
-    if (S.free) text('wtitle', people.length > 1 && people[0] === people[1] ? 'A tie!' : `${name} won!`);
+    if (S.free && people.length < 2) text('wtitle', `${name} got ${points(people[0])}`);
+    else if (S.free) text('wtitle', people[0] === people[1] ? 'A tie!' : `${name} won!`);
     else text('wtitle', !finish ? 'The race is over' : best ? `${name} came in ${nth(best + 1)}` : `${name} won!`);
     text(
       'wsay',
@@ -195,12 +241,12 @@ function words() {
       ? 'Races with friends are not part of this copy of the game.'
       : crew
         ? room
-          ? `${names.length ? `${names.join(' and ')} is here, and needs somebody to race.` : 'Two people can play.'} ${HOW}`
+          ? `${!names.length ? (crew.tv ? 'One or two people can play. The phones steer.' : '') : crew.tv ? `${names[0]} is here, and can start now or wait for a friend.` : `${names[0]} is here, and needs somebody to race.`} ${HOW}`.trim()
           : `${names.join(' and ')} are here. Either of them can start, and it will show up here.`
         : link
           ? 'Rowing out to the start.'
           : snag ||
-            "See every player's view on one screen. Start a new game here for two people to join on their phones, or type the code of a race to watch it.",
+            "See every player's view on one screen. Start a new game here for one or two people, who steer with their phones, or type the code of a race to watch it.",
   );
 }
 function doing(b: Boat) {
@@ -210,6 +256,10 @@ function doing(b: Boat) {
   if (S.t < 0) return knots;
   if (b.owe) return b.sorry ? (b.owe > 400 ? 'Owes two spins' : 'Owes a spin') : 'Owes an apology';
   const lap = `Lap ${Math.min(S.T.laps, Math.floor(b.leg / 3) + 1)} of ${S.T.laps}`;
+  if (crew?.tv && !b.robot) {
+    const m = S.target(b);
+    return `${lap}. ${m.name[0].toUpperCase()}${m.name.slice(1)}: ${Math.round(Math.hypot(m.x - b.x, m.z - b.z))} m`;
+  }
   return `${lap}, ${b.robot ? 'sailing itself' : knots}`;
 }
 function labels() {
@@ -247,13 +297,20 @@ scene.app.on('update', (raw: number) => {
     for (const e of sync.frame(performance.now(), false)) {
       if (e.type === 'bribe') scene.party.bribe(e.b, e.n);
       if (e.type === 'finish') words();
+      if (crew?.tv) speaker.hear(e);
     }
+    // everyone's boat makes the same sounds, so listen from the first one still sailing
+    if (crew?.tv && !ended) speaker.play(S, (views.find(v => !v.boat.finish) ?? views[0]).boat);
   } else {
     for (acc += dt; acc >= 1 / 60; acc -= 1 / 60) S.step(1 / 60);
     S.events.length = 0;
     if (S.boats[0].finish) idle();
   }
   scene.draw(dt);
+  for (const v of views) {
+    v.dial.hidden = !crew?.tv || !!v.boat.finish;
+    if (!v.dial.hidden) drawDial(v.dial, S, v.boat, false);
+  }
   if (sync && (slow -= dt) <= 0) {
     slow = 0.1;
     labels();
