@@ -31,4 +31,4 @@ These belong to other people or to everyone, and keep their own terms. [`public/
 
 ## Commercial use
 
-For anything commercial, ask [@dmuldrew](https://github.com/dmuldrew) first.
+For anything commercial, ask [@dmuldrew](https://github.com/dmuldrew) first. Contributors own the parts they made, so using those commercially needs their permission too.
