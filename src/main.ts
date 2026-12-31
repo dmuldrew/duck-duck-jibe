@@ -98,6 +98,7 @@ let worst = 0;
 let endT = 0;
 let ducksHit = 0;
 let boardsHit = 0;
+let goosed = false; // whether the goose has been explained this race
 let tacks = 0;
 let lastSide = 0;
 const input = { keys: {} as Record<string, boolean>, tiller: 0, held: false, ease: false };
@@ -227,7 +228,7 @@ const master = () => {
   wake(false);
   return ac;
 };
-const { tone, glug, wham, quack, horn } = createEffects(() => (ac ? { ac, out, birds } : null));
+const { tone, glug, wham, quack, honk, horn } = createEffects(() => (ac ? { ac, out, birds } : null));
 const setMusic = (v: boolean) => {
   musicOn = v;
   store.set('duck-music', v ? '1' : '0');
@@ -314,7 +315,13 @@ function report(e: RaceEvent) {
     return tell(`${e.a.name} and ${e.b.name} bumped at the buoy.`, 'Nobody owes a spin. Both blame the buoy.');
   if (!b) return;
   const n = b.name;
-  if (e.type === 'bump' || e.type === 'cut' || e.type === 'duck' || (e.type === 'splash' && !e.more)) {
+  if (
+    e.type === 'bump' ||
+    e.type === 'cut' ||
+    e.type === 'duck' ||
+    e.type === 'goose' ||
+    (e.type === 'splash' && !e.more)
+  ) {
     b.fouls = (b.fouls || 0) + ((e.type === 'bump' && e.hard) || e.type === 'duck' ? 2 : 1);
     if (b.wasAt == null) b.wasAt = place(b);
   }
@@ -342,18 +349,17 @@ function report(e: RaceEvent) {
       ]),
     );
   }
+  if (e.type === 'goose') tell(`${n} upset the goose.`, 'One spin. The goose wanted more.');
   if (e.type === 'splash')
-    e.p.pals === 'goose'
-      ? tell(`${n} upset the goose.`, 'One spin. The goose wanted more.')
-      : e.more
-        ? tell(`${n} knocked their friend in too.`, 'Still one spin. Nobody is inviting them to brunch.')
-        : tell(
-            `${n} knocked a paddle boarder in.`,
-            pick('splash', [
-              'One spin, and they owe someone a towel.',
-              'One spin. The paddle boarder gave it a low score.',
-            ]),
-          );
+    e.more
+      ? tell(`${n} knocked their friend in too.`, 'Still one spin. Nobody is inviting them to brunch.')
+      : tell(
+          `${n} knocked a paddle boarder in.`,
+          pick('splash', [
+            'One spin, and they owe someone a towel.',
+            'One spin. The paddle boarder gave it a low score.',
+          ]),
+        );
   if (e.type === 'gull') tell(`A seagull stole a beer from ${n}.`, 'No penalty. The seagull is not sorry.');
   if (e.type === 'plane')
     tell(`${n} got hit by the plane!`, 'Two spins, a torn sail, and all their beer is in the lake.');
@@ -820,19 +826,22 @@ function trouble(e: RaceEvent) {
     );
     return true;
   }
+  if (e.type === 'goose') {
+    honk();
+    say('You upset the goose. That is brave.', 3.5);
+    return true;
+  }
   if (e.type === 'splash') {
     boardsHit++;
     tone(900, 90, 0.5, 'sine', 0.5);
     say(
-      e.p.pals === 'goose'
-        ? 'You upset the goose. That is brave.'
-        : e.more
-          ? pick('t4', ['And their friend!', 'And another one!'])
-          : pick('t5', [
-              'Splash! They needed to cool off.',
-              'Splash! One soggy paddle boarder.',
-              'Splash! That was not on their tour.',
-            ]),
+      e.more
+        ? pick('t4', ['And their friend!', 'And another one!'])
+        : pick('t5', [
+            'Splash! They needed to cool off.',
+            'Splash! One soggy paddle boarder.',
+            'Splash! That was not on their tour.',
+          ]),
       3.5,
     );
     return true;
@@ -933,6 +942,15 @@ function deal(e: RaceEvent) {
           4,
         );
     }
+    return;
+  }
+  if (e.type === 'evict') {
+    if (Math.hypot(e.p.x - me.x, e.p.z - me.z) > 70) return;
+    honk();
+    tone(900, 90, 0.5, 'sine', 0.35, 0.1);
+    if (!goosed && !(note && note.bad && performance.now() < note.until))
+      say("The goose took a paddle board. That one wasn't you.", 4);
+    goosed = true;
     return;
   }
   mischief(e);
@@ -1059,10 +1077,7 @@ function deal(e: RaceEvent) {
       say("That's Jimothy, the roundest raccoon in Ballard. Give him room.", 4);
     return;
   }
-  if (e.type === 'honk') {
-    if (ac && birds) for (const k of [0, 0.34]) birds.one(out, ac.currentTime + k, 205, 0.27, 0.8, 4);
-    return;
-  }
+  if (e.type === 'honk' || e.type === 'goose') return honk();
   if (e.type === 'sorry') {
     quack(1);
   }
@@ -1138,7 +1153,8 @@ function tease() {
   const by = (d: Duck | Boarder) => d.near > 0.15 && Math.abs(wrap(Math.atan2(d.x - me.x, me.z - d.z) - me.h)) < 0.8;
   const left = S.free - S.t;
   if (S.plane.hot && S.laneFor(me)) return 'A plane is coming. You could move. You could also not.';
-  if (S.boarders.some(p => p.pals !== 'raccoon' && by(p))) return 'Paddle boarder ahead! They look far too dry.';
+  if (S.boarders.some(p => p.pals !== 'raccoon' && !(p.swim > 0) && by(p)))
+    return 'Paddle boarder ahead! They look far too dry.';
   if (S.ducks.some(by)) return 'Duck ahead! Steer clear, or lose 3 points.';
   if (me.wet) return 'Hauling the soggy spinnaker back in.';
   if (rel < 33) return 'Pointing into the wind. Turn until the sail fills.';
@@ -2619,6 +2635,7 @@ function begin(robot: boolean, free = false, shared?: Go) {
   $('deeds').replaceChildren();
   acc = 0;
   note = null;
+  goosed = false;
   frames = secs = worst = endT = ducksHit = boardsHit = tacks = lastSide = offT = 0;
   lost = false;
   scene.setLost(false);

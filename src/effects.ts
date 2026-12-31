@@ -49,6 +49,10 @@ export function createEffects(speaker: () => Speaker | null) {
     const to = speaker();
     to?.birds?.call(to.out, to.ac.currentTime + 0.01, n, 0.75, (Math.random() * 6) | 0);
   };
+  const honk = () => {
+    const to = speaker();
+    for (const k of [0, 0.34]) to?.birds?.one(to.out, to.ac.currentTime + k, 205, 0.27, 0.8, 4);
+  };
   const horn = () => {
     tone(233, 230, 0.9, 'square', 0.16);
     tone(294, 290, 0.9, 'square', 0.12);
@@ -70,6 +74,7 @@ export function createEffects(speaker: () => Speaker | null) {
     if (e.type === 'shrimp') tone(700, 80, 0.6, 'sine', 0.4);
     if (e.type === 'duck') quack(5);
     if (e.type === 'splash') tone(900, 90, 0.5, 'sine', 0.5);
+    if (e.type === 'goose') honk();
     if (e.type === 'sorry') quack(1);
     if (e.type === 'plane') {
       if (e.why === 'hit') wham();
@@ -85,5 +90,5 @@ export function createEffects(speaker: () => Speaker | null) {
     if (e.type === 'cleared') tone(600, 900, 0.25, 'triangle', 0.5);
     if (e.type === 'aground') tone(120, 60, 0.22, 'triangle', 0.8);
   }
-  return { tone, glug, wham, quack, horn, cue };
+  return { tone, glug, wham, quack, honk, horn, cue };
 }

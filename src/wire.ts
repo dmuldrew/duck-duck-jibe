@@ -1,6 +1,20 @@
 // How a race with friends travels: the server's copy of the lake as a flat list of values, and only the ones that changed are sent.
 // Both ends build the same race from the same seed, so the lists line up. worker/room.ts packs and sync.ts unpacks.
-import type { Beer, Boarder, Boat, Courier, Duck, Gang, Gull, Gust, Plane, Puff, Race, RaceEvent } from './types.ts';
+import type {
+  Beer,
+  Boarder,
+  Boat,
+  Courier,
+  Duck,
+  Gang,
+  Goose,
+  Gull,
+  Gust,
+  Plane,
+  Puff,
+  Race,
+  RaceEvent,
+} from './types.ts';
 
 /** Moves in one step, 60 to a second: when, tiller, sail, 1 = easing + 2 = auto trim, and something done on that step (see DO). */
 export type Move = [tick: number, rudder: number, sheet: number, flags: number, act: number];
@@ -68,7 +82,7 @@ const DUCK = [
   ...(['fx', 'fy', 'fz', 'tx', 'ty', 'tz'] as const),
 ] as const satisfies (keyof Duck)[];
 const BOARD = [
-  ...(['x', 'z', 'h', 'v', 'to', 'swim', 'cool', 'rest', 'kx', 'kz', 'honk', 'wob', 'met'] as const),
+  ...(['x', 'z', 'h', 'v', 'to', 'swim', 'cool', 'rest', 'kx', 'kz', 'wob', 'met'] as const),
 ] as const satisfies (keyof Boarder)[];
 const GANG = ['x', 'z', 'by', 'at'] as const satisfies (keyof Gang)[];
 const GUST = ['x', 'z', 'k'] as const satisfies (keyof Gust)[];
@@ -76,6 +90,7 @@ const PUFF = ['on', 'next', 'hit', 'at'] as const satisfies (keyof Puff)[];
 const BEER = ['x', 'z', 'gone', 'drop', 'fall'] as const satisfies (keyof Beer)[];
 const MAIL = ['on', 'x', 'y', 'z', 'h', 'climb', 'can', 'm', 't', 'n'] as const satisfies (keyof Courier)[];
 const GULL = ['mode', 'x', 'y', 'z', 'h', 't', 'a', 'climb', 'can', 'b'] as const satisfies (keyof Gull)[];
+const GOOSE = ['mode', 'x', 'y', 'z', 'h', 't', 'climb', 'honk', 'p'] as const satisfies (keyof Goose)[];
 const PLANE = [
   ...(['mode', 't', 'x', 'y', 'z', 'h', 'v', 'held', 'hot', 'hurt', 'ok', 'told'] as const),
 ] as const satisfies (keyof Plane)[];
@@ -100,6 +115,7 @@ export function createWire(S: Race) {
   for (const m of S.beers) add(m, BEER);
   add(S.mail, MAIL);
   add(S.gull, GULL);
+  add(S.goose, GOOSE);
   add(S.plane, PLANE);
 
   // Things that values and events point at travel as a letter and a number

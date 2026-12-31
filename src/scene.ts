@@ -625,7 +625,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       f(m);
       return add(new pc.MeshInstance(m.mesh(dev), paint), to);
     };
-    looks.board(s, col, dogs === null && !fowl && !/cat|otter|goose/.test(pals));
+    looks.board(s, col, dogs === null && !fowl && !/cat|otter/.test(pals));
     const look = has('raccoon')
       ? looks.raccoon(p, themed() || undefined)
       : looks.rider(p, i % 6, themed() || undefined);
@@ -664,11 +664,6 @@ export function createScene(canvas: HTMLCanvasElement) {
       extra = make(looks.parrot, e);
       extra.setLocalScale(1.45, 1.45, 1.45);
       wings = flaps(extra, 0.3, 0.16, [40, 120, 214], [250, 204, 52], 0.2);
-    }
-    if (has('goose')) {
-      extra = make(looks.goose, e);
-      extra.setLocalPosition(0, 0.22, -0.2);
-      wings = flaps(extra, 0.95, 0.5, [120, 98, 78], [66, 56, 50], 0.68);
     }
     const arm = () =>
       [0, 1].map(k => {
@@ -720,6 +715,17 @@ export function createScene(canvas: HTMLCanvasElement) {
     e.setLocalScale(1.35, 1.35, 1.35);
     return { e, can, wings: flaps(e, 1.05, 0.34, [160, 168, 180], [44, 46, 52], 0.36) };
   });
+  // The goose, sitting or flying
+  const goose = (() => {
+    const e = new pc.Entity();
+    root.addChild(e);
+    const [sat, up] = [false, true].map(flying => {
+      const m = Solid();
+      looks.goose(m, flying);
+      return add(new pc.MeshInstance(m.mesh(dev), paint), e);
+    });
+    return { e, sat, up, wings: flaps(e, 0.95, 0.5, [120, 98, 78], [66, 56, 50], 0.68) };
+  })();
   // Float plane, nose towards -z
   const plane = (() => {
     const e = new pc.Entity();
@@ -1721,12 +1727,10 @@ export function createScene(canvas: HTMLCanvasElement) {
         if (o.bird)
           o.bird.setLocalEulerAngles(0, Math.sin(time * 0.7 + p.hz) * 28 + (wet ? Math.sin(time * 11) * 25 : 0), 0);
       } // tails wag, and passengers get excited when their person falls in
-      const goose = o.pals.includes('goose');
-      const flapping = wet || (goose && p.near > 0.3);
       if (o.wings)
         o.wings.forEach((w, k) => {
-          w.enabled = flapping;
-          w.setLocalEulerAngles(0, 0, (k ? -1 : 1) * (15 + (calm ? 0 : Math.sin(time * (goose ? 13 : 24)) * 42)));
+          w.enabled = wet;
+          w.setLocalEulerAngles(0, 0, (k ? -1 : 1) * (15 + (calm ? 0 : Math.sin(time * 24) * 42)));
         });
       const x = o.extra;
       if (x && o.pals.includes('parrot')) {
@@ -1735,12 +1739,6 @@ export function createScene(canvas: HTMLCanvasElement) {
       }
       if (x && o.pals.includes('otter') && !calm)
         x.setLocalEulerAngles(0, 0, Math.sin(time * 1.3) * 5 + (wet ? Math.sin(time * 9) * 7 : 0)); // it finds this very funny
-      if (x && goose)
-        x.setLocalEulerAngles(
-          p.near > 0.3 && !calm ? 8 + Math.sin(time * 6) * 7 : 0,
-          calm ? 0 : Math.sin(time * 0.6) * 22,
-          0,
-        );
       const f = wet ? Math.min(1, (7 - p.swim) * 2.5) * Math.min(1, p.swim * 1.4) : 0;
       o.up.setLocalPosition(f * 1.3, -f * 1.25 + (o.pals === 'raccoon' ? 0.03 : 0), 0);
       o.up.setLocalEulerAngles(0, 0, -f * 22 + (wet ? Math.sin(time * 7) * 6 : 0));
@@ -1749,19 +1747,11 @@ export function createScene(canvas: HTMLCanvasElement) {
         const u = (p.wob - S.t) / 3.2;
         o.up.setLocalEulerAngles(Math.sin(time * 7) * 14 * u, 0, Math.sin(time * 9) * 42 * u);
       } // Jimothy rocks like a toy that always comes back up
-      if (goose) {
-        o.up.setLocalPosition(0, -1.33 + Math.sin(time * 2.2) * 0.04 - f * 0.25, 2.5);
-        o.up.setLocalEulerAngles(0, 0, Math.sin(time * 3.4) * 5);
-        o.oar.setLocalPosition(0.27, 1.66, -2.1);
-        o.oar.setLocalEulerAngles(90, 0, 0);
-      } // its owner swims along behind, holding on
       const rot = o.oar.getLocalRotation();
       const base = o.oar.getLocalPosition();
       o.hold.forEach(([sx, h], k) => {
         // shoulder to elbow to the paddle
-        const hand = goose
-          ? new pc.Vec3(k ? 0.24 : -0.24, 1.62, -0.74)
-          : rot.transformVector(new pc.Vec3(0, h, 0)).add(base);
+        const hand = rot.transformVector(new pc.Vec3(0, h, 0)).add(base);
         const sh = new pc.Vec3(sx, o.sh[0], o.sh[1]);
         const el = new pc.Vec3().lerp(sh, hand, 0.5);
         el.y -= 0.1;
@@ -1803,6 +1793,27 @@ export function createScene(canvas: HTMLCanvasElement) {
       gull.wings.forEach((w, k) => {
         w.enabled = fly;
         w.setLocalEulerAngles(0, 0, (k ? -1 : 1) * (6 + (calm ? 0 : Math.sin(time * 12) * 34)));
+      });
+    }
+    {
+      const g = S.goose;
+      const fly = g.mode !== 'sit';
+      const near = fly || !g.p ? 0 : g.p.near;
+      const angry = near > 0.3 && !calm;
+      goose.e.enabled = g.mode !== 'away';
+      goose.sat.enabled = !fly;
+      goose.up.enabled = fly;
+      goose.e.setPosition(g.x, g.y + (g.p && !fly ? Math.sin(time * 1.7 + g.p.hz) * 0.05 : 0), g.z);
+      const big = 1 + Math.min(1, g.y / 8) * 0.8; // larger in the air, so that people see it coming
+      goose.e.setLocalScale(big, big, big);
+      goose.e.setEulerAngles(
+        fly ? clamp(g.climb * 3, -25, 25) : angry ? 8 + Math.sin(time * 6) * 7 : 0,
+        -g.h / D + (fly || calm ? 0 : Math.sin(time * 0.6) * 22),
+        0,
+      );
+      goose.wings.forEach((w, k) => {
+        w.enabled = fly || near > 0.3;
+        w.setLocalEulerAngles(0, 0, (k ? -1 : 1) * (15 + (calm ? 0 : Math.sin(time * (fly ? 9 : 13)) * 42)));
       });
     }
     {
