@@ -20,7 +20,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 ### Penalties
 
 - Penalty spins are a little wide, not on the spot. `spin` in `src/sim.ts` sets this.
-- With a beer aboard, auto spin waits three seconds so you can bribe the committee instead.
+- With a beer aboard, auto spin waits three seconds so you can bribe the committee instead. The beer button counts down while it waits, then stops being highlighted once the spin starts. It still works.
 - Beer can't buy off an apology. Sorry buttons press themselves after three seconds.
 
 ### Fowl Play
