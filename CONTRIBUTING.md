@@ -4,7 +4,7 @@ Thanks for helping the ducks. The [README](README.md) says how to run the game a
 
 ## Permission to use your work
 
-The game is under [noncommercial licenses](LICENSE.md), but Daniel (@dmuldrew) may want to sell it one day. That needs your permission for the parts you made, so please give it up front.
+The game is under [noncommercial licenses](LICENSE.md), but Daniel Muldrew (@dmuldrew) may want to sell it one day. That needs your permission for the parts you made, so please give it up front.
 
 By opening a pull request, you agree that:
 

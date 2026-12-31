@@ -2,7 +2,7 @@
 
 Duck, Duck, Jibe is free to play, share and change, as long as it isn't commercial. This page says which license covers what. The license texts are what count.
 
-Required Notice: Copyright 2026 dmuldrew (https://github.com/dmuldrew/duck-duck-jibe)
+Required Notice: Copyright 2026 Daniel Muldrew (https://github.com/dmuldrew/duck-duck-jibe)
 
 ## Code
 
@@ -17,7 +17,7 @@ These are under [Creative Commons Attribution-NonCommercial 4.0](LICENSES/CC-BY-
 - the original tunes, and the arrangements of the old ones
 - the words in the game, the README and `itch/page-text.md`
 
-Credit them as "Duck, Duck, Jibe by dmuldrew", with a link to <https://dmuldrew.itch.io/duck-duck-jibe>.
+Credit them as "Duck, Duck, Jibe by Daniel Muldrew", with a link to <https://dmuldrew.itch.io/duck-duck-jibe>.
 
 ## Not covered by these licenses
 
