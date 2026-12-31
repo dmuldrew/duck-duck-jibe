@@ -47,7 +47,7 @@ Two people can share the lake, each on their own device. This is new and still b
 - Tap "Race a friend" and send them the link. When they arrive, either of you can start a race or three minutes of Fowl Play.
 - The computer boats sail too. In Fowl Play, ramming your friend scores every time.
 - To show both views side by side on a TV or laptop, open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there and type the code from the Race a friend screen.
-- Games with a friend are always on the Classic sunset night.
+- Games with a friend are always on the Classic sunset night, and their scores don't go on the leaderboards.
 
 ## How to play
 
@@ -143,4 +143,4 @@ Every change to `main` is also published to the [main site](https://duck-duck-ji
 
 The Cloudflare site has shared leaderboards, kept in a small database there. `worker/` holds that part. Each preview has its own empty leaderboards, so test scores never reach the real ones. Copies of the game anywhere else, itch.io included, keep scores on the player's device. The game runs on the player's device, so a determined cheat can still send a made-up score.
 
-Playing with a friend is experimental, and also needs the Cloudflare site, which runs each game itself in `worker/room.ts`. [`docs/multiplayer.md`](docs/multiplayer.md) has a diagram of how it works. `npm run dev` doesn't have them, but the preview link on a pull request does. To try them on your own computer, run `npx vite build --mode cloudflare` and then `npx wrangler dev`.
+Playing with a friend is experimental, and also needs the Cloudflare site, which runs each game itself in `worker/room.ts`. [`docs/multiplayer.md`](docs/multiplayer.md) has a diagram of how it works. `npm run dev` doesn't have it, but the preview link on a pull request does. To try it on your own computer, run `npx vite build --mode cloudflare` and then `npx wrangler dev`.
