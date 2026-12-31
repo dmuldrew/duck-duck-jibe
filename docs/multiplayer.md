@@ -62,6 +62,8 @@ sequenceDiagram
 
 `/watch` shows every player's view at once, for a TV or laptop that everybody can see. Play on a TV (under Raft up on the start screen) goes straight to it. Press New game there to set one up, or type in the code of a race that already exists. The code can also go in the address: `/watch?race=code`.
 
+While it waits, the panel shows the four places, with the name of everyone who has joined by phone or controller. Someone whose connection dropped is marked as away until they are back or their place is given up.
+
 A screen that watches says `watch` to the room instead of `hi`. It hears everything the players hear but has no seat, so it can't steer or start a race. The players do that on their own devices, or with [controllers plugged into the TV](#controllers-plugged-into-the-tv), so nobody has to walk up to it.
 
 A room set up by a player closes when the players leave. A room set up from the watch page (`watch` with `make`) stays open while a screen is watching, so the next people can join with the same code. It still closes after 15 minutes without a race.

@@ -252,6 +252,16 @@ const waiting = (names: string[]) =>
       ? `${list(names)} are here. Any of them can start, and there is room for ${SEATS - names.length} more.`
       : `${names[0]} is here, and ${crew?.tv ? 'can start now or wait for friends' : 'needs somebody to race'}.`;
 
+/** A box for each player, and an empty one for each place left. */
+const places = () =>
+  Array.from({ length: SEATS }, (_, i) => {
+    const player = crew?.crew[i];
+    const li = document.createElement('li');
+    li.className = !player ? 'open' : player.here ? 'in' : 'wait';
+    li.textContent = !player ? 'Open' : player.name + (player.here ? '' : ' (away)');
+    return li;
+  });
+
 // ---- Controllers plugged into this screen ----
 // Each one takes a place in the room, just as a phone would, so the room can't tell the difference.
 interface Seat {
@@ -384,6 +394,8 @@ function words() {
     drawQR($('wqr'), linkTo(link.code));
     text('wbig', link.code);
   }
+  show('wcrew', !!crew);
+  $('wcrew').replaceChildren(...places());
   show('wsound', !!crew?.tv);
   show('wstart', !!crew?.tv && !crew.racing && seats.length > 0 && names.length > 0);
   show('wlist', done);

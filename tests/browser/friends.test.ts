@@ -159,8 +159,23 @@ test('a TV sets up a game, and a friend joins by typing its code', () =>
     await bo.fill('#fin', code.toUpperCase());
     await bo.press('#fin', 'Enter');
     await tv.locator('#wsay', { hasText: 'Bo is here' }).waitFor();
-    crew(room, 'Ann', 'join');
+    const players = (...names: string[]) =>
+      tv.waitForFunction(
+        names => [...document.querySelectorAll('#wcrew li')].map(li => li.textContent).join() === names,
+        names.join(),
+      );
+    await players('Bo', 'Open', 'Open', 'Open');
+    const ann = crew(room, 'Ann', 'join');
     await tv.locator('#wsay', { hasText: 'room for 2 more' }).waitFor();
+    await players('Bo', 'Ann', 'Open', 'Open');
+    const cy = crew(room, 'Cy', 'join');
+    await players('Bo', 'Ann', 'Cy', 'Open');
+    cy.gone(Date.now());
+    await players('Bo', 'Ann', 'Cy (away)', 'Open');
+    ann.hear('{"k":"bye"}', Date.now());
+    await players('Bo', 'Cy (away)', 'Open', 'Open');
+    crew(room, 'Cy', 'join');
+    await players('Bo', 'Cy', 'Open', 'Open');
     await bo.locator('#fgo:enabled').click();
     await bo.locator('#hud').waitFor();
     await tv.locator('.pane').nth(1).waitFor();
