@@ -2,6 +2,7 @@
   "name": "duck-duck-jibe",
   "version": "1.0.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
   "description": "A funny 3D sailing race on Seattle's Lake Union.",
   "type": "module",
   "engines": {

@@ -59,6 +59,12 @@ Made with PlayCanvas. Duck quacks from a public-domain recording by squashy555 o
 
 The full list, with licenses and the City of Seattle, King County and USGS map data, is in [`public/CREDITS.txt`](public/CREDITS.txt).
 
+## License
+
+Free to play, share and change, but not for commercial use. The code is under [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.md), and the art, music and words are under [CC BY-NC 4.0](LICENSES/CC-BY-NC-4.0.txt). The engine, fonts, duck recordings and map data have terms of their own. [`LICENSE.md`](LICENSE.md) says what covers what.
+
+Want to help? Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.
+
 # Working on the game
 
 It is written in TypeScript and drawn with [PlayCanvas](https://playcanvas.com). There are no image or model files: everything you see is built from simple shapes in code, and all the sound except the ducks is made on the spot.

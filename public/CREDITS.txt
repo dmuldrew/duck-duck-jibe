@@ -8,6 +8,11 @@ Hills and trees: 2021 King County laser scans, published by USGS. Mount Rainier:
 Tunes: Sailor's Hornpipe, Fisher's Hornpipe, Bobby Shafto, Drunken Sailor, Yankee Doodle and Auld Lang Syne are traditional. Jingle Bells is by James Pierpont (1857) and In the Hall of the Mountain King by Edvard Grieg (1875), both out of copyright. The chase, tropical, pirate and toga tunes are original.
 Code written with Claude, an AI model made by Anthropic.
 
+Required Notice: Copyright 2026 dmuldrew (https://github.com/dmuldrew/duck-duck-jibe)
+The game's own code is licensed under PolyForm Noncommercial 1.0.0: https://polyformproject.org/licenses/noncommercial/1.0.0
+Its own art, music and words are licensed under CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/
+The engine, fonts, duck recordings, map data and old tunes above keep their own terms.
+
 ----
 
 Copyright (c) 2011-2026 PlayCanvas Ltd.
