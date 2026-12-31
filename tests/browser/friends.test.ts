@@ -67,10 +67,10 @@ test('a friend joins by link, and both sail the same race', () =>
     await ann.click('#raft1');
     await ann.click('#friend1');
     await ann.fill('#fname', 'Ann');
-    await ann.locator('#furl').waitFor();
+    await ann.locator('#fqr path').waitFor();
     assert.equal(await ann.locator('#fgo').isDisabled(), true);
 
-    const bo = await visit(await ann.inputValue('#furl'));
+    const bo = await visit((await ann.getAttribute('#fqr', 'data-link'))!);
     await bo.fill('#fname', '<b>Bo</b>');
     await bo.click('#fgo');
     await ann.locator('#fgo:enabled').click();

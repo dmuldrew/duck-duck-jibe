@@ -902,12 +902,6 @@ button:active {
 #friends p {
   margin: 0;
 }
-#flink {
-  justify-content: center;
-}
-#flink input {
-  flex: 1 1 200px;
-}
 .code {
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -915,7 +909,10 @@ button:active {
 .scan {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 8px;
+}
+#fcopy {
+  background: #17303a1f;
 }
 .scan svg {
   width: clamp(150px, 30vmin, 420px);
@@ -930,6 +927,9 @@ button:active {
 .scan b {
   font-size: clamp(24px, 5vmin, 64px);
   line-height: 1.1;
+}
+#fscan b {
+  font-size: clamp(38px, 8vmin, 64px);
 }
 #fgo:disabled,
 #ffowl:disabled {
@@ -1470,6 +1470,59 @@ button:active {
   height: var(--knob);
   translate: -50%;
   border-radius: 50%;
+  background: var(--cream);
+}
+/* The same slot stood on end. It's faint while auto trim has the sail, and lit once the player has it. */
+#remote > #rease {
+  padding-right: 56px;
+}
+#remote > #rease.hand {
+  box-shadow: inset 0 0 0 3px var(--duck);
+}
+#rease b {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  right: 12px;
+  width: 36px;
+  border-radius: 99px;
+  background: #17303a;
+  opacity: 0.55;
+}
+#rease.hand b {
+  opacity: 1;
+}
+#rease b::before,
+#rease b::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 11px;
+  background: var(--cream);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+#rease b::after {
+  top: auto;
+  bottom: 9px;
+  scale: 1 -1;
+}
+#rease.hand b::before,
+#rease.hand b::after {
+  background: var(--duck);
+}
+#rease i {
+  position: absolute;
+  z-index: 1;
+  left: 4px;
+  bottom: calc(4px + var(--sheet, 0) * (100% - 36px));
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #9db3b5;
+}
+#rease.hand i {
   background: var(--cream);
 }
 @media (orientation: portrait) {

@@ -9,7 +9,18 @@ import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
 import { CREAM, DUCK, INK, WIND, badTrim, drawDial, pen } from './dial.ts';
 import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
-import { findRooms, invited, linkTo, newCode, openLink, readCode, remember, wasIn, watchPage } from './friends.ts';
+import {
+  PARTY,
+  findRooms,
+  invited,
+  linkTo,
+  newCode,
+  openLink,
+  readCode,
+  remember,
+  wasIn,
+  watchPage,
+} from './friends.ts';
 import type { Link } from './friends.ts';
 import { three } from './leaders.ts';
 import { createMusic } from './music.ts';
@@ -1612,6 +1623,8 @@ function relay() {
     trimming ? 'Up lets out, down pulls in' : easing ? 'Sail is out' : me.auto ? 'Hold to ease sail' : 'Slide to trim',
     job === 'ease' || easing || trimming,
   );
+  $('rease').classList.toggle('hand', !me.auto);
+  $('rease').style.setProperty('--sheet', me.sheet.toFixed(3));
   text('rtrim', me.auto ? 'Slide to trim' : 'Double tap for auto trim');
   const bad = seen('say') && $('say').classList.contains('bad');
   const words =
@@ -2951,7 +2964,7 @@ function drawFriends() {
           ? 'Start whenever you like, or wait for a friend to join. This phone steers, and the race is on the TV.'
           : here > 1
             ? 'Everyone is here. Either of you can start a race, or three minutes of Fowl Play.'
-            : 'Send your friend this link, or have them scan or type the code. You can start when they arrive.'
+            : `Your friend can scan this, or tap ${PARTY}, then Join with a code. You can start when they arrive.`
       : link
         ? 'Rowing out to the start.'
         : snag ||
@@ -2963,7 +2976,6 @@ function drawFriends() {
                 : 'Type the six letters from the other screen.'
               : ''),
   );
-  show('flink', !!crew && here < 2 && !tv);
   show('fscan', !!crew && here < 2 && !tv);
   show('ftype', !!typing && !link);
   show('ftv', !!crew && !tv);
@@ -2972,7 +2984,6 @@ function drawFriends() {
   for (const id of ['fopen', 'fwatch']) text(id, page.replace(/^https?:\/\//, ''));
   $<HTMLAnchorElement>('fopen').href = page;
   if (link) {
-    $<HTMLInputElement>('furl').value = linkTo(link.code);
     drawQR($('fqr'), linkTo(link.code));
     text('fbig', link.code);
     $<HTMLAnchorElement>('fwatch').href = `${page}?race=${link.code}`;
@@ -3100,15 +3111,15 @@ $('fback').onclick = () => {
   menu();
 };
 $('fcopy').onclick = async () => {
-  const url = $<HTMLInputElement>('furl').value;
+  const url = linkTo(link!.code);
   if (!mouse && navigator.share)
     return navigator.share({ title: 'Duck, Duck, Jibe', text: 'Race me around the lake.', url }).catch(() => {});
   try {
     await navigator.clipboard.writeText(url);
-    text('fcopy', 'Copied');
-    setTimeout(() => text('fcopy', 'Copy link'), 1500);
+    text('fcopy', 'Link copied');
+    setTimeout(() => text('fcopy', 'Send link'), 1500);
   } catch {
-    $<HTMLInputElement>('furl').select();
+    text('fsay', `Send your friend this link: ${url}`); // this browser won't let the game copy
   }
 };
 fname.placeholder = 'Sailor';

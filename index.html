@@ -133,8 +133,9 @@
       ><button id="rkite"><span>Spinnaker</span></button
       ><div id="rsteer"
         ><b><i></i></b><span>Slide to steer</span></div
-      ><button id="rease"><span>Hold to ease sail</span><small id="rtrim">Slide to trim</small></button></div
-    >
+      ><button id="rease"
+        ><span>Hold to ease sail</span><small id="rtrim">Slide to trim</small><b><i></i></b></button
+    ></div>
     <div id="menu" class="sheet" hidden
       ><div>
         <h1>Duck, Duck, Jibe</h1>
@@ -224,13 +225,11 @@
       ><div class="panel" role="dialog" aria-labelledby="fh"
         ><h2 id="fh">Race a friend</h2><p id="fsay" role="status"></p
         ><a id="fopen" target="_blank" rel="noopener" hidden></a
+        ><div id="fscan" class="scan"
+          ><b id="fbig" class="code"></b><svg id="fqr" role="img" aria-label="Code to scan with a phone camera"></svg
+          ><button id="fcopy">Send link</button></div
         ><label class="who"
           >Your sailor name <input id="fname" maxlength="16" autocomplete="off" enterkeyhint="done" /></label
-        ><div id="flink" class="row"
-          ><input id="furl" readonly aria-label="Link to this race" /><button id="fcopy">Copy link</button></div
-        ><div id="fscan" class="scan"
-          ><svg id="fqr" role="img" aria-label="Code to scan with a phone camera"></svg
-          ><b id="fbig" class="code"></b></div
         ><label id="ftype" class="who"
           >Race code
           <input
