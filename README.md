@@ -63,14 +63,14 @@ If there's no sound, tap the screen or press a key once. Browsers don't count a 
 
 ## Raft up: party mode (experimental)
 
-Play with a friend, or on a TV with your phone as the controller. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
+Play with up to three friends, or on a TV with your phones as the controllers. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
 
-- **Invite a friend.** Send them the link, let them scan the QR code, or read them the six letters. Each of you plays on your own device, and either of you can start a race or three minutes of Fowl Play.
-- **Play on a TV.** Open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) on a TV or laptop, press "New game" and scan the code. One person can race the computer boats, or two can play side by side. Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here".
-- **Game controllers on the TV.** Pair one or two with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed.
+- **Invite friends.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
+- **Play on a TV.** Open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) on a TV or laptop, press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here".
+- **Game controllers on the TV.** Pair up to four with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed.
 - **Join with a code.** Type the six letters from a friend or a TV.
 
-The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming your friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
+The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
 
 Two people can share a pair of Joy-Cons on the TV in Chrome. The watch page tells you which buttons to press.
 
@@ -173,4 +173,4 @@ Every change to `main` is also published to the [main site](https://duck-duck-ji
 
 The Cloudflare site has shared leaderboards, kept in a small database there. `worker/` holds that part. Each preview has its own empty leaderboards, so test scores never reach the real ones. Copies of the game anywhere else, itch.io included, keep scores on the player's device. The game runs on the player's device, so a determined cheat can still send a made-up score.
 
-Playing with a friend is experimental, and also needs the Cloudflare site, which runs each game itself in `worker/room.ts`. [`docs/multiplayer.md`](docs/multiplayer.md) has a diagram of how it works. `npm run dev` doesn't have it, but the preview link on a pull request does. To try it on your own computer, run `npx vite build --mode cloudflare` and then `npx wrangler dev`.
+Playing with a friend is experimental, and also needs the Cloudflare site, which runs each game itself in `worker/room.ts`. [`docs/multiplayer.md`](docs/multiplayer.md) has a diagram of how it works. `npm run dev` doesn't have it, but the preview link on a pull request does. To try it on your own computer, run `npx vite build --mode cloudflare` and then `npx wrangler dev`. With that running, `node tests/load.ts 40` sails 40 races on it at once and says whether they kept up. Don't point it at the real site, which has a daily allowance.

@@ -103,33 +103,41 @@ test('a friend joins by link, and both sail the same race', () =>
   }));
 
 // The players here are only names in the room, because three 3D pages at once are too much for a small test computer
+const PEOPLE = ['Ann', 'Bo', 'Cy', 'Di'];
 test('a TV shows every player, with a code typed in', () =>
   lake(async (site, visit, room) => {
     let names: string[] = [];
-    const [ann] = ['Ann', 'Bo'].map(name => crew(room, name, name === 'Ann' ? 'make' : 'join', m => (names = m)));
-    assert.deepEqual(names, ['Ann', 'Bo']);
+    const [ann] = PEOPLE.map(name => crew(room, name, name === 'Ann' ? 'make' : 'join', m => (names = m)));
+    assert.deepEqual(names, PEOPLE);
 
     const tv = await visit(new URL('watch', site).href);
     await tv.fill('#wcode', 'BCDFGH');
     await tv.click('#wform button');
-    await tv.locator('#wsay', { hasText: 'Ann and Bo are here' }).waitFor();
+    await tv.locator('#wsay', { hasText: 'Ann, Bo, Cy, and Di are here' }).waitFor();
     ann.hear('{"k":"go"}', Date.now());
-    await tv.locator('.pane').nth(1).waitFor();
-    assert.deepEqual(await tv.locator('.pane b').allTextContents(), ['Ann', 'Bo']);
+    await tv.locator('.pane').nth(3).waitFor();
+    assert.deepEqual(await tv.locator('.pane b').allTextContents(), PEOPLE);
     assert.equal(await tv.locator('#watch').isVisible(), false);
-    const spot = () => tv.evaluate(() => window.duck.S.boats.slice(0, 2).map(b => b.x + b.z));
+    const spot = () => tv.evaluate(() => window.duck.S.boats.slice(0, 4).map(b => b.x + b.z));
     const was = await spot();
     await tv.waitForFunction(() => window.duck.S.t > -10);
     const now = await spot();
-    for (const i of [0, 1]) assert.notEqual(now[i], was[i]);
+    for (const i of [0, 1, 2, 3]) assert.notEqual(now[i], was[i]);
 
-    // Once they are off, the strip along the top lists both players, wherever they are
+    // Once they are off, the strip along the top lists every player, wherever they are
     await tv.waitForFunction(() => window.duck.S.t > 0.5);
-    assert.deepEqual((await tv.locator('#l1 .you span').allTextContents()).sort(), ['Ann', 'Bo']);
+    assert.deepEqual((await tv.locator('#l1 .you span').allTextContents()).sort(), PEOPLE);
+
+    // F fills the screen, and leaves it again
+    const filled = (on: boolean) => tv.waitForFunction(on => !!document.fullscreenElement === on, on);
+    await tv.keyboard.press('f');
+    await filled(true);
+    await tv.click('#wfull');
+    await filled(false);
 
     // A reload comes back to the same race
     await tv.reload();
-    await tv.locator('.pane').nth(1).waitFor();
+    await tv.locator('.pane').nth(3).waitFor();
   }));
 
 test('a TV sets up a game, and a friend joins by typing its code', () =>
@@ -152,7 +160,7 @@ test('a TV sets up a game, and a friend joins by typing its code', () =>
     await bo.press('#fin', 'Enter');
     await tv.locator('#wsay', { hasText: 'Bo is here' }).waitFor();
     crew(room, 'Ann', 'join');
-    await tv.locator('#wscan').waitFor({ state: 'hidden' });
+    await tv.locator('#wsay', { hasText: 'room for 2 more' }).waitFor();
     await bo.locator('#fgo:enabled').click();
     await bo.locator('#hud').waitFor();
     await tv.locator('.pane').nth(1).waitFor();

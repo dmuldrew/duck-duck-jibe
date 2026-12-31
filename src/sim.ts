@@ -249,7 +249,7 @@ function create(opt: RaceOptions = {}): Race {
     // friends take the place of the slowest computer boats
     const x = [-26, -12, 0, 26, 38][i];
     const z = [86, 92, 86, 90, 98][i];
-    if (i < friends) S.boats.push(boat({ name: 'Friend', human: true, color: f.color, x: x + 12, z: 104 }));
+    if (i < friends) S.boats.push(boat({ name: 'Friend', human: true, color: f.color, x: [-14, 0, 28][i], z: 104 }));
     else
       S.boats.push(
         boat({

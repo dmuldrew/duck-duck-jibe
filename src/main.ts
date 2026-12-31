@@ -11,6 +11,7 @@ import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
 import {
   PARTY,
+  list,
   findRooms,
   invited,
   linkTo,
@@ -36,7 +37,7 @@ import { createSchool } from './school.ts';
 import { COURSE, D, LANE, bestBoom, clamp, create, polar, shore, wrap } from './sim.ts';
 import { createSync, dressCrew } from './sync.ts';
 import type { Sync } from './sync.ts';
-import { DO } from './wire.ts';
+import { DO, SEATS } from './wire.ts';
 import type { Act, No, ToPlayer } from './wire.ts';
 import type { Bank, Boarder, Boat, Duck, NightId, PlaneTrouble, Race, RaceEvent, Rule } from './types.ts';
 
@@ -741,8 +742,8 @@ function visitor(e: RaceEvent) {
   }
   return false;
 }
-/** The other person in a game with a friend. */
-const friend = () => S.boats.find(b => b.human && b !== me);
+/** The other people in a game with friends. */
+const pals = () => S.boats.filter(b => b.human && b !== me);
 function trouble(e: RaceEvent) {
   // Fowl Play: what you just did, and never a word about penalties. True when it has been dealt with.
   if (e.type === 'delivery') {
@@ -794,8 +795,8 @@ function trouble(e: RaceEvent) {
     tone(110, 60, 0.2, 'triangle', 0.5);
     say(
       S.boats.every(b => b.human || S.got(me, b))
-        ? friend()
-          ? `That is every computer boat done. ${friend()!.name} still counts.`
+        ? pals().length
+          ? `That is every computer boat done. ${list(pals().map(b => b.name))} still ${pals().length > 1 ? 'count' : 'counts'}.`
           : 'That is every boat done. Try the paddle boarders.'
         : `You already got ${e.o.name}. Find somebody new.`,
       3,
@@ -1149,8 +1150,8 @@ function tease() {
   if (S.t > 30 && S.t < 40 && S.free === 180) return 'Swipe a beer for 30 more seconds. Seagulls bring more.';
   if (S.t > 42 && S.t < 52) return 'Leave the ducks alone. Each one costs 3 points.';
   if (S.t > 16 && S.t < 28)
-    return friend()
-      ? `Computer boats score once each. ${friend()!.name} scores every time.`
+    return pals().length
+      ? `Computer boats score once each. ${pals().length > 1 ? 'Friends score' : `${pals()[0].name} scores`} every time.`
       : 'Each boat scores once, so hit it hard.';
   return '';
 }
@@ -1835,10 +1836,10 @@ const pause = (on: boolean) => {
         (S.free
           ? solo()
             ? ''
-            : 'Your friend is still causing trouble.'
+            : `Your ${pals().length > 1 ? 'friends are' : 'friend is'} still causing trouble.`
           : solo()
             ? 'The race goes on without you.'
-            : 'Your friend is still racing.'),
+            : `Your ${pals().length > 1 ? 'friends are' : 'friend is'} still racing.`),
       sailed(),
     ]
       .filter(Boolean)
@@ -1846,7 +1847,7 @@ const pause = (on: boolean) => {
   );
 };
 /** A race on the TV with nobody else in it. */
-const solo = () => !!sync && !friend();
+const solo = () => !!sync && !pals().length;
 /** How smoothly it has been running. */
 const sailed = () =>
   [
@@ -1952,8 +1953,8 @@ let shownB = 0;
 let wasV = 0;
 let trend = 0;
 let pinBox = { left: 0, right: 0, top: 0, bottom: 0 };
-// Small labels over the two nearest boats: how much faster or slower than you they are going. A third follows your friend anywhere.
-const chips = [0, 1, 2].map(() => {
+// Small labels over the two nearest boats: how much faster or slower than you they are going. The rest follow your friends anywhere.
+const chips = Array.from({ length: 2 + SEATS - 1 }, () => {
   const d = document.createElement('div');
   d.className = 'chip';
   d.hidden = true;
@@ -1976,9 +1977,10 @@ function paces(dt: number) {
     const p = pace.get(b);
     pace.set(b, p === undefined ? knots(b) : p + (knots(b) - p) * Math.min(1, dt * 1.5));
   }
-  const pal = mode === 'race' ? S.boats.find(b => b.human && b !== me) : undefined;
+  const crowd = mode === 'race' ? pals() : [];
   chips.forEach((el, i) => {
-    const b = i === 2 ? pal : near[i]?.b;
+    const pal = crowd[i - 2];
+    const b = pal ?? near[i]?.b;
     const fits = (s: { x: number; y: number; z: number }) =>
       s.z > 0 &&
       s.x > 50 &&
@@ -2347,7 +2349,7 @@ let slow = 0;
 let leadT = 0;
 function leaders(o: Boat[]) {
   if (S.free) {
-    text('lt1', !sync ? 'All time' : solo() ? 'You' : 'You two');
+    text('lt1', !sync ? 'All time' : solo() ? 'You' : pals().length > 1 ? 'All of you' : 'You two');
     text('lt2', 'This run');
     show('beat', false);
     if (sync)
@@ -2846,16 +2848,30 @@ function tally() {
     engine.gain.value = 0;
   }
   const p = me.pts || 0;
-  const pal = friend();
-  const gap = pal ? p - pts(pal) : 0;
+  const best = Math.max(...pals().map(pts));
+  const top = pals().filter(b => pts(b) === best); // the best of the others
+  const names = list(top.map(b => b.name));
   $('stick').innerHTML = sticker('black');
-  text('won', !pal ? RANKS.find(r => p >= r[0])![1] : !gap ? 'A tie!' : gap > 0 ? 'You win!' : `${pal.name} wins!`);
+  text(
+    'won',
+    !top.length
+      ? RANKS.find(r => p >= r[0])![1]
+      : p === best
+        ? 'A tie!'
+        : p > best
+          ? 'You win!'
+          : top.length > 1
+            ? `${names} tie!`
+            : `${names} wins!`,
+  );
   show('black', false);
   text('again', 'Do it again');
   $('list').replaceChildren(
     ...[...S.boats]
-      // with a friend, the two of you come first, because that is the contest
-      .sort((a, b) => (pal ? +!!b.human - +!!a.human : 0) || pts(b) - pts(a) || (b.you ? 1 : 0) - (a.you ? 1 : 0))
+      // with friends, the people come first, because that is the contest
+      .sort(
+        (a, b) => (top.length ? +!!b.human - +!!a.human : 0) || pts(b) - pts(a) || (b.you ? 1 : 0) - (a.you ? 1 : 0),
+      )
       .map(b => {
         const li = document.createElement('li');
         const i = document.createElement('i');
@@ -3005,9 +3021,9 @@ const leave = () => {
   remember(null);
   wear(NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic);
 };
-const APART: Record<Exclude<No, 'cap'> | 'lost', string> = {
-  gone: 'That race is over. Start a new one and send your friend the link.',
-  full: 'That race already has two sailors.',
+const APART: Record<Exclude<No, 'cap' | 'much'> | 'lost', string> = {
+  gone: 'That race is over. Start a new one and send the link again.',
+  full: `That race already has ${SEATS} sailors.`,
   taken: 'That did not work. Try again.',
   idle: 'Nobody started the race, so it was closed.',
   down: 'Races with friends are not working right now. Try again later.',
@@ -3019,17 +3035,17 @@ const reopens = () =>
 function drawFriends() {
   const here = crew?.crew.filter(q => q.here).length ?? 0;
   const tv = !!crew?.tv; // set up from a TV, which has the code on it
-  text('fh', tv || typing === 'tv' ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite a friend');
+  text('fh', tv || typing === 'tv' ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite friends');
   text(
     'fsay',
     crew
       ? crew.racing
         ? 'The last one is still going. You can start again when everyone has finished.'
         : tv && here < 2
-          ? 'Start whenever you like, or wait for a friend to join. This phone steers, and the race is on the TV.'
+          ? 'Start whenever you like, or wait for friends to join. This phone steers, and the race is on the TV.'
           : here > 1
-            ? 'Everyone is here. Either of you can start a race, or three minutes of Fowl Play.'
-            : `Your friend can scan this, or tap ${PARTY}, then Join with a code. You can start when they arrive.`
+            ? `Any of you can start a race, or three minutes of Fowl Play. ${here < SEATS ? `There is room for ${SEATS - here} more.` : 'Everyone is here.'}`
+            : `Up to ${SEATS - 1} friends can scan this, or tap ${PARTY}, then Join with a code. You can start once one is here.`
       : link
         ? 'Rowing out to the start.'
         : snag ||
@@ -3041,7 +3057,7 @@ function drawFriends() {
                 : 'Type the six letters from the other screen.'
               : ''),
   );
-  show('fscan', !!crew && here < 2 && !tv);
+  show('fscan', !!crew && here < SEATS && !tv);
   show('ftype', !!typing && !link);
   show('ftv', !!crew && !tv);
   show('fopen', typing === 'tv' && !link);
@@ -3104,9 +3120,11 @@ function connect(code: string, make: boolean) {
       snag =
         why === 'cap'
           ? `The lake is full for today, so races with friends are closed until ${reopens()}. You can still race the computer boats.`
-          : why === 'gone' && typing
-            ? 'There is no race with that code right now. Check the letters and try again.'
-            : APART[why];
+          : why === 'much'
+            ? `This network has used up its races with friends for today. You can start more after ${reopens()}, or join one that a friend starts somewhere else.`
+            : why === 'gone' && typing
+              ? 'There is no race with that code right now. Check the letters and try again.'
+              : APART[why];
       if (sailing) menu();
       if (mode === 'end') sync?.over();
       else {

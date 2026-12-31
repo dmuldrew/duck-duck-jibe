@@ -5,7 +5,7 @@ import { create, wrap } from '../src/sim.ts';
 import { createSync, dressCrew, dressPeople } from '../src/sync.ts';
 import type { Sync } from '../src/sync.ts';
 import type { Boat, RaceEvent } from '../src/types.ts';
-import { DO, WATCHERS, createWire } from '../src/wire.ts';
+import { DO, SEATS, WATCHERS, createWire } from '../src/wire.ts';
 import type { ToPlayer, ToRoom } from '../src/wire.ts';
 import { BEAT, createRoom } from '../worker/room.ts';
 
@@ -190,18 +190,48 @@ test('someone who loses their connection gets the same boat back', () => {
   assert.equal(bo.robot, false);
 });
 
-test('a room turns away a third person, and a link to an old race', () => {
+test('four friends sail the same race, and each keeps clear of the others at the start', () => {
+  const w = world(40, 10);
+  const crew = ['Ann', 'Bo', 'Cy', 'Di'].map(name => {
+    const p = w.player(name);
+    w.run(0.5, []);
+    return p;
+  });
+  crew[2].send({ k: 'go' });
+  w.run(1, crew);
+  const syncs = crew.map(p => p.sync!);
+  for (const { me, S } of syncs) {
+    assert.equal(me.name, 'You');
+    assert.equal(S.boats.filter(b => b.human).length, SEATS);
+    assert.equal(S.boats.length, 6);
+    assert.equal(new Set(S.boats.map(b => b.color)).size, 6);
+    for (const b of S.boats)
+      if (b !== me) assert.ok(Math.hypot(b.x - me.x, b.z - me.z) > 9, `${b.name} starts on top of someone`);
+  }
+  let apart = 0;
+  w.run(60, crew, () => {
+    const di = syncs[0].S.boats.find(b => b.name === 'Di')!;
+    apart = Math.max(apart, Math.hypot(di.x - syncs[3].me.x, di.z - syncs[3].me.z));
+  });
+  assert.ok(apart < 1.5, `Di was drawn ${apart.toFixed(2)} m from where Di is`);
+  console.error(
+    'RATE',
+    crew.map(p => [p.sent / 63.5, p.bytes / 63.5]),
+  );
+});
+
+test('a room turns away a fifth person, and a link to an old race', () => {
   const w = world(10);
   const lost = w.player('Cy');
   w.run(1, []);
   assert.deepEqual(lost.got, [{ k: 'no', why: 'gone' }]);
-  w.player('Ann');
+  for (const name of ['Ann', 'Bo', 'Di', 'Ed']) {
+    w.player(name);
+    w.run(1, []);
+  }
+  const fifth = w.player('Flo');
   w.run(1, []);
-  w.player('Bo');
-  w.run(1, []);
-  const third = w.player('Di');
-  w.run(1, []);
-  assert.deepEqual(third.got, [{ k: 'no', why: 'full' }]);
+  assert.deepEqual(fifth.got, [{ k: 'no', why: 'full' }]);
 });
 
 test('a screen that watches sees both boats where they are, and cannot touch anything', () => {
