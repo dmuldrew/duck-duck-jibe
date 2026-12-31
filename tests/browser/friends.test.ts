@@ -23,15 +23,16 @@ async function lake(play: (site: string, visit: (address: string) => Promise<Pag
   const beat = setInterval(() => room.beat(Date.now()), BEAT);
   const errors: string[] = [];
   const visit = async (address: string) => {
-    const page = await (await browser.newContext({ viewport: { width: 700, height: 480 } })).newPage();
-    page.setDefaultTimeout(60_000);
-    page.on('pageerror', e => errors.push(String(e)));
-    await page.route('**/api/runs', route => route.fulfill({ json: [] }));
-    await page.routeWebSocket(/\/api\/rooms\/[a-z]{6}$/, ws => {
+    const context = await browser.newContext({ viewport: { width: 700, height: 480 } });
+    context.setDefaultTimeout(60_000);
+    context.on('weberror', e => errors.push(String(e.error())));
+    await context.route('**/api/runs', route => route.fulfill({ json: [] }));
+    await context.routeWebSocket(/\/api\/rooms\/[a-z]{6}$/, ws => {
       const line = room.join({ send: text => ws.send(text), close: () => void ws.close() });
       ws.onMessage(text => line.hear(String(text), Date.now()));
       ws.onClose(() => line.gone(Date.now()));
     });
+    const page = await context.newPage();
     await page.goto(address);
     return page;
   };
@@ -154,10 +155,16 @@ test('a TV sets up a game, and a friend joins by typing its code', () =>
 
 test('one person plays on a TV, with a phone as the controller', () =>
   lake(async (site, visit) => {
-    const tv = await visit(new URL('watch', site).href);
+    // The link on the start screen opens the watch page in its own window
+    const bo = await visit(site);
+    await bo.click('#raft1');
+    await bo.click('#tv1');
+    const [tv] = await Promise.all([bo.context().waitForEvent('page'), bo.click('#fopen')]);
+    assert.equal(tv.url(), new URL('watch', site).href);
+    assert.equal(await bo.locator('#fopen').isVisible(), true);
     await tv.click('#wnew');
     const code = await tv.locator('#wbig', { hasText: /./ }).textContent();
-    const bo = await visit(`${site}?race=${code}`);
+    await bo.goto(`${site}?race=${code}`);
     await bo.evaluate(() => localStorage.setItem('duck-pad', '1'));
     await bo.fill('#fname', 'Bo');
     await bo.click('#fgo');

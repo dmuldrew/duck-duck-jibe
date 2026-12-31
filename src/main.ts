@@ -2975,7 +2975,7 @@ function drawFriends() {
             ? 'A friend wants to race you around the lake.'
             : typing
               ? typing === 'tv'
-                ? `On the TV or laptop, open ${watchPage().replace(/^https?:\/\//, '')} and press New game. Then scan the code there, or type it here.`
+                ? 'On the TV or laptop, open this page and press New game. Then scan the code there, or type it here.'
                 : 'Type the six letters from the other screen.'
               : ''),
   );
@@ -2983,12 +2983,14 @@ function drawFriends() {
   show('fscan', !!crew && here < 2 && !tv);
   show('ftype', !!typing && !link);
   show('ftv', !!crew && !tv);
+  show('fopen', typing === 'tv' && !link);
+  const page = watchPage();
+  for (const id of ['fopen', 'fwatch']) text(id, page.replace(/^https?:\/\//, ''));
+  $<HTMLAnchorElement>('fopen').href = page;
   if (link) {
     $<HTMLInputElement>('furl').value = linkTo(link.code);
     drawQR($('fqr'), linkTo(link.code));
     text('fbig', link.code);
-    const page = watchPage();
-    text('fwatch', page.replace(/^https?:\/\//, ''));
     $<HTMLAnchorElement>('fwatch').href = `${page}?race=${link.code}`;
     text('fcode', link.code);
   }
@@ -3006,6 +3008,14 @@ function drawFriends() {
   $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
   text('fback', link ? 'Leave' : 'Back');
 }
+// With a mouse, the watch page opens in a window of its own, to drag onto a TV. On a phone or tablet it's a new tab.
+for (const id of ['fopen', 'fwatch'])
+  $(id).addEventListener('click', e => {
+    if (!matchMedia('(pointer: fine)').matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const size = `width=${Math.round(screen.availWidth * 0.8)},height=${Math.round(screen.availHeight * 0.8)}`;
+    open($<HTMLAnchorElement>(id).href, '_blank', `popup,noopener,${size}`);
+  });
 function connect(code: string, make: boolean) {
   snag = '';
   wear(NIGHTS.classic);
