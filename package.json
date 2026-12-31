@@ -18,7 +18,8 @@
     "test:browser": "vite build && node --test tests/browser/*.test.ts"
   },
   "dependencies": {
-    "playcanvas": "^2.24.4"
+    "playcanvas": "^2.24.4",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

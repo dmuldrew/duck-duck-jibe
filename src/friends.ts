@@ -6,7 +6,11 @@ export const findRooms = () => document.querySelector<HTMLMetaElement>('meta[nam
 
 /** The race code in this page's address, when it was opened from a friend's link. */
 export const invited = () => /^[a-z]{6}$/.exec(new URLSearchParams(location.search).get('race') ?? '')?.[0] ?? null;
-export const linkTo = (code: string) => `${location.origin}${location.pathname}?race=${code}`;
+/** The link that joins a race. It is the same from the watch page. */
+export const linkTo = (code: string) =>
+  `${location.origin}${location.pathname.replace(/watch(\.html)?$/, '')}?race=${code}`;
+/** What somebody typed, if it could be a race code. */
+export const readCode = (typed: string) => /^[a-z]{6}$/.exec(typed.replace(/\s/g, '').toLowerCase())?.[0] ?? null;
 /** The page for a TV or laptop that shows everyone's view at once. */
 export const watchPage = () => new URL('watch', location.href.split('?')[0]).href;
 /** Puts the race in the page's address, so that reloading comes back to it, or takes it out. */
@@ -80,8 +84,9 @@ export function openLink(
   const key = ticket();
   return dial(rooms, code, met => ({ k: 'hi', name: name(), key, make: make && !met, easy }), on);
 }
-/** Connects as a screen that only watches. */
-export const openWatch = (rooms: string, code: string, on: Hopes) => dial(rooms, code, () => ({ k: 'watch' }), on);
+/** Connects as a screen that only watches. make = set up a new game for others to join. */
+export const openWatch = (rooms: string, code: string, make: boolean, on: Hopes) =>
+  dial(rooms, code, met => ({ k: 'watch', make: make && !met }), on);
 
 /** hello is what to say first. It hears whether the room has let us in before. */
 function dial(rooms: string, code: string, hello: (met: boolean) => ToRoom, on: Hopes): Link {

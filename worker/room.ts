@@ -43,8 +43,11 @@ const clean = (name: unknown) =>
 
 export function createRoom(dice: () => number = Math.random) {
   let seats: Seat[] = [];
-  /** Screens that only look on. They have no seat, so they can't steer, start a race or keep the room open. */
+  /** Screens that only look on. They have no seat, so they can't steer or start a race. */
   let watchers: Line[] = [];
+  /** Set up from the watch page. Then the room stays while someone watches, even with nobody in it. */
+  let hosted = false;
+  let watched = 0; // when a screen was last there
   let easy = true;
   let S: Race | null = null;
   let wire: Wire;
@@ -190,8 +193,13 @@ export function createRoom(dice: () => number = Math.random) {
             return;
           }
           if (m.k === 'watch') {
-            if (!seats.length) return no('gone');
+            if (m.make ? seats.length || hosted : !seats.length && !hosted) return no(m.make ? 'taken' : 'gone');
             if (watchers.length >= WATCHERS) return no('full');
+            if (m.make) {
+              hosted = true;
+              busy = now;
+            }
+            watched = now;
             watchers.push(line);
             show(line, roomFor(-1));
             if (S) start(line, -1);
@@ -207,8 +215,8 @@ export function createRoom(dice: () => number = Math.random) {
             was?.close();
             seat = old;
           } else {
-            if (!seats.length && !m.make) return no('gone');
-            if (seats.length && m.make) return no('taken');
+            if (!seats.length && !hosted && !m.make) return no('gone');
+            if ((seats.length || hosted) && m.make) return no('taken');
             if (seats.length >= SEATS) return no('full');
             if (!seats.length) easy = m.easy !== false;
             seat = {
@@ -246,11 +254,20 @@ export function createRoom(dice: () => number = Math.random) {
         seats = kept;
         tellRoom();
       }
+      if (watchers.length) watched = now;
       if (!seats.some(s => s.line || now - s.left < GRACE)) {
+        const race = !!S;
         seats = [];
-        S = null;
-        dismiss('gone');
-        return false;
+        if (!hosted || now - watched > GRACE) {
+          S = null;
+          hosted = false;
+          dismiss('gone');
+          return false;
+        }
+        if (race) {
+          busy = now;
+          stop(); // everyone left, so the screen goes back to waiting for players
+        }
       }
       if (!S && now - busy > IDLE) {
         for (const s of seats) {
@@ -258,6 +275,7 @@ export function createRoom(dice: () => number = Math.random) {
           s.line?.close();
         }
         seats = [];
+        hosted = false;
         dismiss('idle');
         return false;
       }

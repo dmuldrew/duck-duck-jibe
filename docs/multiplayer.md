@@ -54,9 +54,17 @@ sequenceDiagram
 
 ## Watching on a big screen
 
-`/watch` shows every player's view at once, for a TV or laptop that everybody can see. Type in the race code, or add it to the address: `/watch?race=code`.
+`/watch` shows every player's view at once, for a TV or laptop that everybody can see. Press New game there to set one up, or type in the code of a race that already exists. The code can also go in the address: `/watch?race=code`.
 
-A screen that watches says `watch` to the room instead of `hi`. It hears everything the players hear but has no seat, so it can't steer or start a race, and it doesn't keep the room open. Up to four can watch one race. `scene.split` in `src/scene.ts` draws one view for each player, so it is ready for more than two.
+A screen that watches says `watch` to the room instead of `hi`. It hears everything the players hear but has no seat, so it can't steer or start a race. The players do that on their own devices, so nobody has to walk up to the TV.
+
+A room set up by a player closes when the players leave. A room set up from the watch page (`watch` with `make`) stays open while a screen is watching, so the next two people can join with the same code. It still closes after 15 minutes without a race.
+
+Up to four can watch one race. `scene.split` in `src/scene.ts` draws one view for each player, so it is ready for more than two.
+
+## Joining
+
+A race has a code of six letters. The link, the QR code (`src/qr.ts`) and Join with a code on the start screen all lead to the same place, `/?race=code`. The QR code is drawn on the device, so no other site sees the link.
 
 ## Rules of the road
 

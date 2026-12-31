@@ -7,11 +7,12 @@ import { cardPicture } from './cards.ts';
 import { LATE } from './committee.ts';
 import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
 import { $ } from './dom.ts';
-import { findRooms, invited, linkTo, newCode, openLink, remember, wasIn, watchPage } from './friends.ts';
+import { findRooms, invited, linkTo, newCode, openLink, readCode, remember, wasIn, watchPage } from './friends.ts';
 import type { Link } from './friends.ts';
 import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
 import { NIGHTS, onNow } from './nights.ts';
+import { drawQR } from './qr.ts';
 import { createQuack } from './quack.ts';
 import { createScene } from './scene.ts';
 import { createSchool } from './school.ts';
@@ -2856,6 +2857,7 @@ $('again').onclick = () => {
 type Go = Extract<ToPlayer, { k: 'go' }>;
 let crew: Extract<ToPlayer, { k: 'room' }> | null = null;
 let invite: string | null = null; // the code from a friend's link, until it is used
+let typing = false; // joining with a code
 let snag = ''; // what went wrong last, if anything
 const rooms = findRooms();
 const fname = $<HTMLInputElement>('fname');
@@ -2893,15 +2895,24 @@ function drawFriends() {
         ? 'The last one is still going. You can start again when everyone has finished.'
         : here > 1
           ? 'Everyone is here. Either of you can start a race, or three minutes of Fowl Play.'
-          : 'Send this link to your friend. The race can start when they arrive.'
+          : 'Send your friend this link, or have them scan or type the code. You can start when they arrive.'
       : link
         ? 'Rowing out to the start.'
-        : snag || (invite ? 'A friend wants to race you around the lake.' : ''),
+        : snag ||
+          (invite
+            ? 'A friend wants to race you around the lake.'
+            : typing
+              ? 'Type the six letters from the other screen.'
+              : ''),
   );
   show('flink', !!crew && here < 2);
-  if (link) $<HTMLInputElement>('furl').value = linkTo(link.code);
+  show('fscan', !!crew && here < 2);
+  show('ftype', typing && !link);
   show('ftv', !!crew);
   if (link) {
+    $<HTMLInputElement>('furl').value = linkTo(link.code);
+    drawQR($('fqr'), linkTo(link.code));
+    text('fbig', link.code);
     const page = watchPage();
     text('fwatch', page.replace(/^https?:\/\//, ''));
     $<HTMLAnchorElement>('fwatch').href = `${page}?race=${link.code}`;
@@ -2915,7 +2926,7 @@ function drawFriends() {
       return li;
     }),
   );
-  text('fgo', link ? 'Start race' : invite ? 'Join the race' : 'New race');
+  text('fgo', link ? 'Start race' : invite || typing ? 'Join the race' : 'New race');
   $<HTMLButtonElement>('fgo').disabled = !!link && (here < 2 || !!crew?.racing);
   show('ffowl', !!link);
   $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
@@ -2928,6 +2939,7 @@ function connect(code: string, make: boolean) {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
+        typing = false;
         remember(code);
       }
       if (m.k === 'go') {
@@ -2948,7 +2960,9 @@ function connect(code: string, make: boolean) {
       snag =
         why === 'cap'
           ? `The lake is full for today, so races with friends are closed until ${reopens()}. You can still race the computer boats.`
-          : APART[why];
+          : why === 'gone' && typing
+            ? 'There is no race with that code right now. Check the letters and try again.'
+            : APART[why];
       if (sailing) menu();
       if (mode === 'end') sync?.over();
       else {
@@ -2969,13 +2983,31 @@ const openFriends = () => {
 $('friend1').onclick = () => {
   master();
   snag = '';
+  typing = false;
   openFriends();
   connect(newCode(), true);
+};
+const codeBox = $<HTMLInputElement>('fin');
+$('join1').onclick = () => {
+  master();
+  snag = '';
+  typing = true;
+  codeBox.value = '';
+  openFriends();
+  codeBox.focus();
+};
+codeBox.onkeydown = e => {
+  if (e.key === 'Enter') $('fgo').click();
 };
 $('fgo').onclick = () => {
   master();
   if (link) link.send({ k: 'go' });
-  else connect(invite ?? newCode(), !invite);
+  else if (typing) {
+    const code = readCode(codeBox.value);
+    if (code) return connect(code, false);
+    snag = 'A race code is six letters.';
+    return drawFriends();
+  } else connect(invite ?? newCode(), !invite);
   invite = null;
 };
 $('ffowl').onclick = () => {
@@ -2984,6 +3016,7 @@ $('ffowl').onclick = () => {
 };
 $('fback').onclick = () => {
   leave();
+  typing = false;
   show('friends', false);
   menu();
 };
@@ -3116,6 +3149,7 @@ drawNight();
 menu();
 if (rooms) {
   show('friend1', true);
+  show('join1', true);
   invite = invited();
   if (invite) openFriends();
   if (invite && wasIn(invite)) {

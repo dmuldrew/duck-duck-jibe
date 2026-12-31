@@ -32,7 +32,7 @@ function world(delay: number, jitter = 0) {
     free.at = Math.max(free.at, now + delay + dice() * jitter);
     post.push({ at: free.at, go });
   };
-  function player(key: string, watch = false) {
+  function player(key: string, watch = false, make = key === 'Ann') {
     const up = { at: 0 };
     const down = { at: 0 };
     const p = {
@@ -72,7 +72,7 @@ function world(delay: number, jitter = 0) {
         }),
       close: () => {},
     });
-    p.send(watch ? { k: 'watch' } : { k: 'hi', name: key, key: key.padEnd(20, '-'), make: key === 'Ann', easy: true });
+    p.send(watch ? { k: 'watch', make } : { k: 'hi', name: key, key: key.padEnd(20, '-'), make, easy: true });
     return p;
   }
   let beat = now;
@@ -259,6 +259,40 @@ test('watching works before the race, takes no seat and does not keep the room o
   b.send({ k: 'bye' });
   w.run(1, []);
   for (const p of tvs) assert.deepEqual(p.got.at(-1), { k: 'no', why: 'gone' });
+});
+
+test('a big screen can set up the game, and is still there for the next players', () => {
+  const w = world(10);
+  const tv = w.player('TV', true, true);
+  tv.asleep = true;
+  w.run(30, [tv]);
+  assert.deepEqual(tv.got, [{ k: 'room', crew: [], you: -1, racing: false }]);
+  const again = w.player('TV2', true, true);
+  w.run(1, [tv]);
+  assert.deepEqual(again.got, [{ k: 'no', why: 'taken' }]);
+  const play = () => {
+    const a = w.player('Ann', false, false);
+    const b = w.player('Bo', false, false);
+    w.run(1, [tv]);
+    a.send({ k: 'go' });
+    w.run(3, [a, b, tv]);
+    for (const p of [a, b, tv]) assert.ok(p.sync, 'someone missed the start');
+    a.send({ k: 'bye' });
+    b.send({ k: 'bye' });
+    w.run(1, [tv]);
+    assert.ok(tv.got.some(m => m.k === 'over'));
+    const last = tv.got.at(-1)!;
+    assert.deepEqual(last, { k: 'room', crew: [], you: -1, racing: false });
+    tv.got.length = 0;
+  };
+  play();
+  play();
+  // Once the screen has gone too, so has the room
+  tv.drop();
+  w.run(25, []);
+  const late = w.player('Cy', false, false);
+  w.run(1, []);
+  assert.deepEqual(late.got, [{ k: 'no', why: 'gone' }]);
 });
 
 test('friends play Fowl Play on one clock, with one score that a late screen sees too', () => {
