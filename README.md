@@ -1,6 +1,6 @@
 # Duck, Duck, Jibe
 
-It's sunset on Seattle's Lake Union. Five other boats want to win. The ducks are watching.
+Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks who were here first.
 
 Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced spinnaker on the way back down. Then deal with everybody else on the lake.
 
@@ -89,7 +89,7 @@ Each home network can keep these games open for six hours a day in total. The ti
 - When a strong gust hits, hold "ease sail" or press E.
 - Press K for the spinnaker and B to bribe the committee.
 - Or use a game controller. [Here's what the buttons do](#play-with-a-game-controller).
-- New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
+- New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
 
