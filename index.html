@@ -122,11 +122,17 @@
     </div>
     <div id="remote" hidden
       ><div id="rtop"
-        ><p id="rsay">Look at the TV</p><button id="rlake">Show the lake here</button
+        ><p id="rsay" role="status" hidden>The TV has gone</p><button id="rlake">Show the lake here</button
         ><button id="rpause">Pause</button></div
-      ><button id="rsorry">Sorry</button><button id="rkite">Spinnaker</button
+      ><div id="rwind"
+        ><canvas
+          id="rdial"
+          aria-label="Wind dial. The blue arrow is the wind, red is where you cannot sail, orange is the next buoy. If you trim by hand, your sail turns red when it is off and a yellow line shows where it should be."
+        ></canvas></div
+      ><button id="rsorry"><span>Sorry</span><small id="rbeer"></small></button
+      ><button id="rkite"><span>Spinnaker</span></button
       ><div id="rsteer"><i></i><span>Slide to steer</span></div
-      ><button id="rease">Hold to ease sail</button></div
+      ><button id="rease"><span>Hold to ease sail</span><small id="rtrim">Slide to trim</small></button></div
     >
     <div id="menu" class="sheet" hidden
       ><div>

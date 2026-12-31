@@ -1,5 +1,5 @@
 // The wind dial, on your own screen and on a TV that everyone looks at.
-import { D, bestBoom, clamp, wrap } from './sim.ts';
+import { D, bestBoom, clamp, trimPower, wrap } from './sim.ts';
 import type { Boat, Race } from './types.ts';
 
 /** Gets a canvas ready to draw on, as sharp as the screen allows. */
@@ -22,6 +22,15 @@ export const CREAM = '#fff4dc';
 export const DUCK = '#ffc933';
 export const RED = '#e23d2e';
 export const WIND = '#6fdcf5';
+/** When a boat is trimmed by hand: is the sail costing it more speed than auto trim would? Letting it out in a gust is on purpose, so that doesn't count. was = the last answer, so it doesn't flicker. */
+export const badTrim = (b: Boat, was: boolean) =>
+  !b.auto &&
+  !b.finish &&
+  !(b.flat > 0) &&
+  b.twa > 33 &&
+  !(b.puff > 0.3 && b.boom > bestBoom(b.twa)) &&
+  trimPower(b.boom, b.twa) < (was ? 0.965 : 0.95);
+
 export function drawDial(canvas: HTMLCanvasElement, S: Race, me: Boat, trimOff: boolean) {
   // your boat points up; blue arrow = wind, red = where you can't sail, orange pointer on the rim = next buoy
   const [g, w] = pen(canvas);

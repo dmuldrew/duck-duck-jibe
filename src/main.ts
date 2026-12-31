@@ -6,7 +6,7 @@ import { findCloud } from './cloud.ts';
 import { cardPicture } from './cards.ts';
 import { LATE } from './committee.ts';
 import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
-import { CREAM, DUCK, INK, WIND, drawDial, pen } from './dial.ts';
+import { CREAM, DUCK, INK, WIND, badTrim, drawDial, pen } from './dial.ts';
 import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
 import { findRooms, invited, linkTo, newCode, openLink, readCode, remember, wasIn, watchPage } from './friends.ts';
@@ -18,7 +18,7 @@ import { drawQR } from './qr.ts';
 import { createQuack } from './quack.ts';
 import { createScene } from './scene.ts';
 import { createSchool } from './school.ts';
-import { COURSE, D, LANE, bestBoom, clamp, create, polar, shore, trimPower, wrap } from './sim.ts';
+import { COURSE, D, LANE, bestBoom, clamp, create, polar, shore, wrap } from './sim.ts';
 import { createSync, dressCrew } from './sync.ts';
 import type { Sync } from './sync.ts';
 import { DO, PADS } from './wire.ts';
@@ -1537,7 +1537,8 @@ hush();
 // Nobody looks at it, so it has four big pads that never move: steer and ease under the thumbs, sorry and spinnaker above
 // them. Steering starts from wherever the thumb lands. The words go to the TV. The lake isn't drawn here, which saves the battery.
 let remote = false;
-let easing = false; // a thumb is on the ease pad
+let easing = false; // a thumb is holding the ease pad
+let trimming = false; // or sliding on it
 type Job = '' | 'sorry' | 'bribe' | 'ease' | 'kite';
 let job: Job = ''; // the button of the full game that matters most now
 let told = '';
@@ -1548,7 +1549,7 @@ const setRemote = (on: boolean) => {
   remote = on;
   onTv = on;
   job = told = '';
-  easing = input.held = input.ease = false;
+  easing = trimming = input.held = input.ease = false;
   scene.app.autoRender = !on;
   show('remote', on);
   show('hud', !on && (mode === 'race' || mode === 'pause'));
@@ -1588,9 +1589,10 @@ const chore = (): Job => {
 const face = (j: Job) => (j ? $(j).textContent!.trim() : '');
 const changed: Record<string, number> = {};
 const pad = (id: string, words: string, on: boolean) => {
-  if ($(id).textContent !== words) {
+  const label = part(id);
+  if (label.textContent !== words) {
     if (!words.startsWith('Sorry') && !words.startsWith('So ')) changed[id] = performance.now();
-    text(id, words);
+    label.textContent = words;
   }
   $(id).classList.toggle('on', on);
 };
@@ -1603,7 +1605,13 @@ function relay() {
   const owed = amends();
   pad('rsorry', face(owed) || 'Sorry', !!owed);
   pad('rkite', canKite() ? face('kite') : 'Spinnaker', canKite());
-  pad('rease', easing ? 'Sail is out' : 'Hold to ease sail', job === 'ease' || easing);
+  // under a sliding thumb the words stay put
+  pad(
+    'rease',
+    trimming ? 'Up lets out, down pulls in' : easing ? 'Sail is out' : me.auto ? 'Hold to ease sail' : 'Slide to trim',
+    job === 'ease' || easing || trimming,
+  );
+  text('rtrim', me.auto ? 'Slide to trim' : 'Double tap for auto trim');
   const bad = seen('say') && $('say').classList.contains('bad');
   const words =
     S.t < (S.free ? -4 : -9)
@@ -1613,7 +1621,10 @@ function relay() {
         : seen('debt') && !seen('sorry')
           ? `${$('owe').textContent}. ${$('how').textContent}.`
           : '';
-  text('rsay', crew?.tv ? 'Look at the TV' : 'The TV has gone');
+  show('rsay', !crew?.tv);
+  // in Fowl Play a beer turns into time as you pick it up
+  show('rbeer', !S.free);
+  text('rbeer', `${me.beer || 'No'} ${me.beer === 1 ? 'beer' : 'beers'} aboard`);
   const where = job === 'ease' ? PADS.ease : job === 'kite' ? PADS.kite : PADS.sorry;
   const now = JSON.stringify([words, face(job), where, bad]);
   if (now === told) return;
@@ -1669,14 +1680,41 @@ function relay() {
   tap('rsorry', amends);
   tap('rkite', () => (canKite() ? 'kite' : ''));
   const ease = $('rease');
+  const HAUL = 170; // pixels from all the way in to all the way out
+  let down = { id: -1, y: 0, at: 0, sheet: 0 };
+  let tapped = 0; // when the last quick tap ended
   ease.addEventListener('pointerdown', e => {
+    if (down.id >= 0) return;
+    down = { id: e.pointerId, y: e.clientY, at: performance.now(), sheet: me.sheet };
     easing = true;
     ease.setPointerCapture(e.pointerId);
     buzz(20);
   });
-  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    ease.addEventListener(k, () => {
+  ease.addEventListener('pointermove', e => {
+    if (e.pointerId !== down.id || me.finish) return;
+    if (!trimming) {
+      if (Math.abs(e.clientY - down.y) < 16) return;
+      // holding still eases the sail, and sliding trims it from where it is now
+      trimming = true;
       easing = false;
+      if (me.auto) setAuto(false);
+      down.y = e.clientY;
+      down.sheet = me.sheet;
+    }
+    me.sheet = clamp(down.sheet + (down.y - e.clientY) / HAUL, 0, 1);
+  });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+    ease.addEventListener(k, e => {
+      if (e.pointerId !== down.id) return;
+      const now = performance.now();
+      const quick = k === 'pointerup' && !trimming && now - down.at < 250;
+      if (quick && now - tapped < 450 && !me.auto) {
+        setAuto(true);
+        buzz(20, 60, 20);
+      }
+      tapped = quick ? now : 0;
+      down.id = -1;
+      easing = trimming = false;
     });
   ease.addEventListener('contextmenu', e => e.preventDefault());
   // Stops an iPhone from going back a page when a thumb slides in from the edge
@@ -1829,21 +1867,11 @@ addEventListener('keydown', () => {
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 // ---- Instruments ----
-// When you trim by hand: is the sail costing you more speed than auto trim would? Letting it out in a gust is on purpose, so that doesn't count.
 let trimOff = false;
-const checkTrim = () => {
-  const k = trimPower(me.boom, me.twa);
-  trimOff =
-    !me.auto &&
-    !me.finish &&
-    !(me.flat > 0) &&
-    me.twa > 33 &&
-    !(me.puff > 0.3 && me.boom > bestBoom(me.twa)) &&
-    k < (trimOff ? 0.965 : 0.95);
-};
 function dial() {
-  checkTrim();
+  trimOff = badTrim(me, trimOff);
   drawDial($<HTMLCanvasElement>('dial'), S, me, trimOff);
+  if (remote) drawDial($<HTMLCanvasElement>('rdial'), S, me, trimOff);
 }
 // Boats move faster than life in this game, so the display divides that back out: 5 knots here means what a sailor expects.
 const knots = (b: Boat) => b.v / 0.5144 / S.T.speedUp;

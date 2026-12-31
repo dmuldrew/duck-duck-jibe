@@ -1349,7 +1349,7 @@ button:active {
   inset: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr repeat(2, min(calc(50vw - 15px), calc(50svh - 50px)));
+  grid-template-rows: auto minmax(0, 1fr) repeat(2, min(calc(50vw - 15px), calc(36svh - 30px)));
   gap: 10px;
   padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
@@ -1366,6 +1366,27 @@ button:active {
   justify-content: space-between;
   gap: 10px;
 }
+#rwind {
+  grid-column: 1 / 3;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#rdial {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #24505d;
+  width: min(100cqw, 100cqh - 10px);
+  height: min(100cqw, 100cqh - 10px);
+}
+#rease,
+#rsorry {
+  align-content: center;
+  gap: 8px;
+}
+#remote small {
+  font-size: 15px;
+}
 #rtop p {
   margin: 0;
   flex: 1;
@@ -1378,7 +1399,7 @@ button:active {
   place-items: center;
   padding: 12px;
   border-radius: 26px;
-  font-size: 22px;
+  font-size: clamp(17px, 5.4vmin, 22px);
   font-weight: 800;
   line-height: 1.2;
   text-align: center;
@@ -1405,17 +1426,16 @@ button:active {
 #rsteer i {
   position: absolute;
   left: calc(50% + var(--turn, 0) * 34%);
-  bottom: 20%;
-  width: 52px;
-  height: 52px;
-  margin-left: -26px;
+  bottom: 16%;
+  width: clamp(40px, 13vmin, 52px);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
   border-radius: 50%;
   background: var(--cream);
 }
 @media (orientation: portrait) {
   #rtop {
     flex-wrap: wrap;
-    align-content: start;
   }
   #rtop p {
     order: 1;
@@ -1426,6 +1446,27 @@ button:active {
 @media (orientation: landscape) {
   #remote {
     grid-template-rows: auto 2fr 3fr;
+  }
+  /* no room above the pads, so the dial sits where the four meet */
+  #rwind {
+    grid-area: 2 / 1 / 4 / 3;
+    place-self: center;
+    z-index: 1;
+    width: 34svh;
+    height: 34svh;
+    margin-top: -8svh;
+  }
+  #rsorry {
+    grid-area: 2 / 1;
+  }
+  #rkite {
+    grid-area: 2 / 2;
+  }
+  #rsteer {
+    grid-area: 3 / 1;
+  }
+  #rease {
+    grid-area: 3 / 2;
   }
   #rsteer span {
     padding-top: 0;

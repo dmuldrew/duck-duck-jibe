@@ -185,6 +185,19 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await bo.mouse.up();
     await out(false);
 
+    // Sliding up on the same pad trims by hand, and a double tap gives it back to auto trim
+    const boat = () => tv.evaluate(() => window.duck.S.boats[0].sheet);
+    const pad = (await bo.locator('#rease').boundingBox())!;
+    const [px, py] = [pad.x + 40, pad.y + pad.height / 2];
+    const was = await boat();
+    await bo.mouse.move(px, py);
+    await bo.mouse.down();
+    await bo.mouse.move(px, py - 70, { steps: 5 });
+    await bo.mouse.up();
+    await tv.waitForFunction(was => !window.duck.S.boats[0].auto && window.duck.S.boats[0].sheet > was + 0.2, was);
+    await bo.mouse.dblclick(px, py);
+    await tv.waitForFunction(() => window.duck.S.boats[0].auto);
+
     // The lake can come back to the phone
     await bo.click('#rpause');
     await bo.click('#pad2');
