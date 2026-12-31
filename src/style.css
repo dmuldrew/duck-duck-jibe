@@ -1647,34 +1647,6 @@ button:active {
   font-size: clamp(18px, 3.8vmin, 54px);
   font-weight: 800;
 }
-/* A little picture of the phone's four pads, with the one to press filled in */
-.pane .act i {
-  display: inline-block;
-  width: 1.15em;
-  height: 1.15em;
-  margin-right: 0.45em;
-  vertical-align: -0.2em;
-  --off: #fff4dc4d;
-  --a: var(--off);
-  --b: var(--off);
-  --d: var(--off);
-  background:
-    linear-gradient(var(--a) 0 0) 0 0,
-    linear-gradient(var(--b) 0 0) 100% 0,
-    linear-gradient(var(--off) 0 0) 0 100%,
-    linear-gradient(var(--d) 0 0) 100% 100%;
-  background-size: 45% 45%;
-  background-repeat: no-repeat;
-}
-.pane .act i[data-pad='0'] {
-  --a: var(--duck);
-}
-.pane .act i[data-pad='1'] {
-  --b: var(--duck);
-}
-.pane .act i[data-pad='3'] {
-  --d: var(--duck);
-}
 /* one strip for everyone, with the clock in the middle of it */
 #wlead {
   position: fixed;

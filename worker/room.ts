@@ -154,7 +154,6 @@ export function createRoom(dice: () => number = Math.random) {
         b: S.boats.indexOf(s.boat),
         t: plain(m.t, 160),
         act: plain(m.act, 40),
-        pad: Number(m.pad) & 3,
         bad: m.bad === true,
       };
       for (const w of watchers) show(w, s.told);

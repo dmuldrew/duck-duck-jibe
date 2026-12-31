@@ -33,7 +33,7 @@ import { createSchool } from './school.ts';
 import { COURSE, D, LANE, bestBoom, clamp, create, polar, shore, wrap } from './sim.ts';
 import { createSync, dressCrew } from './sync.ts';
 import type { Sync } from './sync.ts';
-import { DO, PADS } from './wire.ts';
+import { DO } from './wire.ts';
 import type { Act, No, ToPlayer } from './wire.ts';
 import type { Bank, Boarder, Boat, Duck, NightId, PlaneTrouble, Race, RaceEvent, Rule } from './types.ts';
 
@@ -1557,7 +1557,7 @@ let told = '';
 let awake: WakeLockSentinel | null = null;
 const buzz = (...ms: number[]) => navigator.vibrate?.(ms); // iPhones can't
 const setRemote = (on: boolean) => {
-  if (remote && !on) link?.send({ k: 'tell', t: '', act: '', pad: 0, bad: false }); // the words are on this phone again
+  if (remote && !on) link?.send({ k: 'tell', t: '', act: '', bad: false }); // the words are on this phone again
   remote = on;
   onTv = on;
   job = told = '';
@@ -1639,12 +1639,11 @@ function relay() {
   // in Fowl Play a beer turns into time as you pick it up
   show('rbeer', !S.free);
   text('rbeer', `${me.beer || 'No'} ${me.beer === 1 ? 'beer' : 'beers'} aboard`);
-  const where = job === 'ease' ? PADS.ease : job === 'kite' ? PADS.kite : PADS.sorry;
-  const now = JSON.stringify([words, face(job), where, bad]);
+  const now = JSON.stringify([words, face(job), bad]);
   if (now === told) return;
   if (bad && !told.includes(JSON.stringify(words))) buzz(90, 60, 90);
   told = now;
-  link?.send({ k: 'tell', t: words, act: face(job), pad: where, bad });
+  link?.send({ k: 'tell', t: words, act: face(job), bad });
 }
 {
   const el = $('rsteer');

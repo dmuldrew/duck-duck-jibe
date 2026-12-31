@@ -17,8 +17,8 @@ export type ToRoom =
   | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
   | { k: 'in'; n: number; i: Move[] }
-  /** For the TV, when this device is the controller: what to know now, what to press, and where that is (see PADS). */
-  | { k: 'tell'; t: string; act: string; pad: number; bad: boolean }
+  /** For the TV, when this device is the controller: what to know now and what to press. */
+  | { k: 'tell'; t: string; act: string; bad: boolean }
   | { k: 'bye' };
 /** Why there is no place in a room. cap = Cloudflare's free allowance for the day is used up, down = its server isn't working. */
 export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down';
@@ -32,11 +32,8 @@ export type ToPlayer =
   /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
   | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
   /** What the player of boat b should know, for a screen that watches. */
-  | { k: 'tell'; b: number; t: string; act: string; pad: number; bad: boolean }
+  | { k: 'tell'; b: number; t: string; act: string; bad: boolean }
   | { k: 'over' };
-
-/** The controller's four pads, from the top left. */
-export const PADS = { sorry: 0, kite: 1, steer: 2, ease: 3 } as const;
 
 /** People in one race. */
 export const SEATS = 2;

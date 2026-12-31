@@ -55,7 +55,7 @@ interface View {
   dial: HTMLCanvasElement;
   /** The sail is badly trimmed. */
   off: boolean;
-  /** What the player should know, and which of the four pads on their phone to press. */
+  /** What the player should know, and what to press on their phone. */
   note: HTMLElement;
   act: HTMLElement;
 }
@@ -122,7 +122,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       const box = document.createElement('div');
       box.className = 'pane';
       box.innerHTML =
-        '<div class="side"><p class="note" hidden></p><p class="act" hidden><i></i><span></span></p><div class="card"><span class="big"></span><section><b></b><p></p></section></div></div><canvas></canvas>';
+        '<div class="side"><p class="note" hidden></p><p class="act" hidden></p><div class="card"><span class="big"></span><section><b></b><p></p></section></div></div><canvas></canvas>';
       const [place, name, now] = ['.big', 'b', 'section p'].map(q => box.querySelector(q)!);
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
@@ -159,8 +159,7 @@ function join(race: string, make = false) {
         const v = views.find(v => v.boat === S.boats[m.b]);
         if (!v) return;
         put(v.note, m.t);
-        put(v.act.lastElementChild!, m.act);
-        (v.act.firstElementChild as HTMLElement).dataset.pad = String(m.pad);
+        put(v.act, m.act);
         v.note.hidden = !m.t;
         v.act.hidden = !m.act;
         v.note.classList.toggle('bad', m.bad);
