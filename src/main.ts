@@ -3,6 +3,7 @@ import { createAmbience } from './ambience.ts';
 import { createBoard } from './board.ts';
 import type { BoardKind, Run } from './board.ts';
 import { findCloud } from './cloud.ts';
+import { reward, witness } from './awards.ts';
 import { createNightCards } from './cards.ts';
 import { LATE } from './committee.ts';
 import { DEEDS, boatOf, credit, deedOf, named, points, pts, sober } from './deeds.ts';
@@ -38,7 +39,7 @@ import { createPenance } from './penance.ts';
 import { createQuack } from './quack.ts';
 import { createScene } from './scene.ts';
 import { createSchool } from './school.ts';
-import { COURSE, D, LANE, bestBoom, clamp, create, polar, shore, wrap } from './sim.ts';
+import { COURSE, D, LANE, bestBoom, clamp, create, helped, polar, shore, wrap } from './sim.ts';
 import { createSync, dressCrew } from './sync.ts';
 import type { Sync } from './sync.ts';
 import { DO, SEATS } from './wire.ts';
@@ -320,6 +321,8 @@ const TWO = [
   'Two spins. Their insurance company has stopped answering.',
   'Two spins and a very long apology.',
 ];
+/** What a boat owes for something serious. Kid help makes it one. */
+const spins = (b: Boat) => (b.help ? 'One spin' : 'Two spins');
 const place = (b: Boat) => S.order().indexOf(b) + 1;
 function report(e: RaceEvent) {
   // news about the other boats
@@ -335,7 +338,7 @@ function report(e: RaceEvent) {
     e.type === 'goose' ||
     (e.type === 'splash' && !e.more)
   ) {
-    b.fouls = (b.fouls || 0) + ((e.type === 'bump' && e.hard) || e.type === 'duck' ? 2 : 1);
+    b.fouls = (b.fouls || 0) + (!b.help && ((e.type === 'bump' && e.hard) || e.type === 'duck') ? 2 : 1);
     if (b.wasAt == null) b.wasAt = place(b);
   }
   if (e.type === 'bump') {
@@ -343,7 +346,7 @@ function report(e: RaceEvent) {
     const on = o.you ? 'you' : o.name;
     tell(
       e.hard ? `${n} crashed into ${on}!` : `${n} bumped ${on}.`,
-      `${BROKE[e.rule](on)} ${e.hard ? pick('two', TWO) : pick('one', ONE)}`,
+      `${BROKE[e.rule](on)} ${e.hard && !b.help ? pick('two', TWO) : pick('one', ONE)}`,
       o.you,
     );
   }
@@ -356,9 +359,9 @@ function report(e: RaceEvent) {
     tell(
       `${n} startled a duck.`,
       pick('duck', [
-        'Two spins. The duck wants it in writing.',
-        'Two spins. The duck has hired a lawyer.',
-        'Two spins, and the duck gets their sandwiches.',
+        `${spins(b)}. The duck wants it in writing.`,
+        `${spins(b)}. The duck has hired a lawyer.`,
+        `${spins(b)}, and the duck gets their sandwiches.`,
       ]),
     );
   }
@@ -378,7 +381,7 @@ function report(e: RaceEvent) {
   if (e.type === 'plane')
     tell(
       `${n} got hit by the plane!`,
-      `Two spins, a torn sail, and all their ${food('beer', 'lunch')} is in the lake.`,
+      `${spins(b)}, a torn sail, and all their ${food('beer', 'lunch')} is in the lake.`,
     );
   if (e.type === 'flat')
     tell(
@@ -943,7 +946,7 @@ function deal(e: RaceEvent) {
     say(
       !e.fault
         ? `You bumped ${o.name}. No penalty here.`
-        : `${e.hard ? `You crashed into ${o.name}!` : 'Your fault:'} ${WHY[e.rule](o.name, true)} You owe ${e.hard ? 'two spins' : 'one spin'}.`,
+        : `${e.hard ? `You crashed into ${o.name}!` : 'Your fault:'} ${WHY[e.rule](o.name, true)} You owe ${e.hard && !me.help ? 'two spins' : 'one spin'}.`,
       6,
       !!e.fault,
     );
@@ -1008,7 +1011,7 @@ function deal(e: RaceEvent) {
     wham();
     quack(3);
     return say(
-      `Hit by the plane! Torn sail, two spins${b.lost ? `, and your ${food(b.lost === 1 ? 'beer is' : 'beers are', 'lunch is')} in the lake` : ''}.`,
+      `Hit by the plane! Torn sail, ${spins(me).toLowerCase()}${b.lost ? `, and your ${food(b.lost === 1 ? 'beer is' : 'beers are', 'lunch is')} in the lake` : ''}.`,
       7,
       true,
     );
@@ -1033,7 +1036,7 @@ function deal(e: RaceEvent) {
     const said: Partial<Record<PlaneTrouble, string>> = {
       around: 'You were in the landing lane, so the pilot had to go around. You owe one spin.',
       waiting: 'The pilot is still waiting for you to clear the lane. You owe one spin.',
-      close: 'Far too close to that plane! You owe two spins.',
+      close: `Far too close to that plane! You owe ${spins(me).toLowerCase()}.`,
       ram: 'You sailed into a parked plane. The pilot saw it all. You owe one spin.',
     };
     say(said[e.why]!, 6, true);
@@ -1192,7 +1195,8 @@ function tease() {
     return 'Paddle boarder ahead! They look far too dry.';
   if (S.ducks.some(by)) return 'Duck ahead! Steer clear, or lose 3 points.';
   if (me.wet) return 'Hauling the soggy spinnaker back in.';
-  if (rel < 33) return 'Pointing into the wind. Turn until the sail fills.';
+  if (rel < 33)
+    return helped(me) ? 'Turning you out of the wind.' : 'Pointing into the wind. Turn until the sail fills.';
   if (!me.auto && me.power < 0.72)
     return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
   if (left < 30)
@@ -1239,7 +1243,8 @@ function coach() {
       return me.leg % 3 ? 'Drop the spinnaker before the bottom buoy.' : 'Upwind leg next. Drop the spinnaker.';
   }
   if (lost) return wayBack();
-  if (rel < 33) return 'Pointing into the wind. Turn until the sail fills.';
+  if (rel < 33)
+    return helped(me) ? 'Turning you out of the wind.' : 'Pointing into the wind. Turn until the sail fills.';
   if (!me.auto && me.power < 0.72)
     return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
   if (!me.started && S.t > 0)
@@ -1346,11 +1351,25 @@ const setSpin = (v: boolean) => {
 };
 $('turn1').onclick = $('turn2').onclick = () => setSpin(!autoSpin);
 setSpin(autoSpin);
+/** Steering help and smaller penalties. They come with the kid friendly version, and each player can turn off their own. */
+let kidHelp = store.get('duck-kidhelp') !== '0';
+const KIDHELP = ['kidhelp1', 'kidhelp2', 'fkidhelp'];
+const setKidHelp = (v: boolean) => {
+  kidHelp = v;
+  store.set('duck-kidhelp', v ? '1' : '0');
+  for (const i of KIDHELP) {
+    press(i, v);
+    text(i, `Kid help ${v ? 'on' : 'off'}`);
+  }
+};
+for (const i of KIDHELP) $(i).onclick = () => setKidHelp(!kidHelp);
+setKidHelp(kidHelp);
 const setKids = (v: boolean) => {
   kids = v;
   store.set(KIDS, v ? '1' : '0');
   press('kids1', v);
   text('kids1', `Kid friendly ${v ? 'on' : 'off'}`);
+  show('kidhelp1', v);
 };
 $('kids1').onclick = () => {
   setKids(!kids);
@@ -2755,6 +2774,7 @@ function begin(robot: boolean, free = false, shared?: Go) {
   }
   show('beer', !S.free);
   $('beer').classList.toggle('lunch', S.kids);
+  show('kidhelp2', S.kids);
   shownBeer = -1;
   part('call').textContent = S.free ? 'Lake gossip' : 'Race committee';
   me = S.boats[0];
@@ -2982,6 +3002,18 @@ const RANKS: [from: number, title: string][] = [
   [0, 'Suspiciously well behaved'],
   [-1e9, 'Enemy of the ducks!'],
 ];
+/** Kid friendly: everybody wins something. Each boat's silly award goes beside its name, and yours under the result as well. */
+function prize(row: HTMLElement, b: Boat) {
+  if (b === me) {
+    show('award', !!b.award);
+    text('award', `You also win: ${b.award}!`);
+  }
+  if (!b.award) return;
+  const m = document.createElement('small');
+  m.textContent = b.award;
+  m.className = 'prize';
+  row.append(' ', m);
+}
 function tally() {
   // the end of Fowl Play: only the mischief counts
   mode = 'end';
@@ -3023,6 +3055,7 @@ function tally() {
         if (b.you) li.className = 'you';
         i.style.background = b.color;
         s.textContent = b.name;
+        prize(s, b);
         li.append(i, s, points(pts(b)));
         return li;
       }),
@@ -3078,6 +3111,7 @@ function standings() {
         m.textContent = `${b.fouls} penalty ${b.fouls === 1 ? 'spin' : 'spins'}`;
         s.append(' ', m);
       }
+      prize(s, b);
       li.append(i, s, b.finish ? mmss(b.finish) : 'Still sailing');
       return li;
     }),
@@ -3249,6 +3283,7 @@ function drawFriends() {
     press('fkids', crew.kids);
     text('fkids', `Kid friendly ${crew.kids ? 'on' : 'off'}`);
   }
+  show('fkidhelp', !!crew?.kids);
   $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
   text('fback', link ? 'Leave' : 'Back');
 }
@@ -3399,6 +3434,7 @@ scene.app.on('update', (raw: number) => {
   if (mode === 'pause' && !sync) return;
   paces(dt);
   if (mode === 'race') {
+    me.help = S.kids && kidHelp;
     ponder(dt);
     const keys =
       (key('d') || (!arrowsLook && key('arrowright')) ? 1 : 0) -
@@ -3486,6 +3522,8 @@ scene.app.on('update', (raw: number) => {
       S.step(1 / 60);
       acc -= 1 / 60;
     }
+    for (const e of S.events) witness(S, e);
+    reward(S);
     for (const e of S.events) deal(e);
     S.events.length = 0;
   }

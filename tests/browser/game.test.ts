@@ -95,6 +95,13 @@ test('in the kid friendly version, lunch sets off by itself and nothing mentions
     assert.equal(await page.innerText('#kids1'), 'Kid friendly on');
     await page.click('#start');
     await page.waitForFunction(() => window.duck.S.kids && window.duck.S.t > -14);
+    // it gets out of trouble quickly, so keep putting it back until the other news is over
+    await page.waitForFunction(() => {
+      const { S } = window.duck;
+      S.t = Math.max(S.t, 20);
+      Object.assign(S.boats[0], { started: true, x: -60, z: 0, rudder: 0, v: 0, rate: 0, h: S.windDir });
+      return document.querySelector('#say')!.textContent!.includes('Turning you out of the wind');
+    });
     await page.evaluate(() => {
       const { S } = window.duck;
       S.t = 20;
@@ -107,8 +114,18 @@ test('in the kid friendly version, lunch sets off by itself and nothing mentions
     await page.evaluate(() => (window.duck.S.skiffs[0].t = 2));
     await page.locator('#debt').waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => window.duck.S.boats[0].owe), 0);
-    await page.reload(); // the choice is kept
+    await page.click('#stop');
+    await page.click('#kidhelp2');
+    assert.equal(await page.innerText('#kidhelp2'), 'Kid help off');
+    await page.click('#resume');
+    await page.waitForFunction(() => !window.duck.S.boats[0].help);
+    await page.evaluate(() => Object.assign(window.duck.S.boats[0], { leg: 6, crossed: true, finish: 99, place: 6 }));
+    await page.locator('#end').waitFor();
+    assert.match(await page.innerText('#award'), /^You also win: .+!$/);
+    assert.equal(await page.locator('#list .prize').count(), 6);
+    await page.reload(); // the choices are kept
     await page.locator('#kids1[aria-pressed="true"]').waitFor();
+    await page.locator('#kidhelp1[aria-pressed="false"]').waitFor();
   }));
 
 test('a game controller starts a race, sails, pauses and carries on', () =>

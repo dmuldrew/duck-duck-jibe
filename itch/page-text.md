@@ -40,6 +40,8 @@ A race takes about five minutes, and Fowl Play takes three to ten. Your best tim
 
 Playing with kids? Turn on "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
 
+The boat also turns itself out of the wind when a young sailor gets stuck, a penalty is never more than one spin, and everybody wins a silly award at the end. Want to race without the help? Turn off "Kid help".
+
 **Fowl Play**
 
 Too well behaved to win? Skip the race. You get three minutes on the lake, no spins and no apologies, and every bad deed scores.

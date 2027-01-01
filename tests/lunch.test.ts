@@ -1,6 +1,7 @@
 // The kid friendly version: fish and chips instead of beer, and a toy sailboat that takes them to the committee.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { reward, witness } from '../src/awards.ts';
 import { create } from '../src/sim.ts';
 import type { RaceOptions } from '../src/types.ts';
 import { happened, put, quiet, run } from './helpers.ts';
@@ -9,7 +10,7 @@ import { happened, put, quiet, run } from './helpers.ts';
 function hungry(beer = 1, opt: RaceOptions = {}) {
   const q = quiet({ kids: true, ...opt });
   put(q.me, -60, 0, 90);
-  Object.assign(q.me, { owe: 0, beer });
+  Object.assign(q.me, { owe: 0, beer, help: false }); // without kid help, to have two spins to play with
   q.S.gull.t = 1e9;
   for (let i = 0; i < 4; i++) q.S.beers.push({ x: 0, z: 0, gone: 1e9, drop: 0, fall: 0, spare: true });
   return { ...q, skiff: q.S.skiffs.find(s => s.by === q.me)! };
@@ -111,4 +112,106 @@ test('the kid friendly version only changes the food, so beer never gets a deliv
   lunch.S.beers.push({ x: lunch.me.x, z: lunch.me.z, gone: 0, drop: 0, fall: 0 });
   run(lunch.S, 0.1);
   assert.equal(lunch.S.free, 210, 'in Fowl Play a basket adds 30 seconds');
+});
+
+// ---- Kid help ----
+
+/** Stuck head to wind, stopped, with nobody steering. */
+function stuck(opt: RaceOptions = { kids: true }, off = 5) {
+  const q = quiet(opt);
+  put(q.me, 0, 0, off);
+  Object.assign(q.me, { v: 0, rudder: 0, rate: 0 });
+  return q;
+}
+
+test('kid help turns a stuck boat out of the wind, whichever side it is on', () => {
+  for (const off of [5, -5]) {
+    const { S, me } = stuck({ kids: true }, off);
+    run(S, 6);
+    assert.ok(me.twa > 38, `still at ${me.twa}`);
+    assert.equal(Math.sign(Math.sin(me.h - S.windDir)), Math.sign(off));
+  }
+});
+
+test('nobody else is turned: not with kid help off, and not in the game with beer', () => {
+  const { S, me } = stuck();
+  me.help = false;
+  run(S, 6);
+  assert.ok(me.twa < 15);
+  const beer = stuck({});
+  assert.equal(beer.me.help, false);
+  run(beer.S, 6);
+  assert.ok(beer.me.twa < 15);
+});
+
+test('kid help lets you tack', () => {
+  const { S, me } = stuck({ kids: true }, 45);
+  me.v = 5;
+  me.rudder = -1;
+  run(S, 1.4);
+  me.rudder = 0;
+  run(S, 6);
+  assert.ok(Math.sin(me.h - S.windDir) < 0, 'on the other tack');
+  assert.ok(me.twa > 38);
+});
+
+test('with kid help a duck costs one spin, and two without', () => {
+  for (const [help, owe] of [
+    [true, 360],
+    [false, 720],
+  ] as const) {
+    const { S, me } = hungry(0);
+    me.help = help;
+    S.ducks.push({ ...create().ducks[0], x: me.x, z: me.z, fly: 0, cool: -99 });
+    run(S, 1 / 60);
+    assert.equal(happened(S, 'duck'), 1);
+    assert.equal(me.owe, owe);
+  }
+});
+
+test('computer boats still owe two', () => {
+  const { S, me, rival } = hungry(0);
+  me.help = true;
+  me.owe = rival.owe = 720;
+  run(S, 1 / 60);
+  assert.equal(me.owe, 360);
+  assert.ok(rival.owe > 360);
+});
+
+// ---- Silly awards ----
+
+test('everybody wins something, and no two boats win the same thing', () => {
+  const S = create({ kids: true, seed: 3, friends: 1 });
+  const [a, b] = S.boats;
+  for (const o of S.boats) witness(S, { type: 'hoist', b: o });
+  witness(S, { type: 'eaten', b: a, owed: true });
+  witness(S, { type: 'duck', b, d: S.ducks[0] });
+  a.finish = 100;
+  reward(S);
+  assert.equal(a.award, 'Most chips lost to a seagull');
+  assert.deepEqual(
+    S.boats.slice(1).map(o => o.award),
+    S.boats.slice(1).map(() => undefined),
+  );
+  b.finish = 120;
+  reward(S);
+  const all = S.boats.map(o => o.award);
+  assert.ok(all.every(Boolean));
+  assert.equal(new Set(all).size, S.boats.length);
+  assert.notEqual(b.award, 'Best friend of ducks');
+  witness(S, { type: 'plane', b: a, why: 'hit' });
+  reward(S);
+  assert.deepEqual(
+    S.boats.map(o => o.award),
+    all,
+    'nobody has theirs swapped',
+  );
+});
+
+test('there are no awards in the game with beer', () => {
+  const S = create({ seed: 3 });
+  witness(S, { type: 'hoist', b: S.boats[0] });
+  S.boats[0].finish = 9;
+  reward(S);
+  assert.ok(S.boats.every(b => !b.award && !b.tally));
 });

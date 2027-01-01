@@ -608,3 +608,29 @@ test('fish and chips or beer is for the whole room, and lunch gets delivered the
   assert.ok(lunch(ann).length > 1, 'nobody sent any lunch');
   assert.deepEqual(lunch(ann), lunch(bo));
 });
+
+test('each player can turn off their own kid help, and everyone sees the same awards', () => {
+  const w = world(40, 20);
+  const ann = w.player('Ann');
+  w.run(0.5, []);
+  const bo = w.player('Bo');
+  ann.send({ k: 'kids', on: true });
+  w.run(1, []);
+  ann.send({ k: 'go', fowl: true });
+  const { steer } = bo;
+  bo.steer = (me, ...rest) => {
+    me.help = false;
+    steer(me, ...rest);
+  };
+  w.run(20, [ann, bo]);
+  const helped = (p: typeof ann, name: string) => p.sync!.S.boats.find(b => b.name === name)!.help;
+  assert.deepEqual([helped(ann, 'You'), helped(ann, 'Bo')], [true, false]);
+  assert.deepEqual([helped(bo, 'Ann'), helped(bo, 'You')], [true, false]);
+  for (let i = 0; i < 25 && !ann.sync!.me.finish; i++) w.run(20, [ann, bo]);
+  w.run(1, [ann, bo]);
+  const won = (p: typeof ann) => p.sync!.S.boats.map(b => b.award).sort();
+  assert.equal(new Set(won(ann)).size, 6);
+  assert.ok(won(ann).every(Boolean));
+  assert.deepEqual(won(ann), won(bo));
+  assert.equal(ann.sync!.me.award, bo.sync!.S.boats.find(b => b.name === 'Ann')!.award);
+});

@@ -1,5 +1,6 @@
 // A race between friends. This holds the one true race: players send their steering, and everyone gets the same lake back.
 // Nothing here is Cloudflare's own, so the tests can run it.
+import { reward, witness } from '../src/awards.ts';
 import { credit, deedOf } from '../src/deeds.ts';
 import { isNight } from '../src/nights.ts';
 import { create } from '../src/sim.ts';
@@ -221,7 +222,7 @@ export function createRoom(
         .slice(0, 60)
         .filter(q => Array.isArray(q) && q.length === 5 && q.every(Number.isFinite) && q[0] <= tick + 240);
       for (const [n, rudder, sheet, flags, act] of ok)
-        s.moves.push([n, Math.max(-1, Math.min(1, rudder)), Math.max(0, Math.min(1, sheet)), flags & 3, act]);
+        s.moves.push([n, Math.max(-1, Math.min(1, rudder)), Math.max(0, Math.min(1, sheet)), flags & 7, act]);
       s.moves.splice(0, s.moves.length - 300);
       const early = ok.length ? ok[0][0] - tick - 1 : m.n - tick - 3;
       s.spare = Math.min(s.spare ?? 1e9, early);
@@ -377,7 +378,9 @@ export function createRoom(
       for (const e of S.events) {
         const deed = deedOf(S, e);
         if (deed) credit(deed.b, deed.k);
+        witness(S, e);
       }
+      reward(S, done > 0);
       const all = wire.pack();
       const e = S.events.map(wire.tell);
       S.events.length = 0;

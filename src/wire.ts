@@ -95,6 +95,7 @@ const BOAT = [
     'owe',
     'held',
     'unfed',
+    'help',
     'spun',
   ] as const),
   ...([
@@ -114,7 +115,7 @@ const BOAT = [
   ...(['tip', 'flat', 'dry', 'clumsy', 'kiteOn', 'kite', 'fill', 'jib', 'strain', 'wet', 'kiteT', 'flew'] as const),
   ...(['broke', 'struck', 'flung', 'twirl', 'part', 'partEnd', 'partH', 'partRest', 'tack', 'lastTack'] as const),
   ...(['stage', 'back', 'asked', 'wasLeg', 'legT', 'slow', 'bail', 'round', 'roundT', 'kiteLeg', 'keenKite'] as const),
-  ...(['oops', 'got', 'pts', 'did', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
+  ...(['oops', 'got', 'pts', 'did', 'tally', 'award', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
 ] as const satisfies (keyof Boat)[];
 const DUCK = [
   ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'to', 'radar', 'till'] as const),
@@ -237,6 +238,7 @@ export function play(S: Race, b: Boat, [, rudder, sheet, flags, act]: Move) {
   b.rudder = rudder;
   b.easing = !!(flags & 1);
   b.auto = !!(flags & 2);
+  b.help = S.kids && !!(flags & 4);
   if (!b.auto) b.sheet = sheet;
   if (act === DO.sorry) S.apologise(b);
   if (act === DO.bribe) S.bribe(b);
