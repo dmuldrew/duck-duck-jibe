@@ -89,6 +89,154 @@ test('the beer button counts down, then goes quiet when the spin starts but stil
     await page.waitForFunction(() => window.duck.S.boats[0].owe === 0);
   }));
 
+for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
+  test(`the bread button throws a slice, and goes away while you owe a spin, on a ${name}`, () =>
+    open(size, async page => {
+      await page.click('#start');
+      await page.locator('#hud').waitFor();
+      assert.equal(await page.locator('#bread').isVisible(), false); // not before the start
+      // Held still in open water, so that nothing else happens to the boat
+      await page.evaluate(() => {
+        const { S } = window.duck;
+        for (const b of S.boats.slice(1)) b.finish = 1;
+        for (const p of S.boarders) p.cool = 1e9;
+        S.t = 30;
+        S.plane.t = S.puff.next = 1e9;
+        Object.assign(S.boats[0], { started: true, x: -40, z: -20, h: 1.5, hold: true });
+        Object.assign(S.boats[1], { started: true, finish: 0, x: -10, z: -20, h: 1.5, hold: true }); // somebody to throw it at
+      });
+      await page.locator('#bread', { hasText: '2' }).click();
+      await page.waitForFunction(() => window.duck.S.slices[0].left > 0);
+      await page.locator('#bread', { hasText: '1' }).waitFor();
+      await page.evaluate(() => Object.assign(window.duck.S.boats[0], { owe: 360 }));
+      await page.locator('#bread').waitFor({ state: 'hidden' });
+    }));
+
+for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
+  test(`letting go and steering again rolls the boat through the wind, on a ${name}`, () =>
+    open(size, async page => {
+      await page.click('[data-level="advanced"]');
+      await page.click('#start');
+      await page.locator('#hud').waitFor();
+      await page.evaluate(() => {
+        const { S } = window.duck;
+        for (const b of S.boats.slice(1)) b.finish = 1;
+        for (const p of S.boarders) p.cool = 1e9;
+        S.ducks.length = 0;
+        S.t = 30;
+        S.plane.t = S.puff.next = 1e9;
+        Object.assign(S.boats[0], { started: true, x: -40, z: 20, h: S.windDir - 1.05, twa: 60, v: 4, side: -1 });
+        // steered from inside the page, because the right moment is short
+        const press = (type: string) => dispatchEvent(new KeyboardEvent(type, { key: 'd' }));
+        const tiller = document.querySelector('#tiller')!;
+        let gentle = false;
+        const look = () => {
+          if (S.boats[0].twa < 34 && !gentle) {
+            press('keyup');
+            gentle = true;
+          }
+          if (tiller.classList.contains('ripe')) press('keydown');
+          else requestAnimationFrame(look);
+        };
+        press('keydown');
+        look();
+      });
+      await page.waitForFunction(() => window.duck.S.boats[0].rollT > 0);
+      await page.keyboard.press('d');
+      const at = await page.evaluate(() => window.duck.S.boats[0].rollAt); // the words only stay up for three seconds
+      assert.ok(Math.abs(at) <= 34, `rolled ${at} degrees past the wind`);
+    }));
+
+for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
+  test(`holding the bread button aims, and going back to it calls it off, on a ${name}`, () =>
+    open(size, async page => {
+      await page.click('#start');
+      await page.locator('#hud').waitFor();
+      await page.evaluate(() => {
+        const { S } = window.duck;
+        for (const b of S.boats.slice(1)) b.finish = 1;
+        for (const p of S.boarders) p.cool = 1e9;
+        S.t = 30;
+        S.plane.t = S.puff.next = 1e9;
+        Object.assign(S.boats[0], { started: true, x: -40, z: 20, h: 1.5, hold: true });
+      });
+      const button = page.locator('#bread', { hasText: '2' });
+      await button.click(); // nobody to throw at, so it stays aboard
+      await page.locator('#say', { hasText: 'Hold the button' }).waitFor();
+      const r = (await button.boundingBox())!;
+      const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+      const bread = () => page.evaluate(() => window.duck.S.boats[0].bread);
+      const hold = async () => {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.locator('#bread', { hasText: 'Let go to throw' }).waitFor();
+        await page.mouse.move(x - 90, y - 40, { steps: 5 });
+        await page.locator('#bread', { hasText: 'Back here' }).waitFor();
+      };
+      await hold();
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.locator('#bread', { hasText: 'Let go to cancel' }).waitFor();
+      await page.mouse.up();
+      assert.equal(await bread(), 2);
+      await hold();
+      await page.mouse.up();
+      await page.waitForFunction(() => window.duck.S.slices[0].left > 0);
+      const at = await page.evaluate(() => [window.duck.S.slices[0].x + 40, window.duck.S.slices[0].z - 20]);
+      assert.ok(Math.hypot(...at) < 61 && at[1] < -5, `it went to ${at}`); // left of a boat heading east
+
+      // With the keys: hold F, push the ring, and Escape calls it off without pausing
+      await page.waitForFunction(() => window.duck.S.armed(window.duck.S.boats[0]));
+      await page.keyboard.down('f');
+      await page.locator('#bread', { hasText: 'Let go to throw' }).waitFor();
+      await page.keyboard.press('Escape');
+      await page.keyboard.up('f');
+      await page.locator('#bread', { hasText: 'Throw bread' }).waitFor(); // the words change with the next frame
+      assert.equal(await bread(), 1);
+      assert.equal(await page.locator('#pause').isVisible(), false);
+      await page.keyboard.down('f');
+      await page.locator('#bread', { hasText: 'Let go to throw' }).waitFor();
+      await page.keyboard.up('f');
+      await page.waitForFunction(() => window.duck.S.boats[0].bread === 0);
+    }));
+
+test('in the kid friendly version, lunch sets off by itself and nothing mentions beer', () =>
+  open(DESK, async page => {
+    await page.click('[data-level="kids"]');
+    assert.match(await page.innerText('#levelsay'), /^Fish and chips/);
+    await page.click('#start');
+    await page.waitForFunction(() => window.duck.S.kids && window.duck.S.t > -14);
+    await page.evaluate(() => {
+      const { S } = window.duck;
+      S.t = Math.max(S.t, 20);
+      Object.assign(S.boats[0], { started: true, x: -60, z: 0, rudder: 0, v: 0, rate: 0, twa: 0, h: S.windDir });
+    });
+    await page.waitForFunction(() => window.duck.S.boats[0].twa > 38); // kid help turned it out of the wind
+    await page.evaluate(() => {
+      const { S } = window.duck;
+      S.t = 20;
+      S.gull.t = 1e9;
+      Object.assign(S.boats[0], { started: true, x: -60, z: 0, owe: 360, spun: 0, sorry: true, beer: 1 });
+    });
+    await page.locator('#owe', { hasText: 'Spin on hold' }).waitFor();
+    assert.equal(await page.locator('#bribe').isVisible(), false);
+    assert.doesNotMatch(await page.innerText('#hud'), /beer/i);
+    await page.evaluate(() => (window.duck.S.skiffs[0].t = 2));
+    await page.locator('#debt').waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => window.duck.S.boats[0].owe), 0);
+    await page.click('#stop');
+    await page.click('#kidhelp2');
+    assert.equal(await page.innerText('#kidhelp2'), 'Kid help off');
+    await page.click('#resume');
+    await page.waitForFunction(() => !window.duck.S.boats[0].help);
+    await page.evaluate(() => Object.assign(window.duck.S.boats[0], { leg: 6, crossed: true, finish: 99, place: 6 }));
+    await page.locator('#end').waitFor();
+    assert.match(await page.innerText('#award'), /^You also win: .+!$/);
+    assert.equal(await page.locator('#list .prize').count(), 6);
+    await page.reload(); // the choices are kept
+    await page.locator('[data-level="kids"][aria-pressed="true"]').waitFor();
+    await page.locator('#kidhelp1[aria-pressed="false"]').waitFor();
+  }));
+
 test('a game controller starts a race, sails, pauses and carries on', () =>
   open(DESK, async page => {
     await fakePads(page);
@@ -175,6 +323,31 @@ test('the lessons, the rules and the leaderboards open', () =>
       await page.click(back);
       await page.locator('#menu').waitFor();
     }
+  }));
+
+test('the advanced lessons are on their own, and only follow the basics on the Advanced level', () =>
+  open(PHONE, async page => {
+    const through = async () => {
+      await page.click('#school1');
+      const seen = [];
+      for (let words = ''; words !== 'Start race' && words !== 'Done';) {
+        seen.push(await page.innerText('#sh'));
+        words = await page.innerText('#snext');
+        if (words === 'Next') await page.click('#snext');
+      }
+      return seen;
+    };
+    const basics = await through();
+    assert.ok(!basics.includes('Steal their wind'));
+    await page.click('#sadvanced');
+    assert.equal(await page.innerText('#scount'), '1 of 4');
+    assert.equal(await page.locator('#sneed').isVisible(), true);
+    await page.click('#sclose');
+    await page.click('[data-level="advanced"]');
+    const all = await through();
+    assert.equal(all.length, basics.length + 4);
+    assert.ok(all.includes('Steal their wind'));
+    assert.equal(await page.locator('#sneed').isVisible(), false);
   }));
 
 test('on the Cloudflare site, a finished race shows up for the next visitor', async () => {

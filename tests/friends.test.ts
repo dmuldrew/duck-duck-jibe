@@ -1,11 +1,13 @@
 // Races with friends: a room and two players, joined by a pretend network with a delay. No real clock, so it runs fast.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { rolled } from '../src/helm.ts';
+import type { Level } from '../src/levels.ts';
 import { create, wrap } from '../src/sim.ts';
 import { createSync, dressCrew, dressPeople } from '../src/sync.ts';
 import type { Sync } from '../src/sync.ts';
 import { NIGHTS } from '../src/nights.ts';
-import type { Boat, NightId, RaceEvent } from '../src/types.ts';
+import type { Boat, NightId, RaceEvent, Race } from '../src/types.ts';
 import { DO, SEATS, WATCHERS, createWire } from '../src/wire.ts';
 import type { ToPlayer, ToRoom } from '../src/wire.ts';
 import { BEAT, createRoom } from '../worker/room.ts';
@@ -13,8 +15,17 @@ import { BEAT, createRoom } from '../worker/room.ts';
 /** Sails like a simple player: along the good course, with the odd wobble. */
 function helm(b: Boat, sync: Sync, now: number, wobble: number) {
   const { S } = sync;
+  const c = S.COURSE.barge;
+  const blocked = // the good course goes straight through the committee boat, so turn away and pass below it
+    Math.hypot(c.x - b.x, c.z - b.z) < 12 && Math.abs(wrap(Math.atan2(c.x - b.x, b.z - c.z) - b.h)) < 1.2;
   const want =
-    b.owe && b.sorry ? (b.part ? S.clearRudder(b) : 1) : Math.max(-1, Math.min(1, S.guide(b).off * 2.5)) + wobble;
+    b.owe && b.sorry
+      ? b.part
+        ? S.clearRudder(b)
+        : 1
+      : blocked
+        ? -1
+        : Math.max(-1, Math.min(1, S.guide(b).off * 2.5)) + wobble;
   b.rudder += Math.max(-0.1, Math.min(0.1, Math.max(-1, Math.min(1, want)) - b.rudder));
   b.auto = Math.floor(now / 20_000) % 2 === 0;
   if (!b.auto) b.sheet = 0.5 + 0.4 * Math.sin(now / 900);
@@ -22,9 +33,8 @@ function helm(b: Boat, sync: Sync, now: number, wobble: number) {
   if (!b.sorry) sync.act(DO.sorry);
 }
 
-function world(delay: number, jitter = 0) {
+function world(delay: number, jitter = 0, n = 7) {
   let now = 1000;
-  let n = 7;
   const dice = () => (n = (n * 16807) % 2147483647) / 2147483647;
   const room = createRoom(dice);
   const post: { at: number; go: () => void }[] = [];
@@ -63,6 +73,7 @@ function world(delay: number, jitter = 0) {
               easy: m.easy,
               night: m.night,
               free: m.free,
+              level: m.level,
               friends: m.names.length - 1,
             });
             if (watch) dressPeople(S.boats, m.names);
@@ -99,13 +110,14 @@ function world(delay: number, jitter = 0) {
   };
   return { run, player };
 }
-function start(delay: number, jitter = 0, fowl = false, night: NightId = 'classic') {
-  const w = world(delay, jitter);
+function start(delay: number, jitter = 0, fowl = false, night: NightId = 'classic', dice = 7, level?: Level) {
+  const w = world(delay, jitter, dice);
   const a = w.player('Ann');
   w.run(0.5, []);
   const b = w.player('Bo');
   w.run(1, []);
   if (night !== 'classic') b.send({ k: 'night', night });
+  if (level) a.send({ k: 'level', level });
   a.send({ k: 'go', fowl });
   w.run(1, [a, b]);
   assert.ok(a.sync && b.sync);
@@ -146,7 +158,7 @@ for (const [delay, jitter] of [
   });
 
 test('both devices agree with the server about the whole race', () => {
-  const { run, a, b } = start(40);
+  const { run, a, b } = start(40, 0, false, 'classic', 8); // on some lakes, these simple players get stuck behind the committee boat
   for (let i = 0; i < 15 && !(a.sync.me.finish && b.sync.me.finish); i++) run(30, [a, b]);
   for (const p of [a, b]) assert.ok(p.sync.me.finish, 'nobody finished');
   const places = (s: Sync) => s.S.results.map(q => q.color + q.place);
@@ -156,6 +168,50 @@ test('both devices agree with the server about the whole race', () => {
   assert.equal(a.events.filter(e => e.type === 'gun').length, 1);
   assert.equal(a.events.filter(e => e.type === 'finish' && e.b.you).length, 1);
   assert.equal(a.events.length, b.events.length);
+});
+
+/** Turns the tiller the way a good sailor tacks: gently into the wind, then hard through it. */
+function tackGently(me: Boat, S: Race) {
+  if (S.rollNow(me)) me.rudder = Math.sign(me.rate);
+  else if (S.canRoll(me) && !me.owe) me.rudder = Math.sign(me.rate) * 0.45;
+}
+
+test('a roll tack timed on your own device counts as just as good on the server', () => {
+  const { run, a, b } = start(80, 40, false, 'classic', 7, 'advanced');
+  a.steer = (me, sync, now) => {
+    helm(me, sync, now, 0);
+    tackGently(me, sync.S);
+  };
+  run(150, [a, b]);
+  const mine = a.events.filter(e => e.type === 'roll' && e.b.you).length;
+  assert.ok(mine >= 2, `${mine} rolls`);
+  assert.equal(rolled(a.sync.me), 'Perfect roll tack!');
+  assert.equal(b.events.filter(e => e.type === 'roll' && e.b.name === 'Ann').length, mine);
+});
+
+test('bread and lunch deliveries both reach a friend in the same kid friendly race', () => {
+  const { run, player } = world(60, 30);
+  const a = player('Ann');
+  run(0.5, []);
+  const b = player('Bo');
+  run(1, []);
+  a.send({ k: 'level', level: 'kids' });
+  a.send({ k: 'go' });
+  run(1, [a, b]);
+  for (const p of [a, b])
+    p.steer = (me, sync, now, wobble) => {
+      helm(me, sync, now, wobble);
+      if (sync.S.canToss(me)) sync.act(DO.bread);
+    };
+  run(240, [a, b]);
+  assert.ok(a.sync!.S.kids && b.sync!.S.kids);
+  for (const type of ['bread', 'sent'] as const) {
+    const [mine, theirs] = [a, b].map(p => p.events.filter(e => e.type === type).length);
+    assert.ok(mine > 0, `no ${type}`);
+    assert.equal(mine, theirs, type);
+  }
+  const loaves = (p: typeof a) => p.sync!.S.boats.filter(q => q.human).reduce((n, q) => n + q.bread, 0);
+  assert.equal(loaves(a), loaves(b));
 });
 
 test('a boat sails itself while its player is away, and comes back with them', () => {
@@ -311,7 +367,9 @@ test('a big screen can set up the game, and is still there for the next players'
   const tv = w.player('TV', true, true);
   tv.asleep = true;
   w.run(30, [tv]);
-  assert.deepEqual(tv.got, [{ k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic' }]);
+  assert.deepEqual(tv.got, [
+    { k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic', level: 'normal' },
+  ]);
   const again = w.player('TV2', true, true);
   w.run(1, [tv]);
   assert.deepEqual(again.got, [{ k: 'no', why: 'taken' }]);
@@ -327,7 +385,15 @@ test('a big screen can set up the game, and is still there for the next players'
     w.run(1, [tv]);
     assert.ok(tv.got.some(m => m.k === 'over'));
     const last = tv.got.at(-1)!;
-    assert.deepEqual(last, { k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic' });
+    assert.deepEqual(last, {
+      k: 'room',
+      crew: [],
+      you: -1,
+      racing: false,
+      tv: true,
+      night: 'classic',
+      level: 'normal',
+    });
     tv.got.length = 0;
   };
   play();
@@ -413,9 +479,9 @@ test('one person can play on a TV, and the TV hears what their phone has to say'
   assert.ok(b.sync && tv.sync);
   assert.equal(b.sync.S.boats.filter(q => q.human).length, 1);
   assert.equal(b.sync.S.boats.length, 6);
-  b.send({ k: 'tell', t: 'Turn left.', act: 'x'.repeat(99), bad: true });
+  b.send({ k: 'tell', t: 'Turn left.', act: 'x'.repeat(99), bad: true, aim: [12, -30] });
   v.run(1, [tv, b]);
-  const told = { k: 'tell', b: 0, t: 'Turn left.', act: 'x'.repeat(40), bad: true };
+  const told = { k: 'tell', b: 0, t: 'Turn left.', act: 'x'.repeat(40), bad: true, aim: [12, -30] };
   assert.deepEqual(tv.got.at(-1), told);
   tv.drop();
   v.run(1, [b]);
@@ -457,14 +523,14 @@ test('friends play Fowl Play on one clock, with one score that a late screen see
 
 for (const free of [0, 180])
   test(`everything that changes on the lake is sent, ${free ? 'in Fowl Play' : 'in a race'}`, () => {
-    const opt = { seed: 3, easy: true, night: 'classic', free, friends: 1 } as const;
+    const opt = { seed: 3, easy: true, night: 'classic', free, friends: 1, level: 'kids' } as const;
     const here = create(opt);
     const there = create(opt);
     for (const b of here.boats) if (b.human) b.robot = true;
     const wire = createWire(here);
     const other = createWire(there);
     // Left out on purpose: worked out at the other end, or only used by the server
-    const skip = /^(near|gang|to|part|flung|by|b|at|p|mates|trip|play|rest|t|gap|got|panic|dodge.|wait)$/;
+    const skip = /^(near|gang|to|part|thief|room|flung|by|b|at|p|mates|trip|play|rest|t|gap|got|panic|dodge.|wait)$/;
     for (let i = 0; i < 12; i++) {
       for (let k = 0; k < 60 * 20; k++) here.step(1 / 60);
       other.unpack(JSON.parse(JSON.stringify(wire.pack())));
@@ -475,6 +541,8 @@ for (const free of [0, 180])
         S.gangs,
         S.gusts,
         S.beers,
+        S.slices,
+        S.skiffs,
         [S.gull],
         [S.goose],
         [S.plane],
@@ -483,6 +551,10 @@ for (const free of [0, 180])
       lists(here).forEach((list, n) =>
         list.forEach((o, j) => {
           const q = lists(there)[n][j] as unknown as Record<string, unknown>;
+          if ('room' in o) {
+            const names = (room: unknown) => (room as Boat[]).map(b => b.color);
+            assert.deepEqual(names(q.room), names(o.room), 'room at the buoy');
+          }
           for (const [key, v] of Object.entries(o)) {
             if (skip.test(key)) continue;
             if (typeof v === 'number') assert.ok(Math.abs(v - (q[key] as number)) < 0.001, `${key} of list ${n}`);
@@ -585,4 +657,50 @@ test('a TV sets up a game on its own night, picks another, and plays again on it
     assert.deepEqual(nights(), Array(n).fill('tropical'));
     for (let i = 0; i < 20 && ann.got.filter(m => m.k === 'room').at(-1)!.racing; i++) run(20, []);
   }
+});
+
+test('fish and chips or beer is for the whole room, and lunch gets delivered there too', () => {
+  const { run, a, b } = start(40);
+  assert.equal(a.sync.S.kids, false);
+  b.send({ k: 'level', level: 'kids' });
+  run(1, [a, b]);
+  assert.equal(a.got.filter(m => m.k === 'room').at(-1)!.level, 'kids');
+  const w = world(40, 20);
+  const ann = w.player('Ann');
+  w.run(0.5, []);
+  const bo = w.player('Bo');
+  ann.send({ k: 'level', level: 'kids' });
+  w.run(1, []);
+  ann.send({ k: 'go' });
+  w.run(200, [ann, bo]);
+  assert.ok(ann.sync!.S.kids && bo.sync!.S.kids);
+  const lunch = (p: typeof ann) => p.events.map(e => e.type).filter(t => /^(sent|bribe|eaten|spilled)$/.test(t));
+  assert.ok(lunch(ann).length > 1, 'nobody sent any lunch');
+  assert.deepEqual(lunch(ann), lunch(bo));
+});
+
+test('each player can turn off their own kid help, and everyone sees the same awards', () => {
+  const w = world(40, 20);
+  const ann = w.player('Ann');
+  w.run(0.5, []);
+  const bo = w.player('Bo');
+  ann.send({ k: 'level', level: 'kids' });
+  w.run(1, []);
+  ann.send({ k: 'go', fowl: true });
+  const { steer } = bo;
+  bo.steer = (me, ...rest) => {
+    me.help = false;
+    steer(me, ...rest);
+  };
+  w.run(20, [ann, bo]);
+  const helped = (p: typeof ann, name: string) => p.sync!.S.boats.find(b => b.name === name)!.help;
+  assert.deepEqual([helped(ann, 'You'), helped(ann, 'Bo')], [true, false]);
+  assert.deepEqual([helped(bo, 'Ann'), helped(bo, 'You')], [true, false]);
+  for (let i = 0; i < 25 && !ann.sync!.me.finish; i++) w.run(20, [ann, bo]);
+  w.run(1, [ann, bo]);
+  const won = (p: typeof ann) => p.sync!.S.boats.map(b => b.award).sort();
+  assert.equal(new Set(won(ann)).size, 6);
+  assert.ok(won(ann).every(Boolean));
+  assert.deepEqual(won(ann), won(bo));
+  assert.equal(ann.sync!.me.award, bo.sync!.S.boats.find(b => b.name === 'Ann')!.award);
 });

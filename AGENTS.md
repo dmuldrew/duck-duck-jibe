@@ -23,6 +23,28 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - With a beer aboard, auto spin waits three seconds so you can bribe the committee instead. The beer button counts down while it waits, then stops being highlighted once the spin starts. It still works.
 - Beer can't buy off an apology. Sorry buttons press themselves after three seconds.
 
+### Levels
+
+- The start screen picks one of three: Kid friendly, Normal (the default) or Advanced (`src/levels.ts`, `S.level`). Fowl Play follows it too, and everyone in a room shares one.
+- Only Advanced has wind shifts on the dial, roll tacks, stolen wind and room at the buoys. Their lessons have a section of their own in "How to sail". Bread is on every level.
+- All levels share the same leaderboards.
+
+### Bread
+
+- A tap lands it in front of the nearest boat ahead. Holding the button aims instead, up to 60 m away in any direction (`src/aim.ts`). Aiming never takes over steering.
+- It is in the air for 2.5 seconds, so a boat that turns hard can dodge it. Computer boats neither throw nor dodge.
+- On the water, the ducks are in everyone's way as usual. On a deck, they slow that boat by 40% until the slice is gone, about 8 seconds, and nobody can startle them.
+
+### Kid friendly
+
+- One of the levels. It changes beer to fish and chips everywhere, so nothing it shows or says may mention beer. In code, `S.kids` is on and food still counts as `beer`.
+- With beer you throw the bribe and are forgiven at once. Lunch goes by toy sailboat instead. It sets off by itself once you have said sorry and got clear, with no button, and the penalty waits until it arrives, within 20 seconds.
+- The seagull can eat it, and any other boat can run it over and leave the basket floating. Then the penalty is back, and you spin even if you have more lunch aboard.
+- You can't finish while lunch is on its way.
+- Kid help comes on with it: the boat turns itself out of the wind when nobody is steering, without getting in the way of a tack, and a person never owes more than one spin. Computer boats still owe two. Each player can turn off their own help. The food is for everyone.
+- Everybody wins a silly award at the end (`src/awards.ts`), and no two boats get the same one. Awards are kind, and they say nothing untrue.
+- In Fowl Play there are no penalties to change, but the rest still applies.
+
 ### Fowl Play
 
 - It lasts three minutes. Each beer adds 30 seconds, and seagulls bring more.

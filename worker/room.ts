@@ -1,11 +1,14 @@
 // A race between friends. This holds the one true race: players send their steering, and everyone gets the same lake back.
 // Nothing here is Cloudflare's own, so the tests can run it.
+import { reward, witness } from '../src/awards.ts';
 import { credit, deedOf } from '../src/deeds.ts';
+import { isLevel } from '../src/levels.ts';
+import type { Level } from '../src/levels.ts';
 import { isNight } from '../src/nights.ts';
 import { create } from '../src/sim.ts';
 import type { Boat, NightId, Race } from '../src/types.ts';
 import { DO, SEATS, WATCHERS, createWire, letGo, play } from '../src/wire.ts';
-import type { Move, No, ToPlayer, ToRoom, Wire } from '../src/wire.ts';
+import type { Move, No, Ring, ToPlayer, ToRoom, Wire } from '../src/wire.ts';
 import { BLOCK } from './door.ts';
 
 /** One connection, from a player or a screen that watches. */
@@ -49,6 +52,8 @@ const plain = (words: unknown, most: number) =>
     .replace(/[\p{C}\p{Zl}\p{Zp}<>&]/gu, '')
     .trim()
     .slice(0, most);
+const ringOf = (v: unknown): Ring | null =>
+  Array.isArray(v) && v.length === 2 && v.every(q => Number.isFinite(q) && Math.abs(q) < 100) ? [v[0], v[1]] : null;
 const clean = (name: unknown) => plain(String(name ?? '').replaceAll('"', ''), 16) || 'Sailor';
 
 /** take pays for the next BLOCK of time, for the network that opened the room. It answers false when that network has used up its day. */
@@ -65,6 +70,8 @@ export function createRoom(
   let easy = true;
   /** For the next race. It stays until somebody picks another. */
   let night: NightId = 'classic';
+  /** Kid friendly, normal or advanced, for the next race. */
+  let level: Level = 'normal';
   let S: Race | null = null;
   let wire: Wire;
   let seed = 0;
@@ -90,6 +97,7 @@ export function createRoom(
     racing: racing(),
     tv: onTv(),
     night,
+    level,
   });
   const tellRoom = () => {
     seats.forEach((s, you) => say(s, roomFor(you)));
@@ -97,7 +105,7 @@ export function createRoom(
   };
   const start = (line: Line | null, you: number) => {
     if (!line) return;
-    show(line, { k: 'go', seed, easy, free, night: S!.night, names, you });
+    show(line, { k: 'go', seed, easy, free, night: S!.night, level: S!.level, names, you });
     show(line, { k: 's', m: null, f: 1, n: tick, w: wire.diff(null, sent) });
   };
   const startSeat = (s: Seat) => start(s.line, wire.fleet.indexOf(s.boat!));
@@ -146,7 +154,7 @@ export function createRoom(
     seats = here;
     seed = (dice() * 1e9) | 0;
     free = fowl ? FOWL : 0;
-    S = create({ seed, easy, free, night, friends: seats.length - 1 });
+    S = create({ seed, easy, free, night, level, friends: seats.length - 1 });
     S.boats[0].you = false; // nobody plays on this device
     names = seats.map(s => s.name);
     seats.forEach((s, i) => {
@@ -166,6 +174,12 @@ export function createRoom(
   const choose = (id: unknown) => {
     if (!isNight(id) || id === night) return;
     night = id;
+    tellRoom();
+  };
+
+  const pitch = (to: unknown) => {
+    if (!isLevel(to) || to === level) return;
+    level = to;
     tellRoom();
   };
 
@@ -192,6 +206,7 @@ export function createRoom(
       s.name = clean(m.name);
       tellRoom();
     } else if (m.k === 'night') choose(m.night);
+    else if (m.k === 'level') pitch(m.level);
     else if (m.k === 'go') go(now, m.fowl === true);
     else if (m.k === 'tell' && S && s.boat) {
       s.told = {
@@ -200,6 +215,7 @@ export function createRoom(
         t: plain(m.t, 160),
         act: plain(m.act, 40),
         bad: m.bad === true,
+        aim: ringOf(m.aim),
       };
       for (const w of watchers) show(w, s.told);
     } else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {
@@ -211,7 +227,7 @@ export function createRoom(
         .slice(0, 60)
         .filter(q => Array.isArray(q) && q.length === 5 && q.every(Number.isFinite) && q[0] <= tick + 240);
       for (const [n, rudder, sheet, flags, act] of ok)
-        s.moves.push([n, Math.max(-1, Math.min(1, rudder)), Math.max(0, Math.min(1, sheet)), flags & 3, act]);
+        s.moves.push([n, Math.max(-1, Math.min(1, rudder)), Math.max(0, Math.min(1, sheet)), flags & 7, act]);
       s.moves.splice(0, s.moves.length - 300);
       const early = ok.length ? ok[0][0] - tick - 1 : m.n - tick - 3;
       s.spare = Math.min(s.spare ?? 1e9, early);
@@ -253,6 +269,7 @@ export function createRoom(
               line.close();
               if (hosted) tellRoom();
             } else if (m.k === 'night' && hosted) choose(m.night);
+            else if (m.k === 'level' && hosted) pitch(m.level);
             else if (m.k === 'go' && hosted) go(now, m.fowl === true); // somebody at the TV pressed Play again
             return;
           }
@@ -262,6 +279,7 @@ export function createRoom(
             if (m.make) {
               hosted = true;
               night = isNight(m.night) ? m.night : 'classic';
+              level = isLevel(m.level) ? m.level : 'normal';
               open(line, now);
               busy = now;
             }
@@ -289,8 +307,11 @@ export function createRoom(
             if ((seats.length || hosted) && m.make) return no('taken');
             if (seats.length >= SEATS) return no('full');
             if (!seats.length) easy = m.easy !== false;
-            if (m.make) night = isNight(m.night) ? m.night : 'classic';
-            if (m.make) open(line, now);
+            if (m.make) {
+              night = isNight(m.night) ? m.night : 'classic';
+              level = isLevel(m.level) ? m.level : 'normal';
+              open(line, now);
+            }
             seat = {
               name: clean(m.name),
               key,
@@ -362,7 +383,9 @@ export function createRoom(
       for (const e of S.events) {
         const deed = deedOf(S, e);
         if (deed) credit(deed.b, deed.k);
+        witness(S, e);
       }
+      reward(S, done > 0);
       const all = wire.pack();
       const e = S.events.map(wire.tell);
       S.events.length = 0;

@@ -289,6 +289,21 @@ button:active {
 #beer .full .foam {
   fill: #fff;
 }
+/* Kid friendly: a basket of fish and chips instead of a mug */
+#beer .basket,
+#beer.lunch path {
+  display: none;
+}
+#beer.lunch .basket,
+#beer.lunch .basket path {
+  display: inline;
+}
+#beer.lunch .full .basket path {
+  fill: #e23d2e;
+}
+#beer.lunch .full .basket .chips {
+  fill: #ffc933;
+}
 #bribe {
   width: 100%;
   background: #f2a622;
@@ -776,6 +791,11 @@ button:active {
   background: var(--red);
   color: #fff;
 }
+#tiller.ripe,
+#rsteer.ripe {
+  background: #1f7a4d;
+  color: #fff;
+}
 #kite:disabled {
   opacity: 0.75;
 }
@@ -786,6 +806,20 @@ button:active {
 #trim.two:has(#rope:not([hidden])) #kite {
   min-height: 44px;
   font-size: 15px;
+}
+#bread {
+  justify-self: start;
+  background: #f6dfae;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 13px;
+}
+#bread,
+#rsorry {
+  touch-action: none;
+}
+#bread.aiming {
+  background: var(--duck);
 }
 #auto {
   justify-self: end;
@@ -842,6 +876,24 @@ button:active {
   background: #fff4dc33;
   border-radius: 14px;
   padding: 4px;
+}
+/* three levels side by side, even on a narrow phone */
+.levels {
+  margin-top: 10px;
+}
+.seg button[data-level] {
+  padding-inline: clamp(8px, 2.6vw, 16px);
+}
+#flevel,
+#wlevel {
+  justify-self: center;
+}
+#stabs {
+  justify-self: start;
+}
+#sneed {
+  margin-top: 8px;
+  font-weight: 700;
 }
 .seg button {
   background: none;
@@ -1057,6 +1109,18 @@ button:active {
   flex: 1;
   text-align: left;
 }
+#end .prize {
+  color: #7a4300;
+}
+#award {
+  margin: 0;
+  font-weight: 700;
+}
+#wlist span small {
+  display: block;
+  font-size: 0.7em;
+  font-weight: 500;
+}
 #pad2,
 #wsound,
 .panel .row button {
@@ -1065,6 +1129,19 @@ button:active {
 .panel .row button[aria-pressed='true'],
 #menu .row button[aria-pressed='true'] {
   background: var(--duck);
+}
+.panel .seg {
+  background: #17303a1f;
+}
+.panel .seg button {
+  color: var(--ink);
+}
+.panel .seg button[aria-pressed='true'] {
+  background: var(--duck);
+}
+#menu #levelsay {
+  margin: 0;
+  align-self: center;
 }
 #menu .seg button[aria-pressed='true'] {
   background: var(--cream);
@@ -2075,6 +2152,16 @@ button:active {
   .ctl {
     width: calc(50% - 52px);
   }
+  /* above the tips and the readouts, by the right thumb */
+  #bread {
+    position: fixed;
+    right: 10px;
+    bottom: calc(222px + env(safe-area-inset-bottom));
+  }
+  /* higher up while a spin is on hold, because the tips move up too */
+  #hud:has(#debt:not([hidden])) #bread {
+    bottom: calc(292px + env(safe-area-inset-bottom));
+  }
   #debt {
     top: auto;
     bottom: 148px;
@@ -2178,6 +2265,16 @@ button:active {
   }
   #snav {
     grid-column: 1/-1;
+  }
+  #stext {
+    grid-area: 1/2 / span 2;
+  }
+  #stabs {
+    padding: 2px;
+  }
+  #stabs button {
+    min-height: 34px;
+    padding-block: 4px;
   }
   #snext,
   #sback {

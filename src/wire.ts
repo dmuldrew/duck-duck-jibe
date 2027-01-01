@@ -1,5 +1,6 @@
 // How a race with friends travels: the server's copy of the lake as a flat list of values, and only the ones that changed are sent.
 // Both ends build the same race from the same seed, so the lists line up. worker/room.ts packs and sync.ts unpacks.
+import type { Level } from './levels.ts';
 import type {
   Beer,
   Boarder,
@@ -13,31 +14,59 @@ import type {
   Gust,
   NightId,
   Plane,
+  Point,
   Puff,
   Race,
   RaceEvent,
+  Slice,
+  Skiff,
 } from './types.ts';
 
 /** Moves in one step, 60 to a second: when, tiller, sail, 1 = easing + 2 = auto trim, and something done on that step (see DO). */
 export type Move = [tick: number, rudder: number, sheet: number, flags: number, act: number];
-export const DO = { none: 0, sorry: 1, bribe: 2, hoist: 3, drop: 4 } as const;
-export type Act = (typeof DO)[keyof typeof DO];
+export const DO = { none: 0, sorry: 1, bribe: 2, hoist: 3, drop: 4, bread: 5 } as const;
+/** One of the things in DO, or where to throw bread (see throwAt). */
+export type Act = number;
+// A point on the lake as one number, to the half metre. It comes after everything in DO.
+const AIM = 100;
+const SIDE = 2048;
+const half = (v: number) => Math.max(0, Math.min(SIDE - 1, Math.round(v * 2) + SIDE / 2));
+export const throwAt = (p: Point) => AIM + half(p.x) * SIDE + half(p.z);
+const aimed = (act: number): Point | null => {
+  const n = act - AIM;
+  if (!Number.isInteger(n) || n < 0 || n >= SIDE * SIDE) return null;
+  return { x: (Math.floor(n / SIDE) - SIDE / 2) / 2, z: ((n % SIDE) - SIDE / 2) / 2 };
+};
+
+/** Where a player is aiming bread, in metres east and south of their boat. */
+export type Ring = [x: number, z: number];
 
 /** From the player's device to the room. */
 export type ToRoom =
-  /** night = the one that a new room starts with. back = the connection was lost, so this device may still show a race that has ended since. */
-  | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean; back?: boolean; night?: NightId }
+  /** night and level = what a new room starts with. back = the connection was lost, so this device may still show a race that has ended since. */
+  | {
+      k: 'hi';
+      name: string;
+      key: string;
+      make: boolean;
+      easy: boolean;
+      back?: boolean;
+      night?: NightId;
+      level?: Level;
+    }
   /** Only wants to look on, instead of hi. make = a big screen setting up a game for others to join. */
-  | { k: 'watch'; make?: boolean; back?: boolean; night?: NightId }
+  | { k: 'watch'; make?: boolean; back?: boolean; night?: NightId; level?: Level }
   | { k: 'name'; name: string }
   /** Pick the night for the next race. Whoever can start one can do this. */
   | { k: 'night'; night: NightId }
+  /** Fish and chips or beer, for the next race. The same people can change this. */
+  | { k: 'level'; level: Level }
   /** Start a race, or Fowl Play. A screen can do this too, in a room set up from the watch page. */
   | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
   | { k: 'in'; n: number; i: Move[] }
   /** For the TV, when this device is the controller: what to know now and what to press. */
-  | { k: 'tell'; t: string; act: string; bad: boolean }
+  | { k: 'tell'; t: string; act: string; bad: boolean; aim?: Ring | null }
   | { k: 'bye' };
 /** Why there is no place in a room. cap = Cloudflare's free allowance for the day is used up, down = its server isn't working, much = whoever opened the room has used up their network's share of the day. */
 export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down' | 'much';
@@ -52,13 +81,14 @@ export type ToPlayer =
       racing: boolean;
       tv: boolean;
       night: NightId;
+      level: Level;
     }
   /** free = seconds of Fowl Play, or 0 for a race. */
-  | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; names: string[]; you: number }
+  | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; level: Level; names: string[]; you: number }
   /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
   | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
   /** What the player of boat b should know, for a screen that watches. */
-  | { k: 'tell'; b: number; t: string; act: string; bad: boolean }
+  | { k: 'tell'; b: number; t: string; act: string; bad: boolean; aim?: Ring | null }
   | { k: 'over' };
 
 /** People in one race. */
@@ -68,8 +98,41 @@ export const WATCHERS = 4;
 
 // Everything that changes during a race and that the other end can't work out for itself.
 const BOAT = [
-  ...(['x', 'z', 'h', 'v', 'rudder', 'rate', 'boom', 'side', 'heel', 'power', 'sheet', 'auto', 'wind', 'twa'] as const),
-  ...(['robot', 'tackEnd', 'hold', 'started', 'below', 'leg', 'crossed', 'finish', 'place', 'owe', 'spun'] as const),
+  ...([
+    'x',
+    'z',
+    'h',
+    'v',
+    'rudder',
+    'rate',
+    'boom',
+    'side',
+    'heel',
+    'power',
+    'sheet',
+    'auto',
+    'wind',
+    'twa',
+    'shade',
+    'thief',
+  ] as const),
+  ...(['tackV', 'rollT', 'rollTo', 'rollAt', 'push', 'rollV', 'soft'] as const),
+  ...([
+    'robot',
+    'tackEnd',
+    'hold',
+    'started',
+    'below',
+    'leg',
+    'crossed',
+    'finish',
+    'place',
+    'owe',
+    'held',
+    'unfed',
+    'help',
+    'spun',
+  ] as const),
   ...([
     'still',
     'sorry',
@@ -87,10 +150,11 @@ const BOAT = [
   ...(['tip', 'flat', 'dry', 'clumsy', 'kiteOn', 'kite', 'fill', 'jib', 'strain', 'wet', 'kiteT', 'flew'] as const),
   ...(['broke', 'struck', 'flung', 'twirl', 'part', 'partEnd', 'partH', 'partRest', 'tack', 'lastTack'] as const),
   ...(['stage', 'back', 'asked', 'wasLeg', 'legT', 'slow', 'bail', 'round', 'roundT', 'kiteLeg', 'keenKite'] as const),
-  ...(['oops', 'got', 'pts', 'did', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
+  ...(['oops', 'got', 'pts', 'did', 'tally', 'award', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
+  ...(['mob', 'bread', 'tossed', 'zone', 'room'] as const),
 ] as const satisfies (keyof Boat)[];
 const DUCK = [
-  ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'to', 'radar', 'till'] as const),
+  ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'snack', 'to', 'radar', 'till'] as const),
   ...(['fx', 'fy', 'fz', 'tx', 'ty', 'tz'] as const),
 ] as const satisfies (keyof Duck)[];
 const BOARD = [
@@ -100,8 +164,10 @@ const GANG = ['x', 'z', 'by', 'at'] as const satisfies (keyof Gang)[];
 const GUST = ['x', 'z', 'k'] as const satisfies (keyof Gust)[];
 const PUFF = ['on', 'next', 'hit', 'at'] as const satisfies (keyof Puff)[];
 const BEER = ['x', 'z', 'gone', 'drop', 'fall'] as const satisfies (keyof Beer)[];
+const SLICE = ['x', 'z', 'left', 'by', 'at', 'down', 'to', 'on'] as const satisfies (keyof Slice)[];
 const MAIL = ['on', 'x', 'y', 'z', 'h', 'climb', 'can', 'm', 't', 'n'] as const satisfies (keyof Courier)[];
-const GULL = ['mode', 'x', 'y', 'z', 'h', 't', 'a', 'climb', 'can', 'b'] as const satisfies (keyof Gull)[];
+const GULL = ['mode', 'x', 'y', 'z', 'h', 't', 'a', 'climb', 'can', 'b', 's'] as const satisfies (keyof Gull)[];
+const SKIFF = ['on', 'x', 'z', 'h', 'v', 'n', 't', 'tack'] as const satisfies (keyof Skiff)[];
 const GOOSE = ['mode', 'x', 'y', 'z', 'h', 't', 'climb', 'honk', 'p'] as const satisfies (keyof Goose)[];
 const PLANE = [
   ...(['mode', 't', 'x', 'y', 'z', 'h', 'v', 'held', 'hot', 'hurt', 'ok', 'told'] as const),
@@ -134,6 +200,8 @@ export function createWire(S: Race) {
   for (const g of S.gusts) add(g, GUST);
   add(S.puff, PUFF);
   for (const m of S.beers) add(m, BEER);
+  for (const s of S.slices) add(s, SLICE);
+  for (const s of S.skiffs) add(s, SKIFF);
   add(S.mail, MAIL);
   add(S.gull, GULL);
   add(S.goose, GOOSE);
@@ -146,6 +214,8 @@ export function createWire(S: Race) {
     d: S.ducks,
     p: S.boarders,
     m: S.beers,
+    s: S.slices,
+    v: S.skiffs,
     k: S.COURSE.marks,
   };
   const out = (v: unknown): unknown => {
@@ -207,11 +277,15 @@ export function play(S: Race, b: Boat, [, rudder, sheet, flags, act]: Move) {
   b.rudder = rudder;
   b.easing = !!(flags & 1);
   b.auto = !!(flags & 2);
+  b.help = S.kids && !!(flags & 4);
   if (!b.auto) b.sheet = sheet;
   if (act === DO.sorry) S.apologise(b);
   if (act === DO.bribe) S.bribe(b);
   if (act === DO.hoist) S.hoist(b, true);
   if (act === DO.drop) S.hoist(b, false);
+  if (act === DO.bread) S.toss(b);
+  const at = aimed(act);
+  if (at) S.toss(b, at);
 }
 /** Lets a boat sail itself when nobody is steering it. */
 export function letGo(S: Race, b: Boat) {

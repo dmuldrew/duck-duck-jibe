@@ -46,6 +46,7 @@ for (const night of ['tropical', 'toga', 'halloween'] as const)
     const met = new Set<string>();
     for (let i = 0; i < 500 && met.size < 3; i++) {
       run(S, 1);
+      for (const b of people) if (!b.sorry) S.apologise(b); // or they would be stuck with a penalty
       if (S.guest!.who) met.add(S.guest!.who.color);
     }
     assert.equal(met.size, 3);

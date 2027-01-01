@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deedOf } from '../src/deeds.ts';
+import { D } from '../src/sim.ts';
+import type { Boat } from '../src/types.ts';
 import { happened, put, quiet, run } from './helpers.ts';
 
 test('wind from the left gives way to wind from the right', () => {
@@ -65,6 +67,85 @@ test('nobody is blamed for a bump at the west buoy', () => {
   S.step(1 / 60);
   assert.equal(S.events.find(e => e.type === 'bump')!.fault, null);
   assert.deepEqual([me.owe, rival.owe], [0, 0]);
+});
+
+/** Two boats side by side on the way to the bottom buoy, which they pass on their left. */
+function rounding() {
+  const { S, me, rival } = quiet({ level: 'advanced' });
+  const m = S.COURSE.marks[2];
+  // `back` = meters short of the buoy, `right` = meters to the right of the straight line to it
+  const at = (b: Boat, back: number, right: number, v = 4) => {
+    const a = 130 * D;
+    const x = m.x - Math.sin(a) * back + Math.cos(a) * right;
+    const z = m.z + Math.cos(a) * back + Math.sin(a) * right;
+    put(b, x, z, 130, v);
+    b.leg = 2;
+  };
+  return { S, me, rival, at };
+}
+
+test('at a buoy, the boat on the outside leaves room for the one on the inside', () => {
+  const { S, me, rival, at } = rounding();
+  at(me, 21.5, 2);
+  at(rival, 21.5, 9); // further from the wind, so anywhere else it would have right of way
+  assert.deepEqual([S.duty(me, rival).rule, S.duty(me, rival).give], [11, me]);
+  for (let i = 0; i < 60 && !me.zone; i++) S.step(1 / 60);
+  for (const d of [S.duty(me, rival), S.duty(rival, me)]) assert.deepEqual([d.rule, d.give], [18, rival]);
+  const w = S.lookout(rival)!;
+  assert.deepEqual([w.o, w.turn], [me, 'right']);
+});
+
+test('the boat clearly in front at a buoy keeps its room, even if the other cuts inside later', () => {
+  const { S, me, rival, at } = rounding();
+  at(me, 21, 6);
+  at(rival, 32, 6);
+  for (let i = 0; i < 60 && !me.zone; i++) S.step(1 / 60);
+  assert.deepEqual([rival.room, me.room], [[me], []]);
+  at(rival, 15, 1);
+  S.step(1 / 60);
+  assert.deepEqual([S.duty(me, rival).rule, S.duty(me, rival).give], [18, rival]);
+});
+
+test('bumping a boat that has room at the buoy costs a spin', () => {
+  const { S, me, rival, at } = rounding();
+  at(me, 15, 6, 1);
+  at(rival, 15, 2.4, 1);
+  me.room = [rival];
+  S.step(1 / 60);
+  const e = S.events.find(e => e.type === 'bump')!;
+  assert.deepEqual([e.rule, e.fault], [18, me]);
+  assert.deepEqual([me.owe, rival.owe], [360, 0]);
+});
+
+test('room ends when the boat that has it leaves the buoy, or when either boat tacks', () => {
+  for (const end of ['leaves', 'tacks']) {
+    const { S, me, rival, at } = rounding();
+    at(me, 15, 9);
+    at(rival, 15, 2);
+    me.room = [rival];
+    S.step(1 / 60);
+    assert.deepEqual(me.room, [rival]);
+    if (end === 'leaves') at(rival, 30, 2);
+    else me.h = S.windDir - 10 * D; // the wind was on its left, and now it is on its right
+    S.step(1 / 60);
+    assert.deepEqual(me.room, [], end);
+  }
+});
+
+test('boats zigzagging up to the top buoy on opposite sides get no room', () => {
+  const { S, me, rival } = quiet({ level: 'advanced' });
+  const m = S.COURSE.marks[0];
+  put(me, m.x - 12, m.z + 18, 45, 4);
+  put(rival, m.x + 12, m.z + 18, -45, 4);
+  for (let i = 0; i < 60 && !me.zone; i++) S.step(1 / 60);
+  assert.ok(me.zone);
+  assert.deepEqual([S.duty(me, rival).rule, S.duty(me, rival).give], [10, me]);
+});
+
+test('there is no room at the buoys in Fowl Play', () => {
+  const { S } = quiet({ free: 180, level: 'advanced' });
+  run(S, 60);
+  assert.ok(S.boats.every(b => !b.room.length && !b.zone));
 });
 
 test('a full spin one way clears a penalty, and turning back undoes it', () => {

@@ -11,7 +11,11 @@ export function createSpeaker() {
   let on: (Speaker & { gain: GainNode; music: Music; lake: ReturnType<typeof createAmbience> }) | null = null;
   let muted = false;
   let night: NightId = 'classic';
-  const { cue, firework } = createEffects(() => on);
+  let kids = false;
+  const { cue, firework } = createEffects(
+    () => on,
+    () => kids,
+  );
   return {
     /** Browsers only allow sound after a press, so call this from one. */
     wake() {
@@ -53,6 +57,7 @@ export function createSpeaker() {
     },
     /** Call it every frame of a race. b = the boat to listen from. */
     play(S: Race, b: Boat) {
+      kids = S.kids;
       if (!on || on.ac.state !== 'running') return;
       const { music, lake } = on;
       if (!music.playing && !b.finish) music.start(S.t >= 0);

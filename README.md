@@ -18,6 +18,7 @@ Got a game controller? Pair it and press a button. [Here's what the buttons do](
 - Paddle boarders. They travel with dogs, a furious cat, mischievous otter, parrot companions, and a raccoon out there just living its best life.
 - A goose who has taken over somebody's board.
 - A seagull who steals beer and facilitates the chaos.
+- Bread. Everybody gets two slices a race. Throw one and the ducks gather in front of the boat ahead of you. Or hold the button to aim. Land it on a boat and they crowd round and slow it down.
 - A float plane. When the lights flash, get out of the lane.
 - The race committee. They can be bribed.
 
@@ -26,6 +27,12 @@ Got a game controller? Pair it and press a button. [Here's what the buttons do](
 ![What you owe: one spin for hitting a boat, or two if it is hard; a sorry and two spins for startling a duck; a sorry and one spin for soaking a paddle boarder; two spins and a torn sail when a plane hits you. One beer skips one spin](docs/pictures/what-you-owe.svg)
 
 ![A yellow float plane about to take off across the course in front of your boat](itch/screenshot-3.png)
+
+## Kid friendly
+
+Playing with kids? Pick "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
+
+The boat also turns itself out of the wind when a young sailor gets stuck, a penalty is never more than one spin, and everybody wins a silly award at the end. Want to race without the help? Turn off "Kid help".
 
 ## Fowl Play
 
@@ -64,26 +71,37 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 
 ![A boat with its spinnaker, mainsail, boom and tiller labeled, next to the wind dial and what its colors mean](docs/pictures/boat-anatomy.svg)
 
-![What the rings on the water mean, and four times you have to keep clear: wind from your left, side by side and nearer the wind, catching up, and turning through the wind](docs/pictures/who-keeps-clear.svg)
+![What the rings on the water mean, and five times you have to keep clear: wind from your left, side by side and nearer the wind, catching up, turning through the wind, and, on the Advanced level, on the outside at a buoy](docs/pictures/who-keeps-clear.svg)
+
+### Advanced
+
+"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to sail".
+
+- **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
+- **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
+- **Stealing wind.** The water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
+- **Room at the buoy.** At a buoy, leave room for a boat on the inside, between you and the buoy. Get the inside first and the others leave room for you.
 
 ### Keyboard
 
-| What it does                   | Key                 |
-| ------------------------------ | ------------------- |
-| Start the race                 | Enter               |
-| Steer                          | A and D, or ← and → |
-| Let the sail out               | W or ↑              |
-| Pull the sail in               | S or ↓              |
-| Auto trim on or off            | T                   |
-| Ease the sail in a gust (hold) | E                   |
-| Spinnaker up or down           | K                   |
-| Say sorry                      | Space               |
-| Bribe the committee            | B                   |
-| Look left and right            | Z and X             |
-| Look straight ahead again      | R                   |
-| Change the view                | C                   |
-| Sound on or off                | M                   |
-| Pause or carry on              | P or Esc            |
+| What it does                   | Key                                |
+| ------------------------------ | ---------------------------------- |
+| Start the race                 | Enter                              |
+| Steer                          | A and D, or ← and →                |
+| Let the sail out               | W or ↑                             |
+| Pull the sail in               | S or ↓                             |
+| Auto trim on or off            | T                                  |
+| Ease the sail in a gust (hold) | E                                  |
+| Spinnaker up or down           | K                                  |
+| Say sorry                      | Space                              |
+| Bribe the committee            | B                                  |
+| Throw bread                    | F                                  |
+| Aim bread (hold)               | F, then W, S, Z and X or the mouse |
+| Look left and right            | Z and X                            |
+| Look straight ahead again      | R                                  |
+| Change the view                | C                                  |
+| Sound on or off                | M                                  |
+| Pause or carry on              | P or Esc                           |
 
 The arrow keys can turn the view instead of sailing the boat. Switch them with the "Arrow keys" button on the start screen or pause menu, and sail with W, A, S and D.
 
@@ -102,6 +120,10 @@ Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in 
 | Ease the sail in a gust (hold)                | Any shoulder button or trigger             |
 | Spinnaker up or down                          | Top or left button                         |
 | Say sorry, then give a beer to skip the spins | Bottom or right button                     |
+| Throw bread, when you owe nothing             | Bottom or right button                     |
+| Aim bread                                     | Hold it, then use the right stick          |
+| Aim at the next boat, while you hold it       | Top or left button                         |
+| Call off your aim                             | View or −                                  |
 | Choose in menus                               | Bottom or right button                     |
 | Change the view (not on the TV)               | View or −                                  |
 | Pause (not on the TV)                         | Menu or +                                  |
@@ -115,13 +137,15 @@ Play with up to three friends, or on a TV with your phones as the controllers. T
 ![Party mode in three steps: open the watch page on the TV and press New game, scan the code with up to four phones, then start the race and steer by phone](docs/pictures/party-steps.svg)
 
 - **Invite friends.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
-- **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here". When the game ends, press "Play again" on any phone or on the TV. Nobody has to scan the code again.
+- **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry, give a beer or throw bread. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here". When the game ends, press "Play again" on any phone or on the TV. Nobody has to scan the code again.
 - **Game controllers on the TV.** Pair up to four with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed. [Joy-Cons](#joy-cons-on-the-tv) join in their own way.
 - **Join with a code.** Type the six letters from a friend or a TV.
 
 ![The phone as a controller: a wind dial, a pad to say sorry or give a beer, a spinnaker pad, a pad to steer, and a pad to ease or trim the sail, with auto trim on](docs/pictures/phone-controller.svg)
 
 The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. Their scores don't go on the leaderboards.
+
+Everyone in the game races on the same level: Kid friendly, Normal or Advanced. A new game starts with the one on your start screen, and anyone can change it before a race. "Kid help" is your own: each player can turn off theirs before a race or while paused. With a controller on a TV, the small left button turns it on and off.
 
 Every [race night](#pick-a-race-night) works here too. Tap "Race night" before you start, on a phone or on the TV, and everyone gets the same costumes, scenery, music and surprise. A new game starts on the night picked on your start screen, and "Play again" keeps it. The flamingo, Neptune and the ghost boat visit each player in turn.
 
@@ -138,6 +162,7 @@ In Chrome, one person can play with the pair, or two can share it. To play as on
 | Ease the sail in a gust (hold)                | SL, SR or ZL           | SL, SR or ZR            |
 | Spinnaker up or down                          | ▲ or ▶                 | B or Y                  |
 | Say sorry, then give a beer to skip the spins | ◀ or ▼                 | A or X                  |
+| Throw bread, when you owe nothing             | ◀ or ▼                 | A or X                  |
 
 A sideways Joy-Con stays on auto trim.
 
@@ -191,6 +216,8 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `src/sim.ts`       | The race: wind, boats, penalties, computer sailors, ducks, planes. No drawing, no page                             |
 | `src/nights.ts`    | Race nights such as Halloween, and the visitor each one brings                                                     |
+| `src/levels.ts`    | The three levels: Kid friendly, Normal and Advanced                                                                |
+| `src/aim.ts`       | The ring that aims bread, for a finger, the keys and controllers                                                   |
 | `src/types.ts`     | The shapes shared between files. Start here to see what a race is made of                                          |
 | `src/main.ts`      | Controls, on-screen instruments, messages, menus and the flow of a race                                            |
 | `src/pad.ts`       | Reads game controllers, in the normal game and on the TV                                                           |

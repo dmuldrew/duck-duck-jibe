@@ -1,5 +1,6 @@
 // The shapes shared between files. sim.ts builds a Race and moves it on; scene.ts and main.ts only read it.
 // Units: metres, seconds, radians. x = east, z = south. Heading 0 = north, clockwise positive.
+import type { Level } from './levels.ts';
 
 export type Vec3 = [x: number, y: number, z: number];
 /** A point as [x, y, z], where the length doesn't have to be checked. */
@@ -75,10 +76,26 @@ export interface Boat extends Point {
   auto: boolean;
   /** Wind speed at the boat, in knots. */
   wind: number;
+  /** How much of that another boat's sails are taking, from 0 to 1. */
+  shade: number;
+  /** Whose sails those are. */
+  thief: Boat | null;
   /** Angle between the bow and the wind, in degrees. */
   twa: number;
   /** Until when it counts as tacking. */
   tackEnd: number;
+  /** Speed going into this turn through the wind, or 0 once the crew has rolled the boat in it. */
+  tackV: number;
+  /** When the crew last rolled the boat, and the side it was turning onto. */
+  rollT: number;
+  rollTo: number;
+  /** How far the bow was past the wind at that moment, in degrees. Below zero = not there yet. */
+  rollAt: number;
+  /** Speed that roll still has to give, and the most it can bring the boat back up to. */
+  push: number;
+  rollV: number;
+  /** Seconds of gentle steering so far in this turn through the wind. */
+  soft: number;
   skill: number;
   hold?: boolean;
 
@@ -96,6 +113,12 @@ export interface Boat extends Point {
   // Penalties
   /** Degrees of penalty spin still owed. */
   owe: number;
+  /** Degrees on hold while a delivery boat takes lunch to the committee. Only in the kid friendly version. */
+  held: number;
+  /** Lunch was lost on the way, so this penalty has to be spun off. */
+  unfed: boolean;
+  /** Kid help: the boat turns itself out of the wind, and never owes more than one spin. Each player can turn off their own. */
+  help: boolean;
   /** Degrees spun so far. */
   spun: number;
   still: number;
@@ -108,6 +131,12 @@ export interface Boat extends Point {
   /** Who was on the paddle board you hit. */
   pals?: string;
   beer: number;
+  /** How many ducks are crowding it, for the bread on its deck, from 0 to 1. */
+  mob: number;
+  /** Slices of bread left to throw. */
+  bread: number;
+  /** When it last threw one. */
+  tossed: number;
   /** Beers lost when the plane hit. */
   lost?: number;
 
@@ -144,6 +173,10 @@ export interface Boat extends Point {
   partEnd: number;
   partH: number;
   partRest: number;
+  /** Close to the buoy it has to round next. */
+  zone: boolean;
+  /** Boats that this one has to leave room for at the buoy. */
+  room: Boat[];
 
   // Race night surprises
   bounced: number;
@@ -180,11 +213,16 @@ export interface Boat extends Point {
   wasAt?: number | null;
   did?: Record<string, number>;
   pts?: number;
+  /** Kid friendly: how often things happened to this boat, and the silly award it gets for them. */
+  tally?: Record<string, number>;
+  award?: string;
 }
 
 // ---- Everything else on the lake ----
 
 export interface Duck extends Point {
+  /** The bread it is after. */
+  snack: Slice | null;
   y: number;
   h: number;
   v: number;
@@ -271,6 +309,8 @@ export interface Gull extends Point {
   climb: number;
   can: boolean;
   b: Boat | null;
+  /** The delivery boat it is after, when it isn't after a sailboat. */
+  s: Skiff | null;
 }
 /** The Canada goose. It flies in, takes somebody's paddle board for a while, and leaves. */
 export interface Goose extends Point {
@@ -291,6 +331,35 @@ export interface Beer extends Point {
   /** Height above the water while a seagull's delivery falls. */
   drop: number;
   fall: number;
+  /** Only used for lunch that fell off a delivery boat, so it doesn't come back once somebody has it. */
+  spare?: boolean;
+}
+/** A toy sailboat with a duck at the helm. In the kid friendly version it takes lunch to the committee. Every boat has one. */
+export interface Skiff extends Point {
+  on: boolean;
+  /** Whose lunch it carries. */
+  by: Boat;
+  h: number;
+  v: number;
+  /** How many baskets are aboard. */
+  n: number;
+  /** Seconds until it should be there. */
+  t: number;
+  /** Which way it zigzags when the committee is upwind: 1 or -1. */
+  tack: number;
+}
+/** A slice of bread. Ducks come for it: on the water they get in everybody's way, and on a boat they slow it down. */
+export interface Slice extends Point {
+  /** Seconds left before it is gone. Ducks make that quicker. 0 = not thrown yet, or eaten. */
+  left: number;
+  /** Who threw it, and when. */
+  by: Boat | null;
+  at: number;
+  /** It has come down. */
+  down: boolean;
+  /** The boat it will land on, unless that boat turns away, and the one it did land on. */
+  to: Boat | null;
+  on: Boat | null;
 }
 export interface Courier extends Point {
   on: boolean;
@@ -430,7 +499,7 @@ export type Guest = Flamingo | Galleon | Neptune | Ghost | Santa | Show;
 // ---- Events: what just happened, for sounds, messages and the score ----
 
 /** Racing rules 10 to 13, and 21 for boats doing penalty spins. */
-export type Rule = 10 | 11 | 12 | 13 | 21;
+export type Rule = 10 | 11 | 12 | 13 | 18 | 21;
 
 export type RaceEvent =
   | { type: 'tick'; s: number }
@@ -442,13 +511,27 @@ export type RaceEvent =
   | { type: 'bump'; a: Boat; b: Boat; fault: Boat | null; rule: Rule; hard: boolean; shut: number }
   | { type: 'cut'; b: Boat; o: Boat; rule: Rule }
   | { type: 'again'; b: Boat; o: Boat }
-  | { type: 'duck'; b: Boat; d: Duck }
+  /** by = whose bread it was after, if any. */
+  | { type: 'duck'; b: Boat; d: Duck; by: Boat | null }
+  | { type: 'bread'; b: Boat; s: Slice }
+  /** Bread landed on boat b. */
+  | { type: 'crumbs'; b: Boat; s: Slice }
+  /** rollAt on the boat says how well it went. */
+  | { type: 'roll'; b: Boat }
   | { type: 'splash'; b: Boat; p: Boarder; more: boolean }
   | { type: 'jimothy'; b: Boat; p: Boarder }
   /** The goose took a board. No boat had anything to do with it. */
   | { type: 'evict'; p: Boarder }
   | { type: 'plane'; b: Boat; why: PlaneTrouble }
   | { type: 'bribe'; b: Boat; n: number; all: boolean }
+  /** Kid friendly: lunch has set off for the committee. The bribe comes when it arrives. */
+  | { type: 'sent'; b: Boat; n: number; all: boolean }
+  /** The seagull is after the lunch that b sent. */
+  | { type: 'spotted'; b: Boat }
+  /** The seagull ate it. owed = the penalty is back. */
+  | { type: 'eaten'; b: Boat; owed: boolean }
+  /** o sailed over it, and the baskets are floating about. */
+  | { type: 'spilled'; b: Boat; o: Boat; owed: boolean }
   | { type: 'aground'; b: Boat; what: Bank }
   | { type: 'mark' | 'wrongway'; b: Boat; m: Mark }
   | {
@@ -517,6 +600,8 @@ export interface RaceOptions {
   night?: NightId;
   /** Seconds of Fowl Play. 0 or missing = a normal race. */
   free?: number;
+  /** Kid friendly, normal or advanced. Missing = normal. */
+  level?: Level;
   /** How many other people are sailing. They take the place of computer boats. */
   friends?: number;
 }
@@ -525,6 +610,10 @@ export interface Race {
   /** Seconds since the start signal. Negative during the countdown. */
   t: number;
   free: number;
+  /** Advanced turns on stolen wind, room at the buoys, wind shifts and roll tacks. */
+  level: Level;
+  /** The kid friendly level: fish and chips instead of beer, and a toy sailboat that delivers them. */
+  kids: boolean;
   /** The player on this device is always boats[0]. */
   boats: Boat[];
   ducks: Duck[];
@@ -532,7 +621,12 @@ export interface Race {
   gangs: Gang[];
   gusts: Gust[];
   puff: Puff;
+  /** Beer, or baskets of fish and chips. */
   beers: Beer[];
+  /** Two for each person. */
+  slices: Slice[];
+  /** One for each boat in the kid friendly version, otherwise none. */
+  skiffs: Skiff[];
   gull: Gull;
   goose: Goose;
   mail: Courier;
@@ -550,6 +644,8 @@ export interface Race {
   /** Boats from first to last. */
   order(): Boat[];
   windAt(x: number, z: number): number;
+  /** How much of b's wind boat o takes, from 0 to 1. */
+  cover(o: Boat, b: Point): number;
   target(b: Boat): Target;
   /** Fowl Play: when someone last scored by hitting this boat, or 0. */
   got(by: Boat, b: Boat): number;
@@ -564,6 +660,19 @@ export interface Race {
   price(b: Boat): number;
   bribe(b: Boat): boolean;
   apologise(b: Boat): void;
+  /** Has bread and is free to throw it, if somebody is ahead. */
+  armed(b: Boat): boolean;
+  canToss(b: Boat): boolean;
+  /** Throws a slice of bread at a point on the lake, or in front of the nearest boat ahead. */
+  toss(b: Boat, at?: Point): boolean;
+  /** Where a boat will be when bread thrown now comes down, if it holds its course. */
+  meets(b: Boat): Point;
+  /** The nearest boat ahead that bread can reach, or null. */
+  prey(b: Boat): Boat | null;
+  /** Turning through the wind, and the crew hasn't rolled the boat yet. */
+  canRoll(b: Boat): boolean;
+  /** Steering hard right now would be a perfect roll. */
+  rollNow(b: Boat): boolean;
 }
 
 export interface Tuning {
@@ -590,8 +699,30 @@ export interface Tuning {
   beers: number;
   crate: number;
   grab: number;
+  /** How far off the seagull notices a delivery boat. */
+  smell: number;
   kite: number;
+  roll: number;
   mend: number;
+  /** The nearest to yourself that bread can be thrown, in metres. */
+  near: number;
+  /** Seconds that bread is in the air. */
+  toss: number;
+  /** How near a boat it has to land to end up on deck, in metres. */
+  deck: number;
+  /** Seconds it takes ducks to eat a slice on a deck. */
+  munch: number;
+  /** The share of its speed that a boat loses to a crowd of ducks. */
+  mob: number;
+  bread: number;
+  crumbs: number;
+  /** Bread, in metres: how far ahead a boat can be, how far in front of it a slice lands, and how close ducks must be to swim over. */
+  throw: number;
+  lead: number;
+  swim: number;
+  /** Stolen wind: the most that a boat can take, and how far downwind it reaches, in metres. */
+  steal: number;
+  reach: number;
 }
 
 // ---- Baked scenery ----

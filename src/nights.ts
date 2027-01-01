@@ -577,9 +577,9 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
       g.h = wrap(g.h + clamp(wrap(Math.atan2(me.x - g.x, -(me.z - g.z)) - g.h), -1, 1) * dt * 2);
       for (const b of S.boats)
         if (g.up > 0.5 && !b.finish && Math.hypot(b.x - g.x, b.z - g.z) < 9) {
-          const owed = b.owe > 0;
+          const owed = b.owe > 0 || b.held > 0;
           if (owed) {
-            b.owe = 0;
+            b.owe = b.held = 0;
             b.spun = 0;
             b.sorry = true;
             b.cool = S.t + 4;
@@ -776,9 +776,9 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
         if (g.count <= 0) {
           let n = 0;
           for (const b of S.boats)
-            if (b.owe > 0) {
+            if (b.owe > 0 || b.held > 0) {
               n++;
-              b.owe = 0;
+              b.owe = b.held = 0;
               b.spun = 0;
               b.sorry = true;
               b.cool = S.t + 4;

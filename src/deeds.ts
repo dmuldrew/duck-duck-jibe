@@ -24,6 +24,11 @@ export const DEEDS: Record<string, [points: number, one: string, many: string]> 
   beer: [1, 'swiped beer', 'swiped beers'],
 };
 
+/** A deed in words. Fish and chips are a snack, and beer isn't for everyone. */
+export const named = (k: string, n: number, kids: boolean) => sober(DEEDS[k][n === 1 ? 1 : 2], kids);
+/** The same for words that are already written, such as a leaderboard's. */
+export const sober = (words: string, kids: boolean) => (kids ? words.replaceAll('swiped beer', 'swiped snack') : words);
+
 /** The boat an event is about. For a bump, that is whoever is to blame. */
 export const boatOf = (e: RaceEvent) => (e.type === 'bump' ? e.fault : 'b' in e ? e.b : null);
 
