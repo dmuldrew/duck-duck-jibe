@@ -75,6 +75,10 @@ export interface Boat extends Point {
   auto: boolean;
   /** Wind speed at the boat, in knots. */
   wind: number;
+  /** How much of that another boat's sails are taking, from 0 to 1. */
+  shade: number;
+  /** Whose sails those are. */
+  thief: Boat | null;
   /** Angle between the bow and the wind, in degrees. */
   twa: number;
   /** Until when it counts as tacking. */
@@ -550,6 +554,8 @@ export interface Race {
   /** Boats from first to last. */
   order(): Boat[];
   windAt(x: number, z: number): number;
+  /** How much of b's wind boat o takes, from 0 to 1. */
+  cover(o: Boat, b: Point): number;
   target(b: Boat): Target;
   /** Fowl Play: when someone last scored by hitting this boat, or 0. */
   got(by: Boat, b: Boat): number;
@@ -592,6 +598,9 @@ export interface Tuning {
   grab: number;
   kite: number;
   mend: number;
+  /** Stolen wind: the most that a boat can take, and how far downwind it reaches, in metres. */
+  steal: number;
+  reach: number;
 }
 
 // ---- Baked scenery ----

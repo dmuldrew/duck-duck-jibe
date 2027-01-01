@@ -68,7 +68,24 @@ export const WATCHERS = 4;
 
 // Everything that changes during a race and that the other end can't work out for itself.
 const BOAT = [
-  ...(['x', 'z', 'h', 'v', 'rudder', 'rate', 'boom', 'side', 'heel', 'power', 'sheet', 'auto', 'wind', 'twa'] as const),
+  ...([
+    'x',
+    'z',
+    'h',
+    'v',
+    'rudder',
+    'rate',
+    'boom',
+    'side',
+    'heel',
+    'power',
+    'sheet',
+    'auto',
+    'wind',
+    'twa',
+    'shade',
+    'thief',
+  ] as const),
   ...(['robot', 'tackEnd', 'hold', 'started', 'below', 'leg', 'crossed', 'finish', 'place', 'owe', 'spun'] as const),
   ...([
     'still',

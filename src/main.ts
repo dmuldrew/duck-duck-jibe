@@ -32,6 +32,7 @@ import { NIGHTS, onNow } from './nights.ts';
 import { drawQR } from './qr.ts';
 import { createMenuPad, createPads, jolt, silent } from './pad.ts';
 import type { Pad } from './pad.ts';
+import { ROBBED, ROBBING, thief, victim } from './helm.ts';
 import { createPenance } from './penance.ts';
 import { createQuack } from './quack.ts';
 import { createScene } from './scene.ts';
@@ -1065,8 +1066,15 @@ function tease() {
     return pals().length
       ? `Computer boats score once each. ${pals().length > 1 ? 'Friends score' : `${pals()[0].name} scores`} every time.`
       : 'Each boat scores once, so hit it hard.';
-  return '';
+  return air();
 }
+/** Whose wind is being stolen, if you are in on it. */
+const air = () => {
+  if (S.t < 0 || me.finish) return '';
+  const o = thief(me);
+  const v = victim(S, me);
+  return o ? ROBBED(o.name) : v ? ROBBING(v.name) : '';
+};
 /** The short way out of the landing lane, as seen from the boat. A TV has no map to go by. */
 const laneWay = () => {
   const a = wrap((me.x < LANE.x ? -Math.PI / 2 : Math.PI / 2) - me.h);
@@ -1104,12 +1112,14 @@ function coach() {
     return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
   if (!me.started && S.t > 0)
     return me.z < COURSE.line.z ? 'Go back below the line, then cross it.' : 'Cross the start line.';
+  if (thief(me)) return air();
   const m = S.target(me);
   const rb = Math.abs(wrap(Math.atan2(m.x - me.x, me.z - m.z) - S.windDir)) / D;
   const off = Math.abs(wrap(Math.atan2(m.x - me.x, me.z - m.z) - me.h)) / D;
   if (m.out && Math.hypot(m.x - me.x, m.z - me.z) < 30 && off < 100)
     return `Follow the orange arrow. Keep the ${m.name} on your left.`;
   if (rb < 40 && off > 72) return 'Time to turn through the wind for the other zigzag.';
+  if (victim(S, me)) return air();
   if (rb < 40 && me.leg === 0) return 'Sail along the edge of the red wedge.';
   if (
     !me.kiteOn &&
@@ -1123,7 +1133,7 @@ function coach() {
     return 'Wind behind you. Hoist the spinnaker!';
   if (off > 60)
     return `The ${m.name} is ${wrap(Math.atan2(m.x - me.x, me.z - m.z) - me.h) > 0 ? 'to your right' : 'to your left'}.`;
-  return '';
+  return air();
 }
 
 // ---- Controls ----
@@ -1975,7 +1985,7 @@ function readouts() {
   );
   const gust = shownW > S.T.wind * 1.08;
   const lull = shownW < S.T.wind * 0.92;
-  text('wnote', gust ? 'Gust' : lull ? 'Lull' : 'Steady');
+  text('wnote', thief(me) ? 'Stolen' : gust ? 'Gust' : lull ? 'Lull' : 'Steady');
   $('wnote').classList.toggle('gust', gust);
   const top = Math.max(polar(Math.max(me.twa, S.T.noGo), me.wind) * (1 + S.T.kite * me.fill), 0.1);
   const u = clamp(shownB / top, 0, 1);

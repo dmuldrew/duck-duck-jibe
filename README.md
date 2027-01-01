@@ -58,6 +58,7 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
 - To go upwind, sail along the edge of the red wedge on the dial.
 - When a strong gust hits, hold "ease sail" until it passes.
+- Steal wind: the water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
 
 ![How sailing works: zigzag to go upwind, because you can't sail straight at it. A sail that is too tight is slow, one that is just right is fast, and one that is too loose flaps](docs/pictures/how-sailing-works.svg)

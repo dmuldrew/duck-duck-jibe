@@ -68,6 +68,14 @@ function news(S: Race, b: Boat): string {
   return '';
 }
 
+/** Whoever is taking enough of this boat's wind to matter. */
+export const thief = (b: Boat) => (b.shade > 0.12 && !b.finish ? b.thief : null);
+export const ROBBED = (n: string) => `${n} is stealing your wind. Turn out of the calm water.`;
+export const ROBBING = (n: string) => `You're stealing ${n}'s wind. Stay upwind to slow them down.`;
+/** The boat that this one is slowing down most, if any. */
+export const victim = (S: Race, b: Boat) =>
+  S.boats.filter(o => thief(o) === b).sort((p, q) => q.shade - p.shade)[0] ?? null;
+
 /** What this player should know, and what to do about it. */
 export function advice(S: Race, b: Boat, sideways = false): { t: string; act: string; bad: boolean } {
   const say = (t: string, act = '', bad = false) => ({ t, act, bad });
@@ -103,13 +111,16 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   if (!b.auto && b.power < 0.72)
     return say(b.boom > bestBoom(b.twa) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.');
   const t = news(S, b);
-  if (t || S.free) return say(t);
+  const o = S.t > 0 ? thief(b) : null;
+  const v = S.t > 0 ? victim(S, b) : null;
+  const air = o ? ROBBED(o.name) : v ? ROBBING(v.name) : '';
+  if (t || S.free) return say(t || air);
   if (!b.started && S.t > 0)
     return say(b.z < COURSE.line.z ? 'Go back below the line, then cross it.' : 'Cross the start line.');
   const leg = b.leg % 3;
   const m = COURSE.marks[2];
   if (b.kiteOn && (!leg || (leg === 2 && Math.hypot(m.x - b.x, m.z - b.z) < 48))) return say('', 'Drop spinnaker');
   if (!b.kiteOn && !b.kite && leg && b.leg < 3 * S.T.laps && b.twa > 108 && S.canHoist(b))
-    return say('', 'Hoist spinnaker');
-  return say('');
+    return say(air, 'Hoist spinnaker');
+  return say(air);
 }

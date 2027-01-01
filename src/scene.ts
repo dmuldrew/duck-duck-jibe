@@ -7,7 +7,7 @@ import * as looks from './looks.ts';
 import { NIGHTS } from './nights.ts';
 import { createSeattle } from './seattle.ts';
 import { Solid } from './solid.ts';
-import { COURSE, D, LANE, clamp, edge, shore, wrap } from './sim.ts';
+import { COURSE, D, LANE, T, clamp, edge, shore, wrap } from './sim.ts';
 import type { Model } from './solid.ts';
 import type { Boarder, Boat, Colour, Duck, Night, NightId, Point, Race, Vec, Vec3 } from './types.ts';
 
@@ -920,6 +920,22 @@ export function createScene(canvas: HTMLCanvasElement) {
     return e;
   });
 
+  // Wind shadows: the calm, pale water downwind of each boat's sails. Faint until somebody is losing wind in one.
+  const leeMat = glow(
+    'duck-lee',
+    `precision highp float; varying vec3 vP; uniform vec4 uLee; uniform vec2 uFrom; uniform float uReach; uniform float uTime; uniform float uDim; void main() { vec2 p = vP.xz - uLee.xy; float d = -dot(p, uFrom), v = (p.x * uFrom.y - p.y * uFrom.x) / (4.0 + d * .1), e = abs(v);
+      float far = clamp(d / uReach, 0.0, 1.0), on = smoothstep(1.0, 4.0, d) * (1.0 - far * far), fill = smoothstep(1.0, .55, e), drift = .5 + .5 * sin(d * .9 - uTime * 1.6 + 1.3 * sin(v * 2.4 + d * .21)), edge = smoothstep(.16, .04, abs(e - .9)) * step(.4, fract(d * .2 - uTime * .25));
+      gl_FragColor = vec4(vec3(.74, .87, .86) * uDim, on * (fill * (.16 + .1 * drift) * (.6 + uLee.w) + edge * .6 * uLee.w) * uLee.z); }`,
+  );
+  const lq = Solid(); // any lower and the water sometimes hides it
+  lq.quad([-9, 0.09, T.reach], [9, 0.09, T.reach], [9, 0.09, 0], [-9, 0.09, 0], [255, 255, 255]);
+  const leeMesh = lq.mesh(dev);
+  const lees = Array.from({ length: 6 }, () => {
+    const e = add(new pc.MeshInstance(leeMesh, leeMat));
+    e.enabled = false;
+    return { e, show: 0, busy: 0 };
+  });
+
   // Wakes: small fading foam patches dropped behind each boat, redrawn as one mesh
   const NW = 760;
   const wake = { p: new Float32Array(NW * 12), list: [] as Foam[] };
@@ -1190,6 +1206,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     waterMat.setParameter('uGlit', n.dark ? n.disc.map((v: number) => v * 0.7) : [1, 0.72, 0.38]);
     waterMat.setParameter('uDim', 1 - n.dark * 0.55);
     foamMat.setParameter('uDim', 1 - n.dark * 0.3);
+    leeMat.setParameter('uDim', 1 - n.dark * 0.45);
     town.tone(n, sunArr, haze);
     if (was === n && world !== null) return;
     if (world) world.end();
@@ -1908,6 +1925,24 @@ export function createScene(canvas: HTMLCanvasElement) {
       blow.setPosition(y.x, 0, y.z);
       blowMat.setParameter('uBlow', [y.x, y.z, blowT, blowK]);
       blowMat.setParameter('uFrom', [fx, fz]);
+      leeMat.setParameter('uFrom', [fx, fz]);
+      leeMat.setParameter('uReach', S.T.reach);
+      leeMat.setParameter('uTime', calm ? 0 : time);
+      const people = panes.length ? panes.map(p => p.boat) : [y];
+      lees.forEach((l, i) => {
+        const b = S.boats[i];
+        if (!b) return void (l.e.enabled = false);
+        const idle = b.hold || b.flat > 0 || b.finish;
+        const d = Math.min(...people.map(p => Math.hypot(p.x - b.x, p.z - b.z)));
+        const robs = S.boats.some(o => o.thief === b && o.shade > 0.12 && (people.includes(o) || people.includes(b)));
+        l.show += ((idle ? 0 : clamp((75 - d) / 20, 0, 1)) - l.show) * Math.min(1, dt * 3);
+        l.busy += ((robs ? 1 : 0) - l.busy) * Math.min(1, dt * 4);
+        l.e.enabled = l.show > 0.02;
+        if (!l.e.enabled) return;
+        l.e.setPosition(b.x, 0, b.z);
+        l.e.setEulerAngles(0, -S.windDir / D, 0);
+        l.e.render.meshInstances[0].setParameter('uLee', [b.x, b.z, l.show, l.busy]);
+      });
     }
     wakeT -= dt;
     if (wakeT < 0) {
