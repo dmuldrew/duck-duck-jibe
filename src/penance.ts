@@ -14,6 +14,9 @@ export function createPenance() {
     auto && b.owe > 0 && b.sorry && !b.part && b.beer > 0 && think > 0 && !b.finish;
   return {
     thinking,
+    /** The boat is working the penalty off, by itself or by hand. */
+    spinning: (b: Boat, auto: boolean) =>
+      b.owe > 0 && b.sorry && !b.part && !thinking(b, auto) && (auto || Math.abs(b.spun) > 15),
     /** Seconds until the apology says itself. */
     regret: () => regret,
     /** Seconds until the spinning starts. */

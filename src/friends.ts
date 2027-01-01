@@ -1,4 +1,6 @@
 // The connection to a race with friends. worker/room.ts is the other end.
+import { isNight } from './nights.ts';
+import type { NightId } from './types.ts';
 import type { No, ToPlayer, ToRoom } from './wire.ts';
 
 /** Where this site keeps its races, or null when this copy of the game has none, as on itch.io. */
@@ -12,6 +14,8 @@ export const invited = () => /^[a-z]{6}$/.exec(new URLSearchParams(location.sear
 /** The link that joins a race. It is the same from the watch page. */
 export const linkTo = (code: string) =>
   `${location.origin}${location.pathname.replace(/watch(\.html)?$/, '')}?race=${code}`;
+/** Names in a sentence: "Ann", "Ann and Bo", "Ann, Bo, and Cy". */
+export const list = (names: string[]) => new Intl.ListFormat('en-US').format(names);
 /** What somebody typed, if it could be a race code. */
 export const readCode = (typed: string) => /^[a-z]{6}$/.exec(typed.replace(/\s/g, '').toLowerCase())?.[0] ?? null;
 /** The page for a TV or laptop that shows everyone's view at once. */
@@ -38,6 +42,18 @@ export const wasIn = (code: string) => {
   }
 };
 
+/** Where a device keeps the night picked on its start screen. */
+export const NIGHT = 'duck-night';
+/** The night picked on this device's start screen. */
+export const ownNight = (): NightId => {
+  try {
+    const id = localStorage.getItem(NIGHT);
+    return isNight(id) ? id : 'classic';
+  } catch {
+    return 'classic'; // private browsing
+  }
+};
+
 const random = (letters: string, n: number) =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), b => letters[b % letters.length]).join('');
 /** No vowels, so a code never spells anything. */
@@ -61,6 +77,7 @@ function ticket(slot: string) {
 }
 
 const TRIES = 15;
+const NAP = 5000; // after this long asleep, a phone's connection may be dead without knowing it
 
 export interface Link {
   code: string;
@@ -75,30 +92,39 @@ interface Hopes {
   back(on: boolean): void;
 }
 
-/** Connects as a player. slot = which of several players on this device. */
+/** Connects as a player. make = set up a new race, on this night. slot = which of several players on this device. */
 export function openLink(
   rooms: string,
   code: string,
-  make: boolean,
+  make: NightId | null,
   name: () => string,
   easy: boolean,
   on: Hopes,
   slot = '',
 ): Link {
   const key = ticket(slot);
-  return dial(rooms, code, met => ({ k: 'hi', name: name(), key, make: make && !met, easy }), on);
+  return dial(rooms, code, met => ({ k: 'hi', name: name(), key, easy, back: met, ...fresh(make, met) }), on, true);
 }
-/** Connects as a screen that only watches. make = set up a new game for others to join. */
-export const openWatch = (rooms: string, code: string, make: boolean, on: Hopes) =>
-  dial(rooms, code, met => ({ k: 'watch', make: make && !met }), on);
+/** Connects as a screen that only watches. make = set up a new game for others to join, on this night. */
+export const openWatch = (rooms: string, code: string, make: NightId | null, on: Hopes) =>
+  dial(rooms, code, met => ({ k: 'watch', back: met, ...fresh(make, met) }), on);
+/** A room is only set up once, so not after the connection comes back. */
+const fresh = (night: NightId | null, met: boolean) => (night && !met ? { make: true, night } : { make: false });
 
-/** hello is what to say first. It hears whether the room has let us in before. */
-function dial(rooms: string, code: string, hello: (met: boolean) => ToRoom, on: Hopes): Link {
+/** hello is what to say first. It hears whether the room has let us in before. renew = connect again after the device was asleep. */
+function dial(rooms: string, code: string, hello: (met: boolean) => ToRoom, on: Hopes, renew = false): Link {
   let ws: WebSocket;
   let done = false;
   let met = false; // the room has let us in at least once
   let tries = 0;
   let wait: ReturnType<typeof setTimeout> | undefined;
+  let resting = false; // stopped trying until somebody looks at this page again
+  let hid = Infinity; // when the page was last put away
+  const end = () => {
+    done = true;
+    clearTimeout(wait);
+    document.removeEventListener('visibilitychange', look);
+  };
   const connect = () => {
     const url = new URL(`${rooms}/${code}`, location.href);
     url.protocol = url.protocol.replace('http', 'ws');
@@ -108,7 +134,7 @@ function dial(rooms: string, code: string, hello: (met: boolean) => ToRoom, on: 
       if (done || mine !== ws) return;
       const m: ToPlayer = JSON.parse(e.data);
       if (m.k === 'no') {
-        done = true;
+        end();
         return on.over(m.why);
       }
       if (tries && met) on.back(true);
@@ -119,13 +145,34 @@ function dial(rooms: string, code: string, hello: (met: boolean) => ToRoom, on: 
     mine.onclose = () => {
       if (done || mine !== ws) return;
       if (++tries > (met ? TRIES : 2)) {
-        done = true;
+        if (met && document.hidden) {
+          resting = true; // a locked phone often has no network, and its player is coming back
+          return;
+        }
+        end();
         return on.over('lost');
       }
       if (met && tries === 1) on.back(false);
       wait = setTimeout(connect, tries === 1 ? 200 : 1500);
     };
   };
+  function look() {
+    if (document.hidden) {
+      hid = Date.now();
+      return;
+    }
+    const slept = Date.now() - hid > NAP;
+    hid = Infinity;
+    if (!resting && !(renew && met && slept)) return;
+    resting = false;
+    clearTimeout(wait);
+    const old = ws;
+    tries = 1;
+    on.back(false);
+    connect();
+    old.close();
+  }
+  document.addEventListener('visibilitychange', look);
   connect();
   const send = (m: ToRoom) => {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
@@ -135,8 +182,7 @@ function dial(rooms: string, code: string, hello: (met: boolean) => ToRoom, on: 
     send,
     leave() {
       send({ k: 'bye' });
-      done = true;
-      clearTimeout(wait);
+      end();
       ws.close();
     },
   };

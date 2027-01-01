@@ -9,17 +9,26 @@ import type { Browser, BrowserContextOptions } from 'playwright';
 import { build, preview } from 'vite';
 import type { ToPlayer } from '../../src/wire.ts';
 import { BEAT, createRoom } from '../../worker/room.ts';
-import { fakePads, setPad, tapPad } from './pads.ts';
+import { fakePads, frames, setPad, tapPad } from './pads.ts';
 
 type Room = ReturnType<typeof createRoom>;
 
 type Page = Awaited<ReturnType<Browser['newPage']>>;
+/** Things that are slow or hard to wait for. */
+interface Trouble {
+  /** Moves the room on by some seconds of racing. */
+  skip(seconds: number): void;
+  /** Takes the network away from one page, until mend. */
+  cut(page: Page): void;
+  mend(): void;
+}
 /** Runs the Cloudflare site and one room, and hands over a way to open pages on it. */
 async function lake(
   play: (
     site: string,
     visit: (address: string, more?: BrowserContextOptions) => Promise<Page>,
     room: Room,
+    line: Trouble,
   ) => Promise<void>,
 ) {
   const outDir = await mkdtemp(join(tmpdir(), 'duck-'));
@@ -27,24 +36,45 @@ async function lake(
   const site = await preview({ preview: { port: 4197, open: false }, build: { outDir }, logLevel: 'error' });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const room = createRoom();
-  const beat = setInterval(() => room.beat(Date.now()), BEAT);
+  let ahead = 0;
+  const now = () => Date.now() + ahead;
+  const beat = setInterval(() => room.beat(now()), BEAT);
+  const sockets = new Map<Page, { close(): unknown }>();
+  let dead: Page | null = null;
+  const trouble: Trouble = {
+    skip(seconds) {
+      for (let i = 0; i < seconds * 2; i++) {
+        ahead += 500; // the room ignores a big jump
+        room.beat(now());
+      }
+    },
+    cut(page) {
+      dead = page;
+      sockets.get(page)?.close();
+    },
+    mend() {
+      dead = null;
+    },
+  };
   const errors: string[] = [];
   const visit = async (address: string, more: BrowserContextOptions = {}) => {
     const context = await browser.newContext({ viewport: { width: 700, height: 480 }, ...more });
     context.setDefaultTimeout(60_000);
     context.on('weberror', e => errors.push(String(e.error())));
     await context.route('**/api/runs', route => route.fulfill({ json: [] }));
-    await context.routeWebSocket(/\/api\/rooms\/[a-z]{6}$/, ws => {
-      const line = room.join({ send: text => ws.send(text), close: () => void ws.close() });
-      ws.onMessage(text => line.hear(String(text), Date.now()));
-      ws.onClose(() => line.gone(Date.now()));
-    });
     const page = await context.newPage();
+    await context.routeWebSocket(/\/api\/rooms\/[a-z]{6}$/, ws => {
+      if (dead === page) return void ws.close();
+      sockets.set(page, ws);
+      const line = room.join({ send: text => ws.send(text), close: () => void ws.close() });
+      ws.onMessage(text => line.hear(String(text), now()));
+      ws.onClose(() => line.gone(now()));
+    });
     await page.goto(address);
     return page;
   };
   try {
-    await play(site.resolvedUrls!.local[0], visit, room);
+    await play(site.resolvedUrls!.local[0], visit, room, trouble);
     assert.deepEqual(errors, []);
   } finally {
     clearInterval(beat);
@@ -109,33 +139,90 @@ test('a friend joins by link, and both sail the same race', () =>
   }));
 
 // The players here are only names in the room, because three 3D pages at once are too much for a small test computer
+const PEOPLE = ['Ann', 'Bo', 'Cy', 'Di'];
 test('a TV shows every player, with a code typed in', () =>
   lake(async (site, visit, room) => {
     let names: string[] = [];
-    const [ann] = ['Ann', 'Bo'].map(name => crew(room, name, name === 'Ann' ? 'make' : 'join', m => (names = m)));
-    assert.deepEqual(names, ['Ann', 'Bo']);
+    const lines = PEOPLE.map(name => crew(room, name, name === 'Ann' ? 'make' : 'join', m => (names = m)));
+    const [ann] = lines;
+    assert.deepEqual(names, PEOPLE);
 
     const tv = await visit(new URL('watch', site).href);
     await tv.fill('#wcode', 'BCDFGH');
     await tv.click('#wform button');
-    await tv.locator('#wsay', { hasText: 'Ann and Bo are here' }).waitFor();
+    await tv.locator('#wsay', { hasText: 'Ann, Bo, Cy, and Di are here' }).waitFor();
     ann.hear('{"k":"go"}', Date.now());
-    await tv.locator('.pane').nth(1).waitFor();
-    assert.deepEqual(await tv.locator('.pane b').allTextContents(), ['Ann', 'Bo']);
+    await tv.locator('.pane').nth(3).waitFor();
+    assert.deepEqual(await tv.locator('.pane b').allTextContents(), PEOPLE);
     assert.equal(await tv.locator('#watch').isVisible(), false);
-    const spot = () => tv.evaluate(() => window.duck.S.boats.slice(0, 2).map(b => b.x + b.z));
+    const spot = () => tv.evaluate(() => window.duck.S.boats.slice(0, 4).map(b => b.x + b.z));
     const was = await spot();
     await tv.waitForFunction(() => window.duck.S.t > -10);
     const now = await spot();
-    for (const i of [0, 1]) assert.notEqual(now[i], was[i]);
+    for (const i of [0, 1, 2, 3]) assert.notEqual(now[i], was[i]);
 
-    // Once they are off, the strip along the top lists both players, wherever they are
+    // Tips show at the upper left of a player's own view, and trouble at the upper right with what to press, clear of the clock and the button
+    PEOPLE.forEach((_, b) => {
+      const words = {
+        k: 'tell',
+        t: 'You knocked a paddle boarder in',
+        act: 'Bottom button: so sorry!',
+        bad: b % 3 > 0,
+      };
+      lines[b].hear(JSON.stringify(words), Date.now());
+    });
+    await tv.locator('.pane .act:visible').nth(3).waitFor();
+    const box = async (q: string, i = 0) => (await tv.locator(q).nth(i).boundingBox())!;
+    const [clock, full] = [await box('#wclock'), await box('#wfull')];
+    for (const i of [0, 1, 2, 3]) {
+      const [pane, tell, card] = [await box('.pane', i), await box('.pane .tell', i), await box('.pane .card', i)];
+      const [left, right] = [tell.x - pane.x, pane.x + pane.width - tell.x - tell.width];
+      assert.ok(left >= 0 && right >= 0 && (i % 3 ? right : left) < 20);
+      if (pane.width > 300) assert.ok((i % 3 ? left : right) > 20);
+      assert.ok(tell.y > pane.y && tell.y + tell.height < card.y);
+      if (i < 2) assert.ok(tell.y >= Math.max(clock.y + clock.height, full.y + full.height));
+    }
+
+    // Once they are off, the strip along the top lists every player, wherever they are
     await tv.waitForFunction(() => window.duck.S.t > 0.5);
-    assert.deepEqual((await tv.locator('#l1 .you span').allTextContents()).sort(), ['Ann', 'Bo']);
+    assert.deepEqual((await tv.locator('#l1 .you span').allTextContents()).sort(), PEOPLE);
+
+    // F fills the screen, and leaves it again
+    const filled = (on: boolean) => tv.waitForFunction(on => !!document.fullscreenElement === on, on);
+    await tv.keyboard.press('f');
+    await filled(true);
+    await tv.click('#wfull');
+    await filled(false);
 
     // A reload comes back to the same race
     await tv.reload();
-    await tv.locator('.pane').nth(1).waitFor();
+    await tv.locator('.pane').nth(3).waitFor();
+  }));
+
+test('a TV stacks three wide views, with nothing on top of anything else', () =>
+  lake(async (site, visit, room) => {
+    const tv = await visit(new URL('watch', site).href);
+    await tv.setViewportSize({ width: 960, height: 540 });
+    await tv.click('#wnew');
+    await tv.locator('#wbig', { hasText: /./ }).waitFor();
+    const lines = PEOPLE.slice(0, 3).map(name => crew(room, name, 'join'));
+    lines[0].hear('{"k":"go"}', Date.now());
+    await tv.locator('.pane').nth(2).waitFor();
+    for (const line of lines) {
+      const t = 'Hit by the plane! Torn sail, two spins, and your 2 beers are in the lake.';
+      line.hear(JSON.stringify({ k: 'tell', t, act: 'Bottom button: so sorry!', bad: true }), Date.now());
+    }
+    await tv.locator('.pane .act:visible').nth(2).waitFor();
+    const box = async (q: string, i = 0) => (await tv.locator(q).nth(i).boundingBox())!;
+    const clock = await box('#wclock');
+    for (const i of [0, 1, 2]) {
+      const pane = await box('.pane', i);
+      assert.deepEqual([pane.x, pane.y, pane.width, pane.height].map(Math.round), [0, i * 180, 960, 180]);
+      const [tell, dial] = [await box('.pane .tell', i), await box('.pane canvas', i)];
+      assert.ok(tell.x + tell.width <= dial.x && tell.x > pane.width / 2);
+      assert.ok(tell.y + tell.height <= pane.y + pane.height);
+      if (!i) assert.ok(tell.y >= clock.y + clock.height);
+    }
   }));
 
 test('a TV sets up a game, and a friend joins by typing its code', () =>
@@ -157,8 +244,23 @@ test('a TV sets up a game, and a friend joins by typing its code', () =>
     await bo.fill('#fin', code.toUpperCase());
     await bo.press('#fin', 'Enter');
     await tv.locator('#wsay', { hasText: 'Bo is here' }).waitFor();
-    crew(room, 'Ann', 'join');
-    await tv.locator('#wscan').waitFor({ state: 'hidden' });
+    const players = (...names: string[]) =>
+      tv.waitForFunction(
+        names => [...document.querySelectorAll('#wcrew li')].map(li => li.textContent).join() === names,
+        names.join(),
+      );
+    await players('Bo', 'Open', 'Open', 'Open');
+    const ann = crew(room, 'Ann', 'join');
+    await tv.locator('#wsay', { hasText: 'room for 2 more' }).waitFor();
+    await players('Bo', 'Ann', 'Open', 'Open');
+    const cy = crew(room, 'Cy', 'join');
+    await players('Bo', 'Ann', 'Cy', 'Open');
+    cy.gone(Date.now());
+    await players('Bo', 'Ann', 'Cy (away)', 'Open');
+    ann.hear('{"k":"bye"}', Date.now());
+    await players('Bo', 'Cy (away)', 'Open', 'Open');
+    crew(room, 'Cy', 'join');
+    await players('Bo', 'Cy', 'Open', 'Open');
     await bo.locator('#fgo:enabled').click();
     await bo.locator('#hud').waitFor();
     await tv.locator('.pane').nth(1).waitFor();
@@ -166,13 +268,12 @@ test('a TV sets up a game, and a friend joins by typing its code', () =>
 
 test('one person plays on a TV, with a phone as the controller', () =>
   lake(async (site, visit) => {
-    // The link on the start screen opens the watch page in its own window
-    const bo = await visit(site);
-    await bo.click('#raft1');
-    await bo.click('#tv1');
-    const [tv] = await Promise.all([bo.context().waitForEvent('page'), bo.click('#fopen')]);
-    assert.equal(tv.url(), new URL('watch', site).href);
-    assert.equal(await bo.locator('#fopen').isVisible(), true);
+    // The button on the start screen goes straight to the watch page
+    const tv = await visit(site);
+    await tv.click('#raft1');
+    await tv.click('#tv1');
+    await tv.waitForURL(new URL('watch', site).href);
+    const bo = await visit('about:blank');
     await tv.click('#wnew');
     const code = await tv.locator('#wbig', { hasText: /./ }).textContent();
     await bo.goto(`${site}?race=${code}`);
@@ -200,6 +301,7 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await bo.hover('#rease');
     await bo.mouse.down();
     await out(true);
+    await bo.locator('#rease span', { hasText: 'Sail is out' }).waitFor();
     await bo.mouse.up();
     await out(false);
 
@@ -208,13 +310,17 @@ test('one person plays on a TV, with a phone as the controller', () =>
     const pad = (await bo.locator('#rease').boundingBox())!;
     const [px, py] = [pad.x + 40, pad.y + pad.height / 2];
     const was = await boat();
+    const says = (words: string) => bo.locator('#rauto', { hasText: words }).waitFor();
+    await says('Auto trim on');
     await bo.mouse.move(px, py);
     await bo.mouse.down();
     await bo.mouse.move(px, py - 70, { steps: 5 });
     await bo.mouse.up();
     await tv.waitForFunction(was => !window.duck.S.boats[0].auto && window.duck.S.boats[0].sheet > was + 0.2, was);
+    await says('Auto trim off');
     await bo.mouse.dblclick(px, py);
     await tv.waitForFunction(() => window.duck.S.boats[0].auto);
+    await says('Auto trim on');
 
     // The lake can come back to the phone
     await bo.click('#rpause');
@@ -224,7 +330,7 @@ test('one person plays on a TV, with a phone as the controller', () =>
   }));
 
 test('a phone that is a controller steers by leaning, and holding a thumb still sets straight', () =>
-  lake(async (site, visit) => {
+  lake(async (site, visit, room, line) => {
     const tv = await visit(`${site}watch`);
     await tv.click('#wnew');
     const code = await tv.locator('#wbig', { hasText: /./ }).textContent();
@@ -264,6 +370,86 @@ test('a phone that is a controller steers by leaning, and holding a thumb still 
     await bo.mouse.up();
     await settle();
     assert.ok(await bo.evaluate(() => Math.abs(window.duck.S.boats[0].rudder) < 0.02));
+
+    // Tilt is still on when they play again, and straight is how the phone is held by then
+    line.skip(1000);
+    await bo.locator('#again:enabled', { hasText: 'Play again' }).waitFor();
+    await bo.waitForTimeout(800);
+    await bo.tap('#again');
+    await bo.locator('#rsteer', { hasText: 'Hold to set straight' }).waitFor();
+    await settle();
+    assert.ok(await bo.evaluate(() => Math.abs(window.duck.S.boats[0].rudder) < 0.02));
+    await bo.evaluate(() => {
+      (window as unknown as { gamma: number }).gamma = 0;
+    });
+    await tv.waitForFunction(() => window.duck.S.boats[0].rudder < -0.9);
+  }));
+
+test('everyone plays again on a TV without a new code, even after a phone was locked', () =>
+  lake(async (site, visit, room, line) => {
+    const tv = await visit(new URL('watch', site).href);
+    await tv.click('#wnew');
+    const code = (await tv.locator('#wbig', { hasText: /./ }).textContent())!;
+    const bo = await visit('about:blank');
+    // its tries to connect again come quickly, to save waiting here
+    await bo.addInitScript(() => {
+      const wait = window.setTimeout;
+      window.setTimeout = ((go: () => void, ms: number) => wait(go, ms === 1500 ? 5 : ms)) as typeof setTimeout;
+    });
+    await bo.goto(`${site}?race=${code}`);
+    await bo.evaluate(() => localStorage.setItem('duck-pad', '1'));
+    await bo.fill('#fname', 'Bo');
+    await bo.click('#fgo');
+    await tv.locator('#wgo', { hasText: 'Start race' }).waitFor();
+    await bo.locator('#ffowl:enabled').click();
+    await bo.locator('#remote').waitFor();
+    /** True the first time it sees a race. */
+    const fresh = () =>
+      tv.evaluate(() => {
+        const S = window.duck.S as object as { seen?: boolean };
+        return !S.seen && (S.seen = true);
+      });
+    await tv.locator('#watch').waitFor({ state: 'hidden' });
+    assert.ok(await fresh());
+    const next = async () => {
+      await bo.locator('#remote').waitFor();
+      await tv.locator('#watch').waitFor({ state: 'hidden' });
+      assert.ok(await fresh());
+      assert.equal(await tv.evaluate(() => window.duck.S.free), 180);
+    };
+
+    // From the phone
+    line.skip(200);
+    await tv.locator('#wsay', { hasText: 'Nobody has to scan again' }).waitFor();
+    await bo.locator('#again:enabled', { hasText: 'Play again' }).waitFor();
+    await bo.waitForTimeout(800);
+    await bo.click('#again');
+    await next();
+
+    // From the TV
+    line.skip(200);
+    await tv.locator('#wgo', { hasText: 'Play again' }).click();
+    await next();
+
+    // The phone locks during the game, loses its network for a long time, and the game ends without it
+    const hide = (hidden: boolean) =>
+      bo.evaluate(hidden => {
+        Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, hidden);
+    await hide(true);
+    line.cut(bo);
+    await bo.waitForTimeout(1000); // it has given up by now
+    line.skip(30);
+    await tv.locator('#wsay', { hasText: 'Nobody is here right now' }).waitFor();
+    line.mend();
+    await hide(false);
+    await bo.locator('#friends').waitFor();
+    assert.equal(await bo.locator('#remote').isVisible(), false);
+    await tv.locator('#wcrew .in', { hasText: 'Bo' }).waitFor();
+    await bo.locator('#ffowl:enabled').click();
+    await next();
+    assert.equal(await tv.evaluate(() => new URLSearchParams(location.search).get('race')), code);
   }));
 
 test('two controllers plugged into the TV race with no phones', () =>
@@ -300,6 +486,44 @@ test('two controllers plugged into the TV race with no phones', () =>
     await tv.waitForFunction(() => !window.duck.S.boats[1].robot && window.duck.S.boats[1].rudder > 0.9);
   }));
 
+test('two people share a pair of Joy-Cons on the TV', () =>
+  lake(async (site, visit) => {
+    const tv = await visit(new URL('watch', site).href);
+    await fakePads(tv);
+    await tv.reload();
+    await tv.click('#wnew');
+    await tv.locator('#wbig', { hasText: /./ }).waitFor();
+    const hold = async (held: number[], axes?: number[]) => {
+      await setPad(tv, 0, held, axes, true);
+      await frames(tv);
+    };
+    const here = (t: string) => tv.locator('#wsay', { hasText: t }).waitFor();
+
+    await hold([1]); // an ordinary press only brings up the choice
+    await tv.locator('#wpair').waitFor();
+    assert.equal(await tv.locator('#wstart').isVisible(), false);
+    await hold([4, 5]); // one player with both
+    await here('Player 1 is here');
+    await hold([18, 19]); // the left one alone, in the same place
+    await hold([20, 21]); // then the right one
+    await here('Player 1 and Player 2 are here');
+    await hold([4, 5]); // back to one player
+    await here('Player 1 is here');
+    await hold([18, 19]);
+    await hold([20, 21]);
+    await here('Player 1 and Player 2 are here');
+    await hold([]);
+    await tv.waitForTimeout(800);
+    await hold([1]);
+    await tv.locator('.pane').nth(1).waitFor();
+    await tv.locator('.pane .note', { hasText: 'The stick steers' }).first().waitFor();
+    await hold([4, 5, 18, 19], [0, 1, 0, 1]); // and nothing splits or joins them now
+    await tv.waitForFunction(() => {
+      const [a, b] = window.duck.S.boats;
+      return a.rudder > 0.9 && a.easing && b.rudder < -0.9 && !b.easing;
+    });
+  }));
+
 test('friends can play Fowl Play, with both scores on show', () =>
   lake(async (site, visit, room) => {
     crew(room, 'Ann', 'make');
@@ -312,4 +536,56 @@ test('friends can play Fowl Play, with both scores on show', () =>
     await bo.locator('#l1 li', { hasText: 'Ann' }).waitFor();
     assert.deepEqual((await bo.locator('#l1 li span').allTextContents()).sort(), ['Ann', 'You']);
     assert.equal(await bo.textContent('#next'), 'Fowl Play');
+  }));
+
+test('friends pick a race night together, and each gets their own back afterwards', () =>
+  lake(async (site, visit) => {
+    const ann = await visit(site);
+    await ann.click('#night1');
+    await ann.click('.night[data-id="tropical"]');
+    await ann.click('#raft1');
+    await ann.click('#friend1');
+    await ann.locator('#fnight0', { hasText: 'Tropical night' }).waitFor();
+    const bo = await visit((await ann.getAttribute('#fqr', 'data-link'))!);
+    await bo.click('#fgo');
+    await bo.click('#fnight');
+    await bo.click('.night[data-id="pirate"]');
+    await bo.locator('#friends').waitFor();
+    await ann.locator('#fnight0', { hasText: 'Pirate night' }).waitFor();
+    await ann.locator('#fgo:enabled').click();
+    const night = (page: Page) =>
+      page.evaluate(() => [window.duck.S.night, window.duck.S.guest?.kind, window.duck.S.boats.length]);
+    for (const page of [ann, bo]) {
+      await page.locator('#hud').waitFor();
+      assert.deepEqual(await night(page), ['pirate', 'galleon', 6]);
+      await page.click('#stop');
+      await page.click('#quit');
+      await page.locator('#menu').waitFor();
+    }
+    assert.equal((await night(ann))[0], 'tropical');
+    assert.equal(await ann.textContent('#night0'), 'Tropical night');
+    assert.equal((await night(bo))[0], 'classic');
+  }));
+
+test('a TV picks a race night, shows it in every view, and keeps it when they play again', () =>
+  lake(async (site, visit, room, line) => {
+    const tv = await visit(new URL('watch', site).href);
+    await tv.click('#wnew');
+    await tv.click('#wnight');
+    await tv.click('#nback');
+    await tv.locator('#watch').waitFor();
+    await tv.click('#wnight');
+    await tv.click('.night[data-id="holiday"]');
+    await tv.locator('#wnight0', { hasText: 'Holiday lights' }).waitFor();
+    crew(room, 'Ann', 'join');
+    crew(room, 'Bo', 'join');
+    for (const words of ['Fowl Play', 'Play again']) {
+      await tv.locator('#wstart button', { hasText: words }).click();
+      await tv.locator('#watch').waitFor({ state: 'hidden' });
+      assert.equal(await tv.locator('.pane').count(), 2);
+      assert.deepEqual(await tv.evaluate(() => [window.duck.S.night, window.duck.S.guest?.kind]), ['holiday', 'santa']);
+      await frames(tv);
+      line.skip(200);
+      await tv.locator('#watch').waitFor();
+    }
   }));

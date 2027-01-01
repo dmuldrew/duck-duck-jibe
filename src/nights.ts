@@ -2,6 +2,7 @@
 // No drawing here, so it can run in Node for tests. dress.ts draws all of it.
 import type { LANE } from './sim.ts';
 import type {
+  Boat,
   Course,
   Emit,
   Flamingo,
@@ -40,7 +41,7 @@ const SETTINGS: Record<NightId, NightInfo & Partial<NightLook>> = {
     name: 'Classic sunset',
     group: 'theme',
     line: 'Just you, the lake and the usual trouble.',
-    pitch: 'Race five computer boats round a small lake at sunset. The ducks are watching.',
+    pitch: "Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks who were here first.",
   },
   tropical: {
     name: 'Tropical night',
@@ -294,6 +295,8 @@ const NIGHTS = Object.fromEntries(Object.entries(SETTINGS).map(([id, n]) => [id,
   NightId,
   Night
 >;
+/** True for something that names a night. It may come from a browser, so it could be anything. */
+const isNight = (v: unknown): v is NightId => typeof v === 'string' && Object.hasOwn(NIGHTS, v);
 // Is this event on today? Ranges are [month, day] and may run over the new year.
 const onNow = (n: NightInfo, d = new Date()) => {
   if (!n.when) return false;
@@ -305,7 +308,13 @@ const onNow = (n: NightInfo, d = new Date()) => {
 // ---- The surprises. S.guest is whatever is visiting the lake; it has its own dice, so a race is otherwise the same on every night. ----
 function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
   const { R, emit, clamp, wrap, shore, COURSE, LANE, T, scatter } = k;
-  const me = S.boats[0];
+  const people = S.boats.filter(b => b.human);
+  /** Who the visitor comes for next: with friends, everybody gets a turn. Null when nobody it could visit is racing. */
+  const turn = (last: Boat | null | undefined, ok: (b: Boat) => boolean = () => true) => {
+    const from = last ? people.indexOf(last) + 1 : 0;
+    const line = [...people.slice(from), ...people.slice(0, from)];
+    return line.find(b => S.t > 0 && b.started && !b.finish && ok(b)) ?? null;
+  };
   const push = (b: Point, x: number, z: number, r: number) => {
     const dx = b.x - x;
     const dz = b.z - z;
@@ -322,10 +331,10 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
     COURSE.marks.every(m => Math.hypot(m.x - x, m.z - z) > 26) &&
     [...S.ducks, ...S.boarders].every(o => Math.hypot(o.x - x, o.z - z) > 14) &&
     S.boats.every(b => Math.hypot(b.x - x, b.z - z) > gap);
-  const racing = () => S.t > 0 && me.started && !me.finish;
-  const gifts: Gift[] = [];
+  const racing = () => !!turn(null);
+  const gifts: Gift[] = []; // in a game with friends this list is replaced by the server's, so read it from the visitor
   const idle = () => {}; // each visitor sets its own step, below
-  const pick = (what: 'treasure' | 'gift', r: number, fill = false) => {
+  const pick = (gifts: Gift[], what: 'treasure' | 'gift', r: number, fill = false) => {
     for (const p of gifts)
       if (!p.gone)
         for (const b of S.boats)
@@ -353,21 +362,24 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
       t: 0,
       gifts,
       reach: 22,
+      who: null,
     };
     g.step = dt => {
       const ux = Math.sin(S.windDir);
       const uz = -Math.cos(S.windDir);
       if (!g.on) {
-        if (racing() && S.t > g.next && !me.owe && !me.flat) {
+        const me = S.t > g.next ? turn(g.who, b => !b.owe && !b.flat) : null;
+        if (me) {
           const x = me.x + ux * 85;
           const z = me.z + uz * 85;
           const r = Math.hypot(x, z - 10);
           const q = Math.min(1, (shore(x, z) - 16) / r);
-          Object.assign(g, { on: true, x: x * q, z: 10 + (z - 10) * q, sx: 0, sz: 0, t: 0 });
-          emit('flamingo', { from: wrap(Math.atan2(g.x - me.x, -(g.z - me.z)) - me.h) });
+          Object.assign(g, { on: true, who: me, x: x * q, z: 10 + (z - 10) * q, sx: 0, sz: 0, t: 0 });
+          emit('flamingo', {});
         }
         return;
       }
+      const me = g.who ?? people[0];
       g.t += dt;
       const dx = me.x - g.x;
       const dz = me.z - g.z;
@@ -390,7 +402,7 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
             b.bounced = S.t + 5;
             b.v *= 0.55;
             b.flung = { x: nx * 7, z: nz * 7 };
-            b.twirl = (R() < 0.5 ? -1 : 1) * 1.2;
+            b.twirl = (nx * Math.cos(b.h) + nz * Math.sin(b.h) < 0 ? -1 : 1) * 1.2; // not by dice, so a friend's device can work it out too
             g.sx = -nx * 6;
             g.sz = -nz * 6;
             g.spin = 3;
@@ -458,17 +470,18 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
         if (!g.dropped && g.way * (g.z - 40) > 0) {
           g.dropped = true;
           const x = X - 13;
-          gifts.length = 0;
-          gifts.push({ x, z: g.z - g.way * 8 });
+          g.gifts = [{ x, z: g.z - g.way * 8 }];
           emit('chest', {});
         }
-        if (S.t > g.fire && !me.finish) {
-          // aims where you will be, and not very well
+        if (S.t > g.fire && racing()) {
+          // aims where a boat will be, and not very well
           const seen = S.boats.filter(b => {
             const d = Math.hypot(b.x - g.x, b.z - g.z);
             return !b.finish && d > 22 && d < 125 && !(b.soaked > S.t);
           });
-          const b = seen.includes(me) && R() < 0.65 ? me : seen[(R() * seen.length) | 0];
+          const mine = seen.filter(b => b.human);
+          const from = mine.length && R() < 0.65 ? mine : seen;
+          const b = from[(R() * from.length) | 0];
           if (b) {
             g.fire = S.t + 7 + R() * 2.5;
             const a = R() * 6.283;
@@ -501,7 +514,7 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
               hit = true;
               emit('soaked', { b });
             }
-          if (!hit && s.at === me && Math.hypot(me.x - s.x, me.z - s.z) < 30) emit('missed', {});
+          if (!hit && s.at.human && Math.hypot(s.at.x - s.x, s.at.z - s.z) < 30) emit('missed', { b: s.at });
         }
       }
       g.shots = g.shots.filter(s => s.t < s.len + 1.4);
@@ -515,13 +528,13 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
           }
         }
       }
-      pick('treasure', 5, true);
+      pick(g.gifts, 'treasure', 5, true);
     };
     return g;
   }
 
   if (id === 'toga') {
-    // Neptune rises beside your next leg and helps the first boat to reach him
+    // Neptune rises beside somebody's next leg and helps the first boat to reach him
     const g: Neptune = {
       kind: 'neptune',
       step: idle,
@@ -534,27 +547,31 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
       t: 0,
       gifts,
       reach: 0,
+      who: null,
     };
     g.step = dt => {
       if (!g.on) {
         g.up = Math.max(0, g.up - dt * 0.8);
-        if (g.up > 0 || !racing() || S.t < g.next) return;
+        if (g.up > 0 || S.t < g.next) return;
+        const far = (b: Boat) => Math.hypot(S.target(b).x - b.x, S.target(b).z - b.z);
+        const me = turn(g.who, b => far(b) >= 60);
+        if (!me) return;
         const m = S.target(me);
-        const d = Math.hypot(m.x - me.x, m.z - me.z);
-        if (d < 60) return;
+        const d = far(me);
         for (let i = 0; i < 12; i++) {
           const u = 0.45 + R() * 0.25;
           const o = (R() < 0.5 ? -1 : 1) * (6 + R() * 12);
           const x = me.x + (m.x - me.x) * u - ((m.z - me.z) / d) * o;
           const z = me.z + (m.z - me.z) * u + ((m.x - me.x) / d) * o;
           if (!free(x, z, 22)) continue;
-          Object.assign(g, { on: true, x, z, t: 32 });
+          Object.assign(g, { on: true, who: me, x, z, t: 32 });
           emit('neptune', {});
           return;
         }
         g.next = S.t + 2;
         return;
       }
+      const me = g.who ?? people[0];
       g.up = Math.min(1, g.up + dt * 0.5);
       g.t -= dt;
       g.h = wrap(g.h + clamp(wrap(Math.atan2(me.x - g.x, -(me.z - g.z)) - g.h), -1, 1) * dt * 2);
@@ -596,6 +613,7 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
       t: 0,
       gifts,
       reach: 0,
+      who: null,
     };
     g.step = dt => {
       if (!g.on) {
@@ -603,19 +621,24 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
         if (g.fade > 0) {
           g.x += Math.sin(g.h) * g.v * dt;
           g.z -= Math.cos(g.h) * g.v * dt;
-        } else if (racing() && S.t > g.next && !me.owe && !me.flat && me.v > 1.5) {
+          return;
+        }
+        const me = S.t > g.next ? turn(g.who, b => !b.owe && !b.flat && b.v > 1.5) : null;
+        if (me) {
           Object.assign(g, {
             on: true,
+            who: me,
             x: me.x - Math.sin(me.h) * 48,
             z: me.z + Math.cos(me.h) * 48,
             h: me.h,
             v: me.v,
             t: 20,
           });
-          emit('ghost', {});
+          emit('ghost', { b: me });
         }
         return;
       }
+      const me = g.who ?? people[0];
       g.fade = Math.min(1, g.fade + dt * 0.7);
       g.t -= dt;
       const want = Math.atan2(me.x - g.x, -(me.z - g.z));
@@ -683,9 +706,9 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
       if (Math.hypot(tx - g.x, tz - g.z) < 4) {
         g.i = (g.i + 1) % W.length;
         if (S.t > 0) {
-          for (let i = gifts.length; i--;) if (gifts[i].gone) gifts.splice(i, 1);
-          if (gifts.length < 4 && gifts.every(p => Math.hypot(p.x - g.x, p.z - g.z) > 12)) {
-            gifts.push({ x: g.x - Math.sin(g.h) * 3, z: g.z + Math.cos(g.h) * 3, c: g.i % 3 });
+          g.gifts = g.gifts.filter(p => !p.gone);
+          if (g.gifts.length < 4 && g.gifts.every(p => Math.hypot(p.x - g.x, p.z - g.z) > 12)) {
+            g.gifts.push({ x: g.x - Math.sin(g.h) * 3, z: g.z + Math.cos(g.h) * 3, c: g.i % 3 });
             if (racing()) emit('present', {});
           }
         }
@@ -699,7 +722,7 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
           b.cool = S.t + 6;
           emit('naughty', { b });
         }
-      pick('gift', 4.5);
+      pick(g.gifts, 'gift', 4.5);
     };
     return g;
   }
@@ -731,7 +754,7 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
   }
 
   if (id === 'newyear') {
-    // the clock runs down as you start lap two
+    // the clock runs down as the first person starts lap two
     const g: Show & { count: number } = {
       kind: 'show',
       step: idle,
@@ -765,7 +788,7 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
           scatter();
           emit('midnight', { n });
         } else if (Math.ceil(g.count) !== was) emit('tock', {});
-      } else if (!g.done && (me.leg >= 3 || (S.free && S.t > S.free / 2 - 10))) {
+      } else if (!g.done && (people.some(b => b.leg >= 3) || (S.free && S.t > S.free / 2 - 10))) {
         g.done = true;
         g.count = 10;
         emit('eve', {});
@@ -775,4 +798,4 @@ function visit(S: Race, id: NightId, k: VisitTools): Guest | null {
   }
   return null;
 }
-export { NIGHTS, visit, onNow };
+export { NIGHTS, isNight, visit, onNow };

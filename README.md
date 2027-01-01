@@ -1,12 +1,14 @@
 # Duck, Duck, Jibe
 
-It's sunset on Seattle's Lake Union. Five other boats want to win. The ducks are watching.
+Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks who were here first.
 
 Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced spinnaker on the way back down. Then deal with everybody else on the lake.
 
 **[Play it on the main site](https://duck-duck-jibe.dmuldrew.workers.dev)**, with permanent leaderboards shared by everyone who plays there
 
 [Or play it on itch.io](https://dmuldrew.itch.io/duck-duck-jibe)
+
+Got a game controller? Pair it and press a button. [Here's what the buttons do](#play-with-a-game-controller).
 
 ![Racing downwind under a duck-faced spinnaker, with Mount Rainier and the Space Needle behind](itch/screenshot-1.png)
 
@@ -18,6 +20,8 @@ Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced s
 - A seagull who steals beer and facilitates the chaos.
 - A float plane. When the lights flash, get out of the lane.
 - The race committee. They can be bribed.
+
+![A map of the lake: the three buoys, the start line, the float plane lane, and where you might meet paddle boarders, a seagull, Jimothy, ducks, the goose and beer](docs/pictures/lake-map.svg)
 
 ![A yellow float plane about to take off across the course in front of your boat](itch/screenshot-3.png)
 
@@ -40,35 +44,108 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 ![Pirate night: a pirate ship fires cannonballs at your boat while ducks in bandanas paddle past](itch/screenshot-4.png)
 
-## Raft up: party mode (experimental)
-
-Play with a friend, or on a TV with your phone as the controller. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
-
-- **Invite a friend.** Send them the link, let them scan the QR code, or read them the six letters. Each of you plays on your own device, and either of you can start a race or three minutes of Fowl Play.
-- **Play on a TV.** Open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) on a TV or laptop, press "New game" and scan the code. One person can race the computer boats, or two can play side by side. Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here".
-- **Game controllers on the TV.** Pair one or two with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed.
-- **Join with a code.** Type the six letters from a friend or a TV.
-
-The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming your friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
-
 ## How to play
-
-- Drag the tiller to steer, or use A and D or the left and right arrow keys.
-- On the main site, phones and tablets can also steer by leaning. Turn on "Tilt steering" on the start screen or pause menu, and tap "Set straight" whenever you change how you're holding it. When the phone is a controller for a TV, hold your left thumb still to do that.
-- Drag the water to look around. To do it with the arrow keys instead, click "Arrow keys" on the start screen or pause menu.
-- Auto trim sets the sail for you. To do it yourself, press W or the up arrow to let it out, and S or the down arrow to pull it in. If the sail on the dial turns red, move it to the yellow line.
-- Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
-- Sail along the edge of the red wedge on the dial to go upwind.
-- When a strong gust hits, hold "ease sail" or press E.
-- Press K for the spinnaker and B to bribe the committee.
-- Or use a game controller, such as a Switch, Xbox or PlayStation one. Pair it with your phone or computer and press a button. The left stick steers, the right stick trims, and a shoulder button eases the sail. The bottom button says sorry or gives a beer, and the top one is for the spinnaker.
-- New to sailing? Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though has no official training certification whatsoever...like most sailing education!
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
 
-Inspired by Seattle's Duck Dodge sailboat race, but not connected with it. The right-of-way rules are simplified, so please learn the real ones before you sail a real boat.
+**New to sailing?** Tap "How to sail" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
+
+- Drag the tiller to steer, and drag the water to look around.
+- Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
+- To go upwind, sail along the edge of the red wedge on the dial.
+- When a strong gust hits, hold "ease sail" until it passes.
+- Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
+
+![A boat with its spinnaker, mainsail, boom and tiller labeled, next to the wind dial and what its colors mean](docs/pictures/boat-anatomy.svg)
+
+![What the rings on the water mean, and four times you have to keep clear: wind from your left, side by side and nearer the wind, catching up, and turning through the wind](docs/pictures/who-keeps-clear.svg)
+
+### Keyboard
+
+| What it does                   | Key                 |
+| ------------------------------ | ------------------- |
+| Start the race                 | Enter               |
+| Steer                          | A and D, or ← and → |
+| Let the sail out               | W or ↑              |
+| Pull the sail in               | S or ↓              |
+| Auto trim on or off            | T                   |
+| Ease the sail in a gust (hold) | E                   |
+| Spinnaker up or down           | K                   |
+| Say sorry                      | Space               |
+| Bribe the committee            | B                   |
+| Look left and right            | Z and X             |
+| Look straight ahead again      | R                   |
+| Change the view                | C                   |
+| Sound on or off                | M                   |
+| Pause or carry on              | P or Esc            |
+
+The arrow keys can turn the view instead of sailing the boat. Switch them with the "Arrow keys" button on the start screen or pause menu, and sail with W, A, S and D.
+
+### Lean to steer
+
+On the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), phones and tablets can also steer by leaning, like a steering wheel. Turn on "Tilt steering" on the start screen or pause menu. However you hold it when you start is straight ahead. Dragging the tiller still works, and takes over from the lean.
+
+| What it does                        | How                                                  |
+| ----------------------------------- | ---------------------------------------------------- |
+| Steer                               | Lean left or right                                   |
+| Reset what counts as straight ahead | Tap "Set straight"                                   |
+| Turn more or less for the same lean | "Tilt sensitivity" on the start screen or pause menu |
+
+When the phone is a controller for a TV, hold a thumb still on the steering pad to set straight.
+
+## Play with a game controller
+
+Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. This is new, so expect a few rough edges.
+
+- **On your phone or computer:** pair the controller with it, open the game and press any button. This works on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev) and on itch.io.
+- **On a TV:** pair the controller with the computer showing [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch), press "New game", then press a button on the controller to join. You can race the computer boats alone, with no phone needed. This is only on the main site.
+
+| What it does                                  | Button                                     |
+| --------------------------------------------- | ------------------------------------------ |
+| Steer                                         | Left stick or direction pad, left or right |
+| Trim the sail yourself                        | Right stick or direction pad, up or down   |
+| Go back to auto trim                          | Press the right stick                      |
+| Ease the sail in a gust (hold)                | Any shoulder button or trigger             |
+| Spinnaker up or down                          | Top or left button                         |
+| Say sorry, then give a beer to skip the spins | Bottom or right button                     |
+| Choose in menus                               | Bottom or right button                     |
+| Change the view (not on the TV)               | View or −                                  |
+| Pause (not on the TV)                         | Menu or +                                  |
+
+If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
+
+## Raft up: party mode (experimental)
+
+Play with up to three friends, or on a TV with your phones as the controllers. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
+
+- **Invite friends.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
+- **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here". When the game ends, press "Play again" on any phone or on the TV. Nobody has to scan the code again.
+- **Game controllers on the TV.** Pair up to four with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed. [Joy-Cons](#joy-cons-on-the-tv) join in their own way.
+- **Join with a code.** Type the six letters from a friend or a TV.
+
+The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. Their scores don't go on the leaderboards.
+
+Every [race night](#pick-a-race-night) works here too. Tap "Race night" before you start, on a phone or on the TV, and everyone gets the same costumes, scenery, music and surprise. A new game starts on the night picked on your start screen, and "Play again" keeps it. The flamingo, Neptune and the ghost boat visit each player in turn.
+
+Each home network can keep these games open for six hours a day in total. The time counts for whoever sets a game up, so joining a friend's game somewhere else is free.
+
+### Joy-Cons on the TV
+
+In Chrome, one person can play with the pair, or two can share it. To play as one, press L and R together to join, then use the [usual buttons](#play-with-a-game-controller). To share, turn each Joy-Con sideways with its rail up:
+
+| What it does                                  | Left Joy-Con, sideways | Right Joy-Con, sideways |
+| --------------------------------------------- | ---------------------- | ----------------------- |
+| Join                                          | SL and SR together     | SL and SR together      |
+| Steer                                         | Stick                  | Stick                   |
+| Ease the sail in a gust (hold)                | SL, SR or ZL           | SL, SR or ZR            |
+| Spinnaker up or down                          | ▲ or ▶                 | B or Y                  |
+| Say sorry, then give a beer to skip the spins | ◀ or ▼                 | A or X                  |
+
+A sideways Joy-Con stays on auto trim.
 
 ## Credits
+
+Inspired by Seattle's Duck Dodge sailboat race, but not connected with it. The right-of-way rules are simplified, so please learn the real ones before you sail a real boat.
 
 Made with PlayCanvas. Duck quacks from a public-domain recording by squashy555 on Freesound. Sea tunes, Yankee Doodle and Auld Lang Syne are traditional. Jingle Bells is by James Pierpont and In the Hall of the Mountain King is by Edvard Grieg. The code, art, music arrangements and words were made with Claude, an AI model.
 
@@ -118,6 +195,9 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/nights.ts`    | Race nights such as Halloween, and the visitor each one brings                                                     |
 | `src/types.ts`     | The shapes shared between files. Start here to see what a race is made of                                          |
 | `src/main.ts`      | Controls, on-screen instruments, messages, menus and the flow of a race                                            |
+| `src/pad.ts`       | Reads game controllers, in the normal game and on the TV                                                           |
+| `src/penance.ts`   | Times the sorry that says itself and the spins that sail themselves                                                |
+| `src/dial.ts`      | The wind dial. `leaders.ts` lists who is ahead, and `cards.ts` draws the race night cards                          |
 | `src/scene.ts`     | Draws the lake, boats, ducks and camera                                                                            |
 | `src/looks.ts`     | Shapes of sailors, dogs, birds and paddle boarders                                                                 |
 | `src/dress.ts`     | Costumes, scenery and visitors for race nights                                                                     |
@@ -129,12 +209,16 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/cloud.ts`     | Sends scores to the Cloudflare site's shared leaderboards. `worker/` receives them                                 |
 | `src/deeds.ts`     | What each bad deed scores                                                                                          |
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, `wire.ts` lists what is sent, and `qr.ts` draws the QR code |
+| `src/helm.ts`      | Sails a boat for each controller plugged into the TV                                                               |
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`. `speaker.ts` is its sound                      |
 | `src/tilt.ts`      | Tilt steering. `sensor.ts` reads the device, and `tune.ts` has sliders for testing                                 |
 | `src/school.ts`    | The How to sail pages                                                                                              |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks                                         |
+| `worker/`          | The Cloudflare site. `room.ts` runs races with friends, `scores.ts` the leaderboards and `door.ts` the daily limit |
 
 `sim.ts` moves the race on 60 times a second and lists what happened as events. `scene.ts` and `main.ts` read it to draw, make noise and talk to you, and never change where the boats go except through the controls. The same seed always gives the same race, which makes problems easy to repeat.
+
+[`docs/architecture.md`](docs/architecture.md) shows how it all fits together, in pictures.
 
 ## Good to know
 
@@ -148,4 +232,4 @@ Every change to `main` is also published to the [main site](https://duck-duck-ji
 
 The Cloudflare site has shared leaderboards, kept in a small database there. `worker/` holds that part. Each preview has its own empty leaderboards, so test scores never reach the real ones. Copies of the game anywhere else, itch.io included, keep scores on the player's device. The game runs on the player's device, so a determined cheat can still send a made-up score.
 
-Playing with a friend is experimental, and also needs the Cloudflare site, which runs each game itself in `worker/room.ts`. [`docs/multiplayer.md`](docs/multiplayer.md) has a diagram of how it works. `npm run dev` doesn't have it, but the preview link on a pull request does. To try it on your own computer, run `npx vite build --mode cloudflare` and then `npx wrangler dev`.
+Playing with a friend is experimental, and also needs the Cloudflare site, which runs each game itself in `worker/room.ts`. [`docs/multiplayer.md`](docs/multiplayer.md) has a diagram of how it works. `npm run dev` doesn't have it, but the preview link on a pull request does. To try it on your own computer, run `npx vite build --mode cloudflare` and then `npx wrangler dev`. With that running, `node tests/load.ts 40` sails 40 races on it at once and says whether they kept up. Don't point it at the real site, which has a daily allowance.

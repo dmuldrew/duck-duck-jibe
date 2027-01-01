@@ -1,6 +1,22 @@
 // How a race with friends travels: the server's copy of the lake as a flat list of values, and only the ones that changed are sent.
 // Both ends build the same race from the same seed, so the lists line up. worker/room.ts packs and sync.ts unpacks.
-import type { Beer, Boarder, Boat, Courier, Duck, Gang, Gull, Gust, Plane, Puff, Race, RaceEvent } from './types.ts';
+import type {
+  Beer,
+  Boarder,
+  Boat,
+  Courier,
+  Duck,
+  Gang,
+  Goose,
+  Guest,
+  Gull,
+  Gust,
+  NightId,
+  Plane,
+  Puff,
+  Race,
+  RaceEvent,
+} from './types.ts';
 
 /** Moves in one step, 60 to a second: when, tiller, sail, 1 = easing + 2 = auto trim, and something done on that step (see DO). */
 export type Move = [tick: number, rudder: number, sheet: number, flags: number, act: number];
@@ -9,26 +25,36 @@ export type Act = (typeof DO)[keyof typeof DO];
 
 /** From the player's device to the room. */
 export type ToRoom =
-  | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean }
+  /** night = the one that a new room starts with. back = the connection was lost, so this device may still show a race that has ended since. */
+  | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean; back?: boolean; night?: NightId }
   /** Only wants to look on, instead of hi. make = a big screen setting up a game for others to join. */
-  | { k: 'watch'; make?: boolean }
+  | { k: 'watch'; make?: boolean; back?: boolean; night?: NightId }
   | { k: 'name'; name: string }
-  /** Start a race, or Fowl Play. */
+  /** Pick the night for the next race. Whoever can start one can do this. */
+  | { k: 'night'; night: NightId }
+  /** Start a race, or Fowl Play. A screen can do this too, in a room set up from the watch page. */
   | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
   | { k: 'in'; n: number; i: Move[] }
   /** For the TV, when this device is the controller: what to know now and what to press. */
   | { k: 'tell'; t: string; act: string; bad: boolean }
   | { k: 'bye' };
-/** Why there is no place in a room. cap = Cloudflare's free allowance for the day is used up, down = its server isn't working. */
-export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down';
+/** Why there is no place in a room. cap = Cloudflare's free allowance for the day is used up, down = its server isn't working, much = whoever opened the room has used up their network's share of the day. */
+export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down' | 'much';
 /** From the room to the player's device, or to one that only watches, which gets you = -1. */
 export type ToPlayer =
   | { k: 'no'; why: No }
-  /** tv = set up from the watch page, and still on it. Then one player is enough. */
-  | { k: 'room'; crew: { name: string; here: boolean }[]; you: number; racing: boolean; tv: boolean }
+  /** tv = set up from the watch page, and still on it. Then one player is enough. night = the one picked for the next race. */
+  | {
+      k: 'room';
+      crew: { name: string; here: boolean }[];
+      you: number;
+      racing: boolean;
+      tv: boolean;
+      night: NightId;
+    }
   /** free = seconds of Fowl Play, or 0 for a race. */
-  | { k: 'go'; seed: number; easy: boolean; free: number; names: string[]; you: number }
+  | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; names: string[]; you: number }
   /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
   | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
   /** What the player of boat b should know, for a screen that watches. */
@@ -36,7 +62,7 @@ export type ToPlayer =
   | { k: 'over' };
 
 /** People in one race. */
-export const SEATS = 2;
+export const SEATS = 4;
 /** Screens that can watch one race. */
 export const WATCHERS = 4;
 
@@ -61,14 +87,14 @@ const BOAT = [
   ...(['tip', 'flat', 'dry', 'clumsy', 'kiteOn', 'kite', 'fill', 'jib', 'strain', 'wet', 'kiteT', 'flew'] as const),
   ...(['broke', 'struck', 'flung', 'twirl', 'part', 'partEnd', 'partH', 'partRest', 'tack', 'lastTack'] as const),
   ...(['stage', 'back', 'asked', 'wasLeg', 'legT', 'slow', 'bail', 'round', 'roundT', 'kiteLeg', 'keenKite'] as const),
-  ...(['oops', 'got', 'pts', 'did'] as const),
+  ...(['oops', 'got', 'pts', 'did', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
 ] as const satisfies (keyof Boat)[];
 const DUCK = [
   ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'to', 'radar', 'till'] as const),
   ...(['fx', 'fy', 'fz', 'tx', 'ty', 'tz'] as const),
 ] as const satisfies (keyof Duck)[];
 const BOARD = [
-  ...(['x', 'z', 'h', 'v', 'to', 'swim', 'cool', 'rest', 'kx', 'kz', 'honk', 'wob', 'met'] as const),
+  ...(['x', 'z', 'h', 'v', 'to', 'swim', 'cool', 'rest', 'kx', 'kz', 'wob', 'met'] as const),
 ] as const satisfies (keyof Boarder)[];
 const GANG = ['x', 'z', 'by', 'at'] as const satisfies (keyof Gang)[];
 const GUST = ['x', 'z', 'k'] as const satisfies (keyof Gust)[];
@@ -76,9 +102,19 @@ const PUFF = ['on', 'next', 'hit', 'at'] as const satisfies (keyof Puff)[];
 const BEER = ['x', 'z', 'gone', 'drop', 'fall'] as const satisfies (keyof Beer)[];
 const MAIL = ['on', 'x', 'y', 'z', 'h', 'climb', 'can', 'm', 't', 'n'] as const satisfies (keyof Courier)[];
 const GULL = ['mode', 'x', 'y', 'z', 'h', 't', 'a', 'climb', 'can', 'b'] as const satisfies (keyof Gull)[];
+const GOOSE = ['mode', 'x', 'y', 'z', 'h', 't', 'climb', 'honk', 'p'] as const satisfies (keyof Goose)[];
 const PLANE = [
   ...(['mode', 't', 'x', 'y', 'z', 'h', 'v', 'held', 'hot', 'hurt', 'ok', 'told'] as const),
 ] as const satisfies (keyof Plane)[];
+/** What changes about each night's visitor. When it comes next is up to the server, so that isn't sent (see calm in sync.ts). */
+const GUEST: { [K in Guest['kind']]: readonly (keyof Extract<Guest, { kind: K }>)[] } = {
+  flamingo: ['on', 'who', 'x', 'z', 'h', 'spin', 'sx', 'sz', 't'],
+  galleon: ['x', 'z', 'h', 'v', 'way', 'sail', 'dropped', 'shots', 'gifts'],
+  neptune: ['on', 'who', 'x', 'z', 'h', 'up', 't'],
+  ghost: ['on', 'who', 'x', 'z', 'h', 'v', 'fade', 't'],
+  santa: ['x', 'z', 'h', 'v', 'i', 'cool', 'wet', 'gifts'],
+  show: ['show', 'count', 'done', 'year'],
+};
 
 /** Timers that run on below zero without meaning anything. Stopping them at zero saves sending them. */
 const IDLE = new Set(['rest', 't']);
@@ -100,7 +136,9 @@ export function createWire(S: Race) {
   for (const m of S.beers) add(m, BEER);
   add(S.mail, MAIL);
   add(S.gull, GULL);
+  add(S.goose, GOOSE);
   add(S.plane, PLANE);
+  if (S.guest) add(S.guest, GUEST[S.guest.kind]);
 
   // Things that values and events point at travel as a letter and a number
   const things: Record<string, object[]> = {
@@ -122,9 +160,9 @@ export function createWire(S: Race) {
   };
   const back = (v: unknown): unknown => {
     if (!v || typeof v !== 'object') return v;
-    if (Array.isArray(v)) return [...v];
+    if (Array.isArray(v)) return v.map(back);
     for (const k in things) if (k in v) return things[k][(v as Record<string, number>)[k]];
-    return { ...v };
+    return Object.fromEntries(Object.entries(v).map(([k, q]) => [k, back(q)]));
   };
   const same = (a: unknown, b: unknown) =>
     a === b || (!!a && !!b && typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b));

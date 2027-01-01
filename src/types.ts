@@ -242,7 +242,6 @@ export interface Boarder extends Point {
   /** A shove, dying away. */
   kx: number;
   kz: number;
-  honk: number;
   /** Jimothy wobbles until this time. */
   wob: number;
   met?: boolean;
@@ -272,6 +271,19 @@ export interface Gull extends Point {
   climb: number;
   can: boolean;
   b: Boat | null;
+}
+/** The Canada goose. It flies in, takes somebody's paddle board for a while, and leaves. */
+export interface Goose extends Point {
+  /** The board it is heading for or sitting on. */
+  p: Boarder | null;
+  mode: 'away' | 'in' | 'sit' | 'out';
+  y: number;
+  h: number;
+  /** Seconds until it comes, or goes. */
+  t: number;
+  climb: number;
+  /** No more honking at boats until this time. */
+  honk: number;
 }
 export interface Beer extends Point {
   /** Seconds until it is back. 0 = floating there now. */
@@ -364,6 +376,8 @@ interface Visitor extends Point {
   near?(b: Point): [d: number, x: number, z: number];
   /** Seconds to midnight. */
   count?: number;
+  /** Whose turn it is to be visited, for one that comes to somebody. */
+  who?: Boat | null;
 }
 export interface Flamingo extends Visitor {
   kind: 'flamingo';
@@ -422,7 +436,6 @@ export type RaceEvent =
   | { type: 'tick'; s: number }
   | { type: 'gun' | 'takeoff' | 'touch' }
   | { type: 'puff'; b: Boat; from: number }
-  | { type: 'flamingo'; from: number }
   | { type: 'lights'; landing: boolean }
   | { type: 'brace'; b: Boat; landing: boolean }
   | { type: 'delivery' | 'plop'; m: Beer }
@@ -432,6 +445,8 @@ export type RaceEvent =
   | { type: 'duck'; b: Boat; d: Duck }
   | { type: 'splash'; b: Boat; p: Boarder; more: boolean }
   | { type: 'jimothy'; b: Boat; p: Boarder }
+  /** The goose took a board. No boat had anything to do with it. */
+  | { type: 'evict'; p: Boarder }
   | { type: 'plane'; b: Boat; why: PlaneTrouble }
   | { type: 'bribe'; b: Boat; n: number; all: boolean }
   | { type: 'aground'; b: Boat; what: Bank }
@@ -447,6 +462,7 @@ export type RaceEvent =
         | 'beer'
         | 'gull'
         | 'honk'
+        | 'goose'
         | 'sighting'
         | 'flat'
         | 'rode'
@@ -458,12 +474,15 @@ export type RaceEvent =
       b: Boat;
     }
   // Race nights
-  | { type: 'pirates' | 'chest' | 'missed' | 'neptune' | 'sank' | 'ghost' | 'present' | 'show' | 'eve' | 'tock' }
+  | { type: 'flamingo' | 'pirates' | 'chest' | 'neptune' | 'sank' | 'present' | 'show' | 'eve' | 'tock' }
   | { type: 'cannon'; at: Boat }
   | { type: 'midnight'; n: number }
   | { type: 'blessed'; b: Boat; owed: boolean }
   | { type: 'shaken'; b: Boat; full: boolean }
-  | { type: 'boing' | 'soaked' | 'boarded' | 'treasure' | 'spooked' | 'gift' | 'naughty'; b: Boat };
+  | {
+      type: 'boing' | 'soaked' | 'missed' | 'boarded' | 'ghost' | 'treasure' | 'spooked' | 'gift' | 'naughty';
+      b: Boat;
+    };
 export type PlaneTrouble = 'hit' | 'close' | 'ram' | 'around' | 'waiting';
 export type EventType = RaceEvent['type'];
 /** What an event carries, without its type. */
@@ -515,8 +534,10 @@ export interface Race {
   puff: Puff;
   beers: Beer[];
   gull: Gull;
+  goose: Goose;
   mail: Courier;
   plane: Plane;
+  night: NightId;
   guest: Guest | null;
   /** What has happened since the events were last read. main.ts empties it. */
   events: RaceEvent[];

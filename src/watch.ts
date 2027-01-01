@@ -1,21 +1,33 @@
-// The page for a TV or laptop that everyone looks at: each player's view of the race, side by side. It only watches, so nothing here steers.
+// The page for a TV or laptop that everyone looks at: each player's view of the race, all at once. It only watches, so nothing here steers.
 import { points, pts } from './deeds.ts';
+import { createNightCards } from './cards.ts';
 import { badTrim, drawDial } from './dial.ts';
 import { $ } from './dom.ts';
-import { PARTY, findRooms, invited, linkTo, newCode, openLink, openWatch, readCode } from './friends.ts';
+import {
+  PARTY,
+  findRooms,
+  invited,
+  linkTo,
+  list,
+  newCode,
+  openLink,
+  openWatch,
+  ownNight,
+  readCode,
+} from './friends.ts';
 import type { Link } from './friends.ts';
 import { advice, createHelm } from './helm.ts';
 import { three } from './leaders.ts';
 import type { Row } from './leaders.ts';
 import { NIGHTS } from './nights.ts';
-import { createMenuPad, createPads, jolt, silent } from './pad.ts';
+import { createMenuPad, createPads, isHalf, jolt, kind, silent } from './pad.ts';
 import { drawQR } from './qr.ts';
 import { createScene } from './scene.ts';
 import { create } from './sim.ts';
 import { createSpeaker } from './speaker.ts';
 import { createSync, dressPeople } from './sync.ts';
 import type { Sync } from './sync.ts';
-import type { Boat, Race } from './types.ts';
+import type { Boat, NightId, Race } from './types.ts';
 import { SEATS } from './wire.ts';
 import type { No, ToPlayer } from './wire.ts';
 
@@ -78,32 +90,90 @@ for (const k of ['pointerup', 'keydown'])
     text('wquiet', '');
   });
 addEventListener('keydown', e => {
-  if (e.key.toLowerCase() === 'm' && !(e.target instanceof HTMLInputElement)) hush(!quiet);
+  if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.toLowerCase() === 'm') hush(!quiet);
+  if (e.key.toLowerCase() === 'f' && !e.repeat) full();
 });
 
-/** Rows of views that fill the screen: side by side on a wide one, one above the other on a tall one. A short last row is stretched. */
-function layout(n: number, wide: number): [x: number, y: number, w: number, h: number][] {
-  const cols = wide > 1 ? Math.ceil(Math.sqrt(n)) : Math.floor(Math.sqrt(n));
+/** Fills the screen, or goes back. Some phones can't. */
+const full = () => {
+  if (!document.fullscreenEnabled) return;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else document.documentElement.requestFullscreen().catch(() => {});
+};
+$('wfull').onclick = () => {
+  full();
+  $('wfull').blur(); // so that the space bar doesn't press it again
+};
+show('wfull', document.fullscreenEnabled);
+document.addEventListener('fullscreenchange', () =>
+  put($('wfull').lastElementChild!, document.fullscreenElement ? 'Leave full screen' : 'Full screen'),
+);
+// With the whole screen in use, the button and the pointer go away until the mouse moves
+let rest = 0;
+const stir = () => {
+  document.body.classList.remove('rest');
+  clearTimeout(rest);
+  rest = window.setTimeout(() => document.body.classList.add('rest'), 3000);
+};
+for (const k of ['pointermove', 'pointerdown']) addEventListener(k, stir);
+stir();
+// Four views need a real graphics chip. PlayCanvas knows which one it got, but leaves that out of its types.
+const { unmaskedRenderer = '' } = scene.app.graphicsDevice as { unmaskedRenderer?: string };
+show('wslow', /swiftshader|llvmpipe|software|basic render/i.test(unmaskedRenderer));
+
+/** Where each view goes, from 0 to 1. Up to three are as wide as the screen, one above the other. Four are two by two. */
+function layout(n: number): [x: number, y: number, w: number, h: number][] {
+  const cols = n > 3 ? 2 : 1;
   const rows = Math.ceil(n / cols);
-  return Array.from({ length: n }, (_, i) => {
-    const row = Math.floor(i / cols);
-    const mine = row === rows - 1 ? n - cols * row : cols;
-    return [(i % cols) / mine, row / rows, 1 / mine, 1 / rows];
-  });
+  return Array.from({ length: n }, (_, i) => [(i % cols) / cols, Math.floor(i / cols) / rows, 1 / cols, 1 / rows]);
 }
 function arrange() {
-  const places = layout(views.length, innerWidth / innerHeight);
+  const places = layout(views.length);
+  // In a stack, the clock hangs over the middle of the top view, where the wind arrow would be
+  const stacked = views.length === 2 || views.length === 3;
+  const clock = stacked ? $('wclock').offsetHeight / innerHeight : 0;
   scene.split(
     views.map(({ boat }, i) => {
       const [x, y, w, h] = places[i];
-      return { boat, rect: [x, 1 - y - h, w, h] };
+      return { boat, rect: [x, 1 - y - h, w, h], hid: y ? 0 : clock / h };
     }),
   );
   views.forEach(({ box }, i) => {
     const [x, y, w, h] = places[i].map(v => `${v * 100}%`);
     Object.assign(box.style, { left: x, top: y, width: w, height: h });
+    box.classList.toggle('short', places[i][3] < 1);
+    box.classList.toggle('slim', views.length === 3);
+    box.classList.toggle('top', !places[i][1]);
   });
 }
+
+let night = NIGHTS.classic;
+/** Scenery and music for a night. The boats change when the next race is loaded. */
+function dress(id: NightId) {
+  if (NIGHTS[id] === night) return;
+  night = NIGHTS[id];
+  scene.setNight(night);
+  speaker.setNight(id);
+}
+scene.onBoom(d => {
+  if (crew?.tv) speaker.boom(d);
+});
+/** Opens or closes the sheet with the race nights. */
+const openNights = (on: boolean) => {
+  show('nights', on);
+  words();
+};
+const markNight = createNightCards(id => {
+  link?.send({ k: 'night', night: id });
+  openNights(false);
+});
+$('wnight').onclick = () => {
+  markNight(crew!.night);
+  openNights(true);
+  $('nights').scrollTop = 0;
+};
+$('nback').onclick = () => openNights(false);
 
 /** Computer boats, for something to look at until the race starts. */
 function idle() {
@@ -111,14 +181,17 @@ function idle() {
   speaker.stop();
   views = [];
   $('views').replaceChildren();
-  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: 'classic' });
+  dress(crew?.night ?? ownNight());
+  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: night.id });
   Object.assign(S.boats[0], { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
   scene.load(S);
   window.duck = { S, scene };
 }
 function begin(m: Extract<ToPlayer, { k: 'go' }>) {
   if (sync?.seed === m.seed) return sync.fresh(); // the same race, after the connection came back
-  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: 'classic', friends: m.names.length - 1 });
+  dress(m.night);
+  show('nights', false);
+  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: m.night, friends: m.names.length - 1 });
   dressPeople(S.boats, m.names);
   ended = false;
   sync = createSync(S, m.you, () => {}, m.seed);
@@ -129,7 +202,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       const box = document.createElement('div');
       box.className = 'pane';
       box.innerHTML =
-        '<div class="side"><p class="note" hidden></p><p class="act" hidden></p><div class="card"><span class="big"></span><section><b></b><p></p></section></div></div><canvas></canvas>';
+        '<div class="tell"><p class="note" hidden></p><p class="act" hidden></p></div><div class="side"><div class="card"><span class="big"></span><section><b></b><p></p></section></div></div><canvas></canvas>';
       const [place, name, now] = ['.big', 'b', 'section p'].map(q => box.querySelector(q)!);
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
@@ -137,6 +210,8 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       return { boat, box, place, name, now, dial, off: false, note, act };
     });
   $('views').replaceChildren(...views.map(v => v.box));
+  show('wclock', true);
+  labels(); // the clock needs its words before it can be measured
   arrange();
   window.duck = { S, scene };
 }
@@ -147,6 +222,7 @@ const APART: Record<No | 'lost', string> = {
   taken: 'That did not work. Try again.',
   idle: 'Nobody started the race, so it was closed.',
   cap: 'Races with friends are closed for the day.',
+  much: 'This network has used up its races with friends for today. You can still watch one that a friend starts somewhere else.',
   down: 'Races with friends are not working right now. Try again later.',
   lost: 'Lost the connection to the race. Check your internet and try again.',
 };
@@ -157,10 +233,11 @@ function join(race: string, make = false) {
   snag = '';
   stand();
   link?.leave();
-  link = openWatch(rooms!, race, make, {
+  link = openWatch(rooms!, race, make ? ownNight() : null, {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
+        if (!sync && night.id !== m.night) idle();
         if (eager !== null && m.tv) sit(eager);
         eager = null;
         history.replaceState(null, '', `${location.pathname}?race=${race}`); // so a reload comes back to it
@@ -174,7 +251,7 @@ function join(race: string, make = false) {
         put(v.act, m.act);
         v.note.hidden = !m.t;
         v.act.hidden = !m.act;
-        v.note.classList.toggle('bad', m.bad);
+        v.note.classList.toggle('bad', m.bad && !!m.t); // red, and on the other side, with what to press under it
         return;
       }
       if (m.k === 'over') {
@@ -191,7 +268,8 @@ function join(race: string, make = false) {
       stand();
       link = crew = null;
       snag = APART[why];
-      if (sync) idle();
+      show('nights', false);
+      if (sync || night.id !== ownNight()) idle();
       history.replaceState(null, '', location.pathname);
       words();
     },
@@ -202,7 +280,7 @@ $('wform').onsubmit = e => {
   e.preventDefault();
   const race = readCode(code.value);
   if (race && rooms) return join(race);
-  snag = 'A race code is six letters. Players see it on their Invite a friend screen.';
+  snag = 'A race code is six letters. Players see it on their Invite friends screen.';
   words();
 };
 
@@ -210,6 +288,26 @@ $('wnew').onclick = () => {
   speaker.wake();
   join(newCode(), true);
 };
+
+/** Who is here, while there is still room for more. */
+const waiting = (names: string[]) =>
+  !names.length
+    ? crew?.tv
+      ? `Up to ${SEATS} people can play, with a phone or a game controller each.`
+      : ''
+    : names.length > 1
+      ? `${list(names)} are here. Any of them can start, and there is room for ${SEATS - names.length} more.`
+      : `${names[0]} is here, and ${crew?.tv ? 'can start now or wait for friends' : 'needs somebody to race'}.`;
+
+/** A box for each player, and an empty one for each place left. */
+const places = () =>
+  Array.from({ length: SEATS }, (_, i) => {
+    const player = crew?.crew[i];
+    const li = document.createElement('li');
+    li.className = !player ? 'open' : player.here ? 'in' : 'wait';
+    li.textContent = !player ? 'Open' : player.name + (player.here ? '' : ' (away)');
+    return li;
+  });
 
 // ---- Controllers plugged into this screen ----
 // Each one takes a place in the room, just as a phone would, so the room can't tell the difference.
@@ -231,7 +329,13 @@ interface Seat {
   told: string;
 }
 let seats: Seat[] = [];
-const pads = createPads();
+const pads = createPads((was, now) => {
+  // a pair of Joy-Cons was split or joined: the first player keeps their place, and a second one has nothing left to hold
+  const [first, ...rest] = seats.filter(s => was.includes(s.pad));
+  if (first) first.pad = now;
+  for (const s of rest) s.link.leave();
+  seats = seats.filter(s => !rest.includes(s));
+});
 const menuPad = createMenuPad();
 /** The controller that pressed New game, which joins as soon as there is a game. */
 let eager: number | null = null;
@@ -256,7 +360,7 @@ function sit(pad: number) {
     link: openLink(
       rooms!,
       link.code,
-      false,
+      null,
       () => `Player ${slot}`,
       true,
       {
@@ -277,10 +381,13 @@ function sit(pad: number) {
   seats.push(seat);
   words();
 }
-$('wgo').onclick = () => seats[0]?.link.send({ k: 'go' });
-$('wfowl').onclick = () => seats[0]?.link.send({ k: 'go', fowl: true });
+/** After a game the first button plays the same again and the second plays the other kind. Before one, they are a race and Fowl Play. */
+const again = () => !!sync && S.free > 0;
+$('wgo').onclick = () => link?.send({ k: 'go', fowl: again() });
+$('wfowl').onclick = () => link?.send({ k: 'go', fowl: !again() });
 function handlePads(dt: number) {
-  const all = pads.poll();
+  const all = pads.poll(!crew?.racing);
+  show('wpair', !!crew?.tv && !crew.racing && all.some(p => p.pair));
   menuPad(null, dt);
   for (const p of all) {
     const seated = seats.some(s => s.pad === p.index);
@@ -290,13 +397,15 @@ function handlePads(dt: number) {
     }
     if (crew?.tv && !seated) {
       // a controller that comes back can have a new number, and takes the place it had
-      const lost = seats.find(s => !all.some(q => q.index === s.pad));
+      if (p.pair === 'undecided') continue; // the panel asks whether they are sharing it
+      const gone = seats.filter(s => !all.some(q => q.index === s.pad));
+      const lost = gone.find(s => kind(s.pad) === kind(p.index)) ?? gone[0];
       if (lost) lost.pad = p.index;
       else if (!crew.racing && crew.crew.length < SEATS) sit(p.index);
     } else if (!seats.some(s => s.pad === p.index && performance.now() - s.sat < 700)) {
       // not the same press that joined
       if (seated || !crew) menuPad(p, dt);
-      if (link && !crew) eager = p.index;
+      if (link && !crew && p.pair !== 'undecided') eager = p.index;
     }
   }
   if (!sync || ended) return;
@@ -312,7 +421,7 @@ function handlePads(dt: number) {
       s.sent = sig;
       s.at = now;
     }
-    const words = advice(S, b);
+    const words = advice(S, b, isHalf(s.pad));
     const told = JSON.stringify(words);
     if (told !== s.told) {
       s.link.send({ k: 'tell', ...words });
@@ -324,7 +433,7 @@ function handlePads(dt: number) {
 /** The panel in the middle: a code to type in, who is here, or who won. Away while they race. */
 function words() {
   const done = !!sync && (ended || views.every(v => v.boat.finish));
-  show('watch', !sync || done);
+  show('watch', (!sync || done) && !!$('nights').hidden);
   const names = crew?.crew.filter(q => q.here).map(q => q.name) ?? [];
   const room = !!crew && names.length < SEATS; // somebody can still join
   show('wform', !link && !!rooms);
@@ -334,8 +443,15 @@ function words() {
     drawQR($('wqr'), linkTo(link.code));
     text('wbig', link.code);
   }
+  show('wcrew', !!crew);
+  $('wcrew').replaceChildren(...places());
   show('wsound', !!crew?.tv);
-  show('wstart', !!crew?.tv && !crew.racing && seats.length > 0 && names.length > 0);
+  show('wstart', !!crew?.tv && !crew.racing && names.length > 0);
+  show('wrow', !!crew?.tv && !crew.racing);
+  if (crew) text('wnight0', NIGHTS[crew.night].name);
+  text('wgo', done ? 'Play again' : 'Start race');
+  text('wfowl', done && S.free ? 'Start race' : 'Fowl Play');
+  $('watch').classList.toggle('done', done);
   show('wlist', done);
   show('wclock', !!sync);
   if (!sync || done) show('wlead', false);
@@ -345,14 +461,20 @@ function words() {
     const best = order.findIndex(b => b.human);
     const { name, finish } = order[best];
     const people = order.filter(b => b.human).map(pts);
+    const tied = order.filter(b => b.human && pts(b) === people[0]).map(b => b.name);
     if (S.free && people.length < 2) text('wtitle', `${name} got ${points(people[0])}`);
-    else if (S.free) text('wtitle', people[0] === people[1] ? 'A tie!' : `${name} won!`);
+    else if (S.free)
+      text('wtitle', tied.length === people.length ? 'A tie!' : `${list(tied)} ${tied.length > 1 ? 'tied' : 'won'}!`);
     else text('wtitle', !finish ? 'The race is over' : best ? `${name} came in ${nth(best + 1)}` : `${name} won!`);
     text(
       'wsay',
-      room
-        ? `${HOW}${crew?.tv ? PLUG : ''} The next one will show up here.`
-        : 'The next one will show up here when somebody starts it.',
+      crew?.tv
+        ? names.length
+          ? `Press Play again here, or on any phone or controller. Nobody has to scan again.${room ? ' New friends can scan this to join.' : ''}`
+          : 'Nobody is here right now. Wake your phone to come back, or scan this to join.'
+        : room
+          ? `${HOW} The next one will show up here.`
+          : 'The next one will show up here when somebody starts it.',
     );
     $('wlist').replaceChildren(
       ...order.map((b, i) => {
@@ -373,12 +495,12 @@ function words() {
       ? 'Races with friends are not part of this copy of the game.'
       : crew
         ? room
-          ? `${!names.length ? (crew.tv ? 'One or two people can play, with a phone or a game controller each.' : '') : crew.tv ? `${names[0]} is here, and can start now or wait for a friend.` : `${names[0]} is here, and needs somebody to race.`} ${HOW}${crew.tv ? PLUG : ''}`.trim()
-          : `${names.join(' and ')} are here. Either of them can start, and it will show up here.`
+          ? `${waiting(names)} ${HOW}${crew.tv ? PLUG : ''}`.trim()
+          : `${list(names)} are here. Any of them can start, and it will show up here.`
         : link
           ? 'Rowing out to the start.'
           : snag ||
-            "See every player's view on one screen. Start a new game here for one or two people, who steer with phones or game controllers, or type the code of a race to watch it.",
+            "See every player's view on one screen. Start a new game here for up to four people, who steer with phones or game controllers, or type the code of a race to watch it.",
   );
 }
 function doing(b: Boat) {
@@ -429,8 +551,21 @@ function labels() {
         ? `Starts in ${mmss(0.99 - S.t)}`
         : mmss(S.free ? Math.max(0, S.free - S.t + 0.99) : S.t),
   );
-  text('wcount', S.t < 0 && S.t > -5 ? String(Math.ceil(-S.t)) : S.t >= 0 && S.t < 1.2 ? 'Go!' : '');
+  text(
+    'wcount',
+    S.t < 0 && S.t > -5
+      ? String(Math.ceil(-S.t))
+      : S.t >= 0 && S.t < 1.2
+        ? 'Go!'
+        : S.guest?.count && S.guest.count > 0
+          ? String(Math.ceil(S.guest.count))
+          : '',
+  );
 }
+
+/** How far tonight's visitor is from the closest player. */
+const away = () =>
+  Math.min(...views.map(({ boat: b }) => (S.guest ? Math.hypot(S.guest.x - b.x, S.guest.z - b.z) : 0)));
 
 let slow = 0;
 let heavy = 0.016;
@@ -449,7 +584,7 @@ scene.app.on('update', (raw: number) => {
     for (const e of sync.frame(performance.now(), false)) {
       if (e.type === 'bribe') scene.party.bribe(e.b, e.n);
       if (e.type === 'finish') words();
-      if (crew?.tv) speaker.hear(e);
+      if (crew?.tv) speaker.hear(e, away());
       for (const s of seats) if (s.seed === sync.seed && S.boats[s.you]) pads.rumble(s.pad, jolt(e, S.boats[s.you]));
     }
     // everyone's boat makes the same sounds, so listen from the first one still sailing
@@ -479,7 +614,7 @@ document.addEventListener('visibilitychange', stayOn);
 stayOn();
 
 scene.size();
-scene.setNight(NIGHTS.classic);
+scene.setNight(night);
 idle();
 words();
 const race = invited();

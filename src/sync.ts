@@ -38,8 +38,9 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
   // Sliding: how far each thing is drawn from where it is
   const slides = [
     ...S.boats.map(o => ({ o, keys: ['x', 'z', 'h', 'heel', 'boom'] })),
-    ...[...S.ducks, S.plane, S.gull, S.mail].map(o => ({ o, keys: ['x', 'y', 'z', 'h'] })),
+    ...[...S.ducks, S.plane, S.gull, S.goose, S.mail].map(o => ({ o, keys: ['x', 'y', 'z', 'h'] })),
     ...S.boarders.map(o => ({ o, keys: ['x', 'z', 'h'] })),
+    ...(S.guest ? [{ o: S.guest, keys: ['x', 'z', 'h'] }] : []),
   ].map(({ o, keys }) => ({
     o: o as unknown as Record<string, number>,
     keys,
@@ -88,9 +89,10 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     S.events.length = 0;
   }
   function calm() {
-    // these only decide when more beer comes and what a duck does next, which is up to the server
+    // these only decide when more beer comes, what a duck does next and when a visitor turns up, which is up to the server
     S.mail.wait = 1e9;
     for (const d of S.ducks) d.trip = d.play = d.rest = 1e9;
+    if (S.guest) Object.assign(S.guest, { next: 1e9, fire: 1e9 });
   }
   calm();
 

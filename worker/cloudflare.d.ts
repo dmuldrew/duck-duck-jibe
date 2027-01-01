@@ -2,12 +2,13 @@
 declare module 'cloudflare:workers' {
   export interface State {
     storage: { sql: import('./scores.ts').Sql };
+    exports: Context['exports'];
   }
   interface Named {
     getByName(name: string): { fetch(request: Request): Promise<Response> };
   }
   export interface Context {
-    exports: { Leaderboard: Named; Room: Named };
+    exports: { Leaderboard: Named; Room: Named; Door: Named };
   }
   export class DurableObject {
     constructor(state: State, env: unknown);

@@ -8,6 +8,10 @@
       content="A funny 3D sailing race on Seattle's Lake Union. Round the buoys, dodge the ducks, and bribe the committee with beer."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffc93c' d='M5 17q5 3 9 0-3-3-3-6a6 6 0 0 1 12 0q0 3-1 5 5 1 5 5 0 7-10 7Q6 28 5 17z'/%3E%3Cpath fill='%23f07c2a' d='M22 9l7 2-6 3z'/%3E%3Ccircle cx='18' cy='10' r='1.4' fill='%2317303a'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -135,12 +139,15 @@
       ><div id="rsteer"
         ><b><i></i></b><span>Slide to steer</span></div
       ><button id="rease"
-        ><span>Hold to ease sail</span><small id="rtrim">Slide to trim</small><b><i></i></b></button
+        ><span>Hold to ease sail</span><em id="rauto">Auto trim on</em><small id="rtrim">Slide to trim</small
+        ><b><i></i></b></button
     ></div>
     <div id="menu" class="sheet" hidden
       ><div>
         <h1>Duck, Duck, Jibe</h1>
-        <p id="pitch">Race five computer boats round a small lake at sunset. The ducks are watching.</p>
+        <p id="pitch"
+          >Sunset on Seattle's Lake Union. Six boats, two laps of glory, and a lot of ducks who were here first.</p
+        >
         <div class="row"
           ><button class="go" id="start">Start race</button><button class="go how" id="school1">How to sail</button
           ><button class="go fowl" id="fowl"
@@ -218,9 +225,12 @@
       ><div class="panel" role="dialog" aria-labelledby="rh"
         ><h2 id="rh">Raft up</h2
         ><button class="choice" id="friend1"
-          ><b>Invite a friend</b><small>Each of you plays on your own device</small></button
+          ><b>Invite friends</b><small>Each of you plays on your own device</small></button
         ><button class="choice" id="tv1"
-          ><b>Play on a TV</b><small>One or two people, with phones as controllers</small></button
+          ><b>Play on a TV</b
+          ><small
+            >Up to four people, with phones as controllers. A computer with a good graphics chip works best</small
+          ></button
         ><button class="choice" id="join1"
           ><b>Join with a code</b><small>Six letters from a friend or a TV</small></button
         ><div class="row"><button id="rback">Back</button></div></div
@@ -229,7 +239,6 @@
     <div id="friends" class="sheet" hidden
       ><div class="panel" role="dialog" aria-labelledby="fh"
         ><h2 id="fh">Race a friend</h2><p id="fsay" role="status"></p
-        ><a id="fopen" target="_blank" rel="noopener" hidden></a
         ><div id="fscan" class="scan"
           ><b id="fbig" class="code"></b><svg id="fqr" role="img" aria-label="Code to scan with a phone camera"></svg
           ><button id="fcopy">Send link</button></div
@@ -250,6 +259,7 @@
           >To watch on a TV or laptop, open <a id="fwatch" target="_blank" rel="noopener"></a> there and type
           <b id="fcode" class="code"></b>.</small
         ><button class="go" id="fgo">Start race</button><button class="go" id="ffowl" hidden>Fowl Play</button
+        ><button id="fnight" class="pick" hidden><small>Race night</small><b id="fnight0"></b></button
         ><div class="row"><button id="fback">Back</button></div></div
       ></div
     >
@@ -286,8 +296,10 @@
           <div
             ><svg id="r13" viewBox="0 0 150 120" aria-hidden="true"></svg
             ><div
-              ><h3>Turning through the wind? Wait for a gap.</h3
-              ><p>You keep clear until you are sailing again. Racing rule 13, with no navigation match.</p></div
+              ><h3>Turning through the wind? Check for boats first.</h3
+              ><p
+                >You keep clear of everyone until your sail fills again. Racing rule 13, with no navigation match.</p
+              ></div
             ></div
           >
           <div
@@ -353,7 +365,7 @@
         ><label id="who" class="who"
           >Your sailor name <input id="sailor" maxlength="16" autocomplete="off" enterkeyhint="done" /></label
         ><p id="rank" role="status"></p><button class="go" id="again">Race again</button
-        ><div class="row"><button id="board2">Leaderboards</button></div
+        ><div class="row"><button id="other" hidden>More choices</button><button id="board2">Leaderboards</button></div
         ><small id="stats"></small></div
     ></div>
     <div id="wait"

@@ -5,6 +5,10 @@
     <title>Watch a race · Duck, Duck, Jibe</title>
     <meta name="robots" content="noindex" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffc93c' d='M5 17q5 3 9 0-3-3-3-6a6 6 0 0 1 12 0q0 3-1 5 5 1 5 5 0 7-10 7Q6 28 5 17z'/%3E%3Cpath fill='%23f07c2a' d='M22 9l7 2-6 3z'/%3E%3Ccircle cx='18' cy='10' r='1.4' fill='%2317303a'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -13,16 +17,29 @@
     <div id="wlead" hidden
       ><div><b id="lt1">This race</b><ol id="l1"></ol></div><div id="lduck"><b>Black duck</b><ol id="l2"></ol></div
     ></div>
+    <button id="wfull" title="Full screen (F)" hidden
+      ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg
+      ><span>Full screen</span></button
+    >
     <div id="wclock" class="big" hidden></div>
     <div id="wcount" class="big"></div>
     <div id="watch" class="sheet"
       ><div class="panel"
-        ><h2 id="wtitle">Watch a race</h2><p id="wsay" role="status"></p><p id="wquiet"></p><ol id="wlist" hidden></ol
+        ><h2 id="wtitle">Watch a race</h2><p id="wsay" role="status"></p><ol id="wcrew" aria-label="Players" hidden></ol
+        ><p id="wquiet"></p><ol id="wlist" hidden></ol
+        ><p id="wslow" hidden
+          >This browser is drawing without a graphics chip, so the race may be jerky. Look for "graphics acceleration"
+          in its settings, or use another computer.</p
         ><div id="wscan" class="scan" hidden
           ><svg id="wqr" role="img" aria-label="Code to scan with a phone camera"></svg
           ><b id="wbig" class="code"></b></div
-        ><div id="wstart" class="row" hidden
-          ><button class="go" id="wgo">Start race</button><button class="go" id="wfowl">Fowl Play</button></div
+        ><p id="wpair" hidden
+          >Joy-Cons: press L and R together to play as one. To share them, turn each one sideways with its rail up, and
+          press SL and SR on it.</p
+        ><div id="wrow" class="row" hidden
+          ><div id="wstart" class="row" hidden
+            ><button class="go" id="wgo">Start race</button><button class="go" id="wfowl">Fowl Play</button></div
+          ><button id="wnight" class="pick"><small>Race night</small><b id="wnight0"></b></button></div
         ><button class="go" id="wnew" autofocus>New game</button
         ><button id="wsound" aria-pressed="true" hidden>Sound on</button
         ><form id="wform" class="row"
@@ -39,6 +56,12 @@
         ></div
       ></div
     >
+    <div id="nights" class="sheet" hidden
+      ><div class="panel" role="dialog" aria-labelledby="nh"
+        ><div id="nhead"><h2 id="nh">Pick a race night</h2><button id="nback">Back</button></div
+        ><h3>Theme nights</h3><div id="themes" class="grid"></div><h3>Special events</h3
+        ><div id="events" class="grid"></div></div
+    ></div>
     <div id="wait"
       ><div><h1>Duck, Duck, Jibe</h1><p id="why">Rigging the boats</p></div></div
     >

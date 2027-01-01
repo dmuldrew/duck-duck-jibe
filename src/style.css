@@ -295,6 +295,11 @@ button:active {
   font-size: 16px;
   padding: 6px 10px;
 }
+/* The spin has started. A beer still works, but it no longer asks for one. */
+#bribe.quiet {
+  background: none;
+  box-shadow: inset 0 0 0 2px #17303a40;
+}
 #dry {
   margin: 0;
   font-size: 13px;
@@ -932,6 +937,7 @@ button:active {
 #fscan b {
   font-size: clamp(38px, 8vmin, 64px);
 }
+#again:disabled,
 #fgo:disabled,
 #ffowl:disabled {
   opacity: 0.45;
@@ -986,9 +992,6 @@ button:active {
   color: inherit;
   font-weight: 800;
   overflow-wrap: anywhere;
-}
-#fopen {
-  padding: 10px 0;
 }
 #friends input:focus-visible {
   outline: 3px solid var(--ink);
@@ -1055,6 +1058,7 @@ button:active {
   text-align: left;
 }
 #pad2,
+#wsound,
 .panel .row button {
   background: #17303a1f;
 }
@@ -1251,6 +1255,20 @@ button:active {
   font-size: 13px;
   font-weight: 700;
 }
+/* the night for a game with friends */
+.pick {
+  background: #17303a1f;
+  padding: 6px 20px;
+}
+.pick small,
+.pick b {
+  display: block;
+  line-height: 1.25;
+}
+.pick small {
+  font-size: 14px;
+  font-weight: 600;
+}
 #nights {
   background: #17303a73;
 }
@@ -1423,8 +1441,9 @@ button:active {
   background: var(--duck);
   color: var(--ink);
 }
-/* These two always work, so they never look switched off */
+/* These still work, so they don't look switched off */
 #rsteer,
+#remote > #rsorry.quiet,
 #remote > #rease:not(.on) {
   background: #24505d;
   color: var(--cream);
@@ -1473,12 +1492,32 @@ button:active {
   border-radius: 50%;
   background: var(--cream);
 }
-/* The same slot stood on end. It's faint while auto trim has the sail, and lit once the player has it. */
+/* The same slot stood on end. The slot is faint while auto trim has the sail, and lit once
+   the player has it. The knob is always bright, so it can be found at a glance. */
 #remote > #rease {
   padding-right: 56px;
 }
 #remote > #rease.hand {
   box-shadow: inset 0 0 0 3px var(--duck);
+}
+/* Says who has the sail in words, and by being filled in or only an outline */
+#rauto {
+  order: -1;
+  padding: 3px 8px;
+  border: 2px solid;
+  border-radius: 99px;
+  font-size: 14px;
+  font-style: normal;
+}
+#rease:not(.hand) #rauto {
+  border-color: var(--cream);
+  background: var(--cream);
+  color: var(--ink);
+}
+#rease.on:not(.hand) #rauto {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--cream);
 }
 #rease b {
   position: absolute;
@@ -1487,11 +1526,10 @@ button:active {
   right: 12px;
   width: 36px;
   border-radius: 99px;
-  background: #17303a;
-  opacity: 0.55;
+  background: #17303a8c;
 }
 #rease.hand b {
-  opacity: 1;
+  background: #17303a;
 }
 #rease b::before,
 #rease b::after {
@@ -1501,7 +1539,7 @@ button:active {
   left: calc(50% - 8px);
   width: 16px;
   height: 11px;
-  background: var(--cream);
+  background: #fff4dc8c;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 #rease b::after {
@@ -1521,10 +1559,30 @@ button:active {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #9db3b5;
-}
-#rease.hand i {
   background: var(--cream);
+}
+/* A for auto, on the part that auto trim is moving */
+#rease:not(.hand) i::after {
+  content: 'A' / '';
+  color: var(--ink);
+  font-size: 18px;
+  font-style: normal;
+  line-height: 28px;
+}
+@media (orientation: portrait) and (max-width: 380px) {
+  #remote > #rease {
+    gap: 5px;
+    padding-left: 6px;
+    padding-right: 52px;
+  }
+  #rauto {
+    padding: 1px 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #remote #rtrim {
+    font-size: 13px;
+  }
 }
 @media (orientation: portrait) {
   #rtop {
@@ -1576,15 +1634,31 @@ button:active {
   outline: 2px solid var(--ink);
   pointer-events: none;
 }
-/* Everything to read is in one corner, so the middle of the view stays clear */
+/* Words stay in the corners, so the middle of the view is clear: the place at the lower left, tips at the upper left, trouble at the upper right */
 .pane .side {
   position: absolute;
   left: 2.2vmin;
   bottom: 2.2vmin;
   max-width: calc(100% - 4.4vmin);
+}
+.pane .tell {
+  position: absolute;
+  top: 2.2vmin;
+  left: 2.2vmin;
+  /* half the view, to leave room for the wind arrow on the mast, unless that is too narrow to read */
+  max-width: max(50% - 4vmin, min(100% - 4.4vmin, 200px));
   display: grid;
   justify-items: start;
   gap: 1vmin;
+}
+.pane .tell:has(.bad) {
+  left: auto;
+  right: 2.2vmin;
+  justify-items: end;
+}
+/* below the strip, the clock and the full screen button */
+.pane.top .tell {
+  top: calc(max(44px, clamp(20px, 4.4vmin, 62px) * 1.02 + 2.2vmin) + 1.2vmin);
 }
 .pane .side:has(+ canvas:not([hidden])) {
   max-width: calc(100% - 6.6vmin - clamp(96px, 24vmin, 340px));
@@ -1640,6 +1714,11 @@ button:active {
   font-weight: 700;
   line-height: 1.25;
 }
+/* what to press looks like a button, in the same cream as the clock */
+.pane .act {
+  background: var(--cream);
+  color: var(--ink);
+}
 /* a penalty is the one thing nobody should miss */
 .pane .note.bad {
   padding: 1.4vmin 2.4vmin;
@@ -1670,6 +1749,7 @@ button:active {
   max-width: calc(50% - 9vmin);
 }
 #wlead b {
+  flex: none;
   color: #9fe3f2;
   font-size: 0.87em;
 }
@@ -1695,11 +1775,96 @@ button:active {
 #wlead li.you {
   color: var(--duck);
 }
+/* less room beside the clock: only the top three, since each view shows its own player's place */
+@media (max-aspect-ratio: 8/5) {
+  #wlead li:nth-child(n + 4) {
+    display: none;
+  }
+}
 /* no room for both lists on a tall, narrow screen */
 @media (max-aspect-ratio: 1) {
   #wlead #lduck {
     display: none;
   }
+}
+/* Two rows of views, so there is half the height for each */
+.pane.short canvas {
+  width: clamp(76px, 15vmin, 220px);
+  height: clamp(76px, 15vmin, 220px);
+}
+.pane.short .side:has(+ canvas:not([hidden])) {
+  max-width: calc(100% - 6.6vmin - clamp(76px, 15vmin, 220px));
+}
+.pane.short .tell {
+  gap: 0.7vmin;
+}
+.pane.short .card {
+  padding: 0.8vmin 1.6vmin;
+}
+.pane.short .big {
+  font-size: clamp(22px, 4.6vmin, 66px);
+}
+.pane.short b {
+  font-size: clamp(14px, 2.6vmin, 38px);
+}
+.pane.short p {
+  font-size: clamp(12px, 2vmin, 29px);
+}
+.pane.short .note,
+.pane.short .act {
+  font-size: clamp(13px, 2.3vmin, 33px);
+}
+.pane.short .note.bad {
+  padding: 1vmin 1.8vmin;
+  font-size: clamp(16px, 3vmin, 44px);
+}
+/* Three views, one above the other, are too low for trouble to fit above the dial, so it goes beside it */
+@media (min-aspect-ratio: 1) {
+  .pane.slim .tell:has(.bad) {
+    right: calc(4.4vmin + clamp(76px, 15vmin, 220px));
+    max-width: calc(50% - 8.4vmin - clamp(76px, 15vmin, 220px));
+  }
+}
+#wfull {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 0 0 0 14px;
+}
+#wfull svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* during a race it is only the picture, at the end of the strip */
+#wlead:not([hidden]) ~ #wfull span {
+  display: none;
+}
+#wlead:not([hidden]) ~ #wfull {
+  min-height: 0;
+  height: clamp(28px, 5vmin, 72px);
+  padding: 0 1.4vmin;
+  border-radius: 0;
+  background: none;
+  color: var(--cream);
+}
+#wlead:has(~ #wfull:not([hidden])) {
+  padding-right: calc(22px + 4vmin);
+}
+:fullscreen body.rest,
+:fullscreen .rest #lake {
+  cursor: none;
+}
+:fullscreen .rest #wfull {
+  opacity: 0;
 }
 #wclock {
   position: fixed;
@@ -1717,6 +1882,28 @@ button:active {
 }
 #watch p {
   margin: 0;
+}
+/* above the code to scan, so that a small screen shows it too */
+#wtitle,
+#wsay {
+  order: -2;
+}
+#wcrew,
+#wpair {
+  order: -1;
+}
+/* after a game, playing again comes first and the code is only for newcomers */
+#watch.done #wrow {
+  order: -1;
+}
+#watch.done #wscan svg {
+  width: clamp(110px, 20vmin, 260px);
+}
+#wrow {
+  justify-content: center;
+}
+#wrow .pick {
+  min-height: 58px;
 }
 #watch #wgo {
   background: var(--duck);
@@ -1746,6 +1933,43 @@ button:active {
 #watch li span {
   flex: 1;
   text-align: left;
+}
+/* who has joined, big enough to read from the sofa */
+#watch #wcrew:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+/* wider, so that everyone fits in one row and the code to scan stays on the screen */
+#watch .panel:has(#wcrew:not([hidden])) {
+  width: min(max(720px, 92vmin), 100%);
+}
+@media (max-width: 720px) {
+  #watch #wcrew:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#watch #wcrew li {
+  display: block;
+  border: 2px solid transparent;
+  padding: 6px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: clamp(17px, 2.4vmin, 24px);
+  font-weight: 800;
+}
+#watch #wcrew .in,
+#watch #wcrew .wait {
+  background: var(--duck);
+}
+#watch #wcrew .wait {
+  opacity: 0.6;
+}
+#watch #wcrew .open {
+  border: 2px dashed #17303a55;
+  font-weight: 400;
 }
 
 @media (max-width: 1000px) {

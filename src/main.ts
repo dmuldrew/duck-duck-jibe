@@ -3,19 +3,22 @@ import { createAmbience } from './ambience.ts';
 import { createBoard } from './board.ts';
 import type { BoardKind, Run } from './board.ts';
 import { findCloud } from './cloud.ts';
-import { cardPicture } from './cards.ts';
+import { createNightCards } from './cards.ts';
 import { LATE } from './committee.ts';
 import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
 import { CREAM, DUCK, INK, WIND, badTrim, drawDial, pen } from './dial.ts';
 import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
 import {
+  NIGHT,
   PARTY,
+  list,
   findRooms,
   invited,
   linkTo,
   newCode,
   openLink,
+  ownNight,
   readCode,
   remember,
   wasIn,
@@ -40,7 +43,7 @@ import type { Sync } from './sync.ts';
 import { FEEL, FULL, createTilt } from './tilt.ts';
 import type { Feel, Sense } from './tilt.ts';
 import { createTuner, tuning } from './tune.ts';
-import { DO } from './wire.ts';
+import { DO, SEATS } from './wire.ts';
 import type { Act, No, ToPlayer } from './wire.ts';
 import type { Bank, Boarder, Boat, Duck, NightId, PlaneTrouble, Race, RaceEvent, Rule } from './types.ts';
 
@@ -84,7 +87,9 @@ const start = () => {
 const scene = start();
 
 // Tonight's race: a theme night or a special event, kept between visits
-let night = NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic;
+let picked = NIGHTS[ownNight()];
+/** What the lake is dressed for. With friends it's the night they picked together. */
+let night = picked;
 let raceEasy = true;
 let S: Race;
 let me: Boat;
@@ -101,6 +106,7 @@ let worst = 0;
 let endT = 0;
 let ducksHit = 0;
 let boardsHit = 0;
+let goosed = false; // whether the goose has been explained this race
 let tacks = 0;
 let lastSide = 0;
 const input = { keys: {} as Record<string, boolean>, tiller: 0, held: false, ease: false };
@@ -230,7 +236,9 @@ const master = () => {
   wake(false);
   return ac;
 };
-const { tone, glug, wham, quack, horn } = createEffects(() => (ac ? { ac, out, birds } : null));
+const { tone, glug, wham, quack, honk, horn, firework, surprise } = createEffects(() =>
+  ac ? { ac, out, birds } : null,
+);
 const setMusic = (v: boolean) => {
   musicOn = v;
   store.set('duck-music', v ? '1' : '0');
@@ -317,7 +325,13 @@ function report(e: RaceEvent) {
     return tell(`${e.a.name} and ${e.b.name} bumped at the buoy.`, 'Nobody owes a spin. Both blame the buoy.');
   if (!b) return;
   const n = b.name;
-  if (e.type === 'bump' || e.type === 'cut' || e.type === 'duck' || (e.type === 'splash' && !e.more)) {
+  if (
+    e.type === 'bump' ||
+    e.type === 'cut' ||
+    e.type === 'duck' ||
+    e.type === 'goose' ||
+    (e.type === 'splash' && !e.more)
+  ) {
     b.fouls = (b.fouls || 0) + ((e.type === 'bump' && e.hard) || e.type === 'duck' ? 2 : 1);
     if (b.wasAt == null) b.wasAt = place(b);
   }
@@ -345,18 +359,17 @@ function report(e: RaceEvent) {
       ]),
     );
   }
+  if (e.type === 'goose') tell(`${n} upset the goose.`, 'One spin. The goose wanted more.');
   if (e.type === 'splash')
-    e.p.pals === 'goose'
-      ? tell(`${n} upset the goose.`, 'One spin. The goose wanted more.')
-      : e.more
-        ? tell(`${n} knocked their friend in too.`, 'Still one spin. Nobody is inviting them to brunch.')
-        : tell(
-            `${n} knocked a paddle boarder in.`,
-            pick('splash', [
-              'One spin, and they owe someone a towel.',
-              'One spin. The paddle boarder gave it a low score.',
-            ]),
-          );
+    e.more
+      ? tell(`${n} knocked their friend in too.`, 'Still one spin. Nobody is inviting them to brunch.')
+      : tell(
+          `${n} knocked a paddle boarder in.`,
+          pick('splash', [
+            'One spin, and they owe someone a towel.',
+            'One spin. The paddle boarder gave it a low score.',
+          ]),
+        );
   if (e.type === 'gull') tell(`A seagull stole a beer from ${n}.`, 'No penalty. The seagull is not sorry.');
   if (e.type === 'plane')
     tell(`${n} got hit by the plane!`, 'Two spins, a torn sail, and all their beer is in the lake.');
@@ -581,172 +594,62 @@ const deeds = (b: Boat) =>
     .slice(0, 3)
     .map(([k, n]) => `${n} ${DEEDS[k][n === 1 ? 1 : 2]}`)
     .join(', ');
-const thud = (d: number, k = 1) => {
-  if (!ac) return;
-  const at = Math.min(1.2, d / 340);
-  const v = k * clamp(150 / (d + 90), 0.15, 1);
-  tone(95, 30, 0.9, 'triangle', 0.9 * v, at);
-  tone(420, 60, 0.35, 'sawtooth', 0.22 * v, at, 600);
-};
 scene.onBoom(d => {
-  if (mode === 'race' || mode === 'end') {
-    thud(d, 0.7);
-    tone(2600, 900, 0.5, 'sawtooth', 0.05, Math.min(1.2, d / 340) + 0.12, 2400);
-  }
+  if (mode === 'race' || mode === 'end') firework(d);
 });
 function visitor(e: RaceEvent) {
   // news about whoever is visiting tonight. True when it has been dealt with.
-  const mine = 'b' in e && e.b.you;
+  if ('b' in e && !e.b.you) return false;
+  const g = S.guest;
   const way = (a: number) => {
     a /= D;
     return Math.abs(a) < 30 ? 'ahead' : Math.abs(a) > 150 ? 'behind you' : a > 0 ? 'your right' : 'your left';
   };
-  if (e.type === 'flamingo') {
-    tone(200, 520, 0.5, 'sine', 0.3);
-    const w = way(e.from);
+  surprise(e, g ? Math.hypot(g.x - me.x, g.z - me.z) : 0);
+  const words: Partial<Record<RaceEvent['type'], [t: string, secs: number, bad?: boolean]>> = {
+    pirates: ['Pirates! Turn away from the red circles before the cannonballs land.', 6, true],
+    missed: ['Missed! Nice sailing.', 2],
+    chest: ['The pirates dropped their treasure! Look for the golden light.', 5],
+    neptune: ['Neptune has risen! Reach his golden ring first for a favor.', 5],
+    sank: ['Neptune got bored and went home.', 3],
+    ghost: ['A ghost boat is right behind you! Turn sharply to shake it off.', 5, true],
+    show: ['Fireworks! The ducks have left until it is over.', 5],
+    eve: ['Nearly midnight! All penalties are about to be forgiven.', 6],
+    soaked: ['Direct hit! Everyone is soaked and you have lost your speed.', 4, true],
+    boarded: ['You ran into a pirate ship. They seem more surprised than you are.', 4, true],
+    treasure: ['Treasure! The chest was full of beer. Your cooler is full.', 5],
+    spooked: ['Boo! You sailed through a ghost and your crew froze.', 4, true],
+    gift: [`A present from Santa. It's beer! That makes ${me.beer}.`, 3],
+    naughty: ['You knocked Santa in! You owe one spin, and you can forget about a present.', 6, true],
+  };
+  const told = words[e.type];
+  if (told) say(...told);
+  else if (e.type === 'flamingo') {
+    const w = way(g ? wrap(Math.atan2(g.x - me.x, -(g.z - me.z)) - me.h) : 0);
     say(`A giant flamingo has broken loose! It's ${w[0] === 'y' ? 'on ' + w : w}. Stay clear.`, 5);
-    return true;
-  }
-  if (e.type === 'pirates') {
-    horn();
-    tone(98, 96, 1.2, 'sawtooth', 0.3, 0.1, 500);
-    say('Pirates! Turn away from the red circles before the cannonballs land.', 6, true);
-    return true;
-  }
-  if (e.type === 'cannon') {
-    const g = S.guest;
-    if (g) thud(Math.hypot(g.x - me.x, g.z - me.z));
+  } else if (e.type === 'cannon') {
     if (e.at === me) say('Incoming! Turn out of the red circle.', 2.4, true);
-    return true;
-  }
-  if (e.type === 'missed') {
-    tone(900, 200, 0.5, 'sine', 0.3);
-    say('Missed! Nice sailing.', 2);
-    return true;
-  }
-  if (e.type === 'chest') {
-    say('The pirates dropped their treasure! Look for the golden light.', 5);
-    return true;
-  }
-  if (e.type === 'neptune') {
-    for (const [f, at] of [
-      [196, 0],
-      [262, 0.18],
-      [330, 0.36],
-      [392, 0.54],
-    ])
-      tone(f, f, 0.5, 'triangle', 0.3, at);
-    say('Neptune has risen! Reach his golden ring first for a favor.', 5);
-    return true;
-  }
-  if (e.type === 'sank') {
-    say('Neptune got bored and went home.', 3);
-    return true;
-  }
-  if (e.type === 'ghost') {
-    tone(320, 210, 1.6, 'sine', 0.35);
-    tone(480, 330, 1.8, 'sine', 0.22, 0.15);
-    say('A ghost boat is right behind you! Turn sharply to shake it off.', 5, true);
-    return true;
-  }
-  if (e.type === 'present') {
-    for (const k of [0, 0.12, 0.24]) tone(1560, 1540, 0.12, 'triangle', 0.16, k);
-    return true;
-  }
-  if (e.type === 'show') {
-    say('Fireworks! The ducks have left until it is over.', 5);
-    return true;
-  }
-  if (e.type === 'eve') {
-    say('Nearly midnight! All penalties are about to be forgiven.', 6);
-    return true;
-  }
-  if (e.type === 'tock') {
-    tone(660, 650, 0.1, 'sine', 0.35);
-    return true;
-  }
-  if (e.type === 'midnight') {
-    horn();
-    quack(5);
+  } else if (e.type === 'midnight')
     say(
       e.n ? 'Happy New Year! Everyone who owed a spin is forgiven.' : 'Happy New Year! Nobody owed a spin. Remarkable.',
       6,
     );
-    return true;
-  }
-  if (!mine) return false;
-  if (e.type === 'boing') {
-    tone(140, 620, 0.28, 'sine', 0.7);
-    tone(620, 240, 0.3, 'sine', 0.4, 0.24);
+  else if (e.type === 'boing')
     say(pick('boing2', ['Boing! You bounced off the flamingo.', 'Boing! The flamingo barely noticed.']), 4);
-    return true;
-  }
-  if (e.type === 'soaked') {
-    wham();
-    tone(900, 90, 0.6, 'sine', 0.5, 0.1);
-    say('Direct hit! Everyone is soaked and you have lost your speed.', 4, true);
-    return true;
-  }
-  if (e.type === 'boarded') {
-    tone(110, 60, 0.3, 'triangle', 0.9);
-    say('You ran into a pirate ship. They seem more surprised than you are.', 4, true);
-    return true;
-  }
-  if (e.type === 'treasure') {
-    glug();
-    for (const [f, at] of [
-      [523, 0.1],
-      [659, 0.22],
-      [784, 0.34],
-      [1047, 0.46],
-    ])
-      tone(f, f, 0.25, 'triangle', 0.35, at);
-    say('Treasure! The chest was full of beer. Your cooler is full.', 5);
-    return true;
-  }
-  if (e.type === 'blessed') {
-    for (const [f, at] of [
-      [392, 0],
-      [523, 0.14],
-      [659, 0.28],
-      [784, 0.42],
-    ])
-      tone(f, f, 0.5, 'triangle', 0.35, at);
+  else if (e.type === 'blessed')
     say(e.owed ? 'Neptune has washed away your penalty.' : 'Neptune approves. He filled your cooler with beer.', 5);
-    return true;
-  }
-  if (e.type === 'spooked') {
-    tone(520, 90, 1.1, 'sawtooth', 0.3, 0, 700);
-    tone(300, 120, 1.4, 'sine', 0.4);
-    say('Boo! You sailed through a ghost and your crew froze.', 4, true);
-    return true;
-  }
-  if (e.type === 'shaken') {
-    tone(500, 800, 0.25, 'triangle', 0.4);
-    if (!e.full) glug();
+  else if (e.type === 'shaken')
     say(
       e.full
         ? 'You shook off the ghost. It tips its hat to you.'
         : 'You shook off the ghost. It left you a beer out of respect.',
       4,
     );
-    return true;
-  }
-  if (e.type === 'gift') {
-    glug();
-    say(`A present from Santa. It's beer! That makes ${me.beer}.`, 3);
-    return true;
-  }
-  if (e.type === 'naughty') {
-    quack(3);
-    tone(900, 90, 0.5, 'sine', 0.5);
-    say('You knocked Santa in! You owe one spin, and you can forget about a present.', 6, true);
-    return true;
-  }
-  return false;
+  else return e.type === 'present' || e.type === 'tock';
+  return true;
 }
-/** The other person in a game with a friend. */
-const friend = () => S.boats.find(b => b.human && b !== me);
+/** The other people in a game with friends. */
+const pals = () => S.boats.filter(b => b.human && b !== me);
 function trouble(e: RaceEvent) {
   // Fowl Play: what you just did, and never a word about penalties. True when it has been dealt with.
   if (e.type === 'delivery') {
@@ -798,8 +701,8 @@ function trouble(e: RaceEvent) {
     tone(110, 60, 0.2, 'triangle', 0.5);
     say(
       S.boats.every(b => b.human || S.got(me, b))
-        ? friend()
-          ? `That is every computer boat done. ${friend()!.name} still counts.`
+        ? pals().length
+          ? `That is every computer boat done. ${list(pals().map(b => b.name))} still ${pals().length > 1 ? 'count' : 'counts'}.`
           : 'That is every boat done. Try the paddle boarders.'
         : `You already got ${e.o.name}. Find somebody new.`,
       3,
@@ -823,19 +726,22 @@ function trouble(e: RaceEvent) {
     );
     return true;
   }
+  if (e.type === 'goose') {
+    honk();
+    say('You upset the goose. That is brave.', 3.5);
+    return true;
+  }
   if (e.type === 'splash') {
     boardsHit++;
     tone(900, 90, 0.5, 'sine', 0.5);
     say(
-      e.p.pals === 'goose'
-        ? 'You upset the goose. That is brave.'
-        : e.more
-          ? pick('t4', ['And their friend!', 'And another one!'])
-          : pick('t5', [
-              'Splash! They needed to cool off.',
-              'Splash! One soggy paddle boarder.',
-              'Splash! That was not on their tour.',
-            ]),
+      e.more
+        ? pick('t4', ['And their friend!', 'And another one!'])
+        : pick('t5', [
+            'Splash! They needed to cool off.',
+            'Splash! One soggy paddle boarder.',
+            'Splash! That was not on their tour.',
+          ]),
       3.5,
     );
     return true;
@@ -936,6 +842,15 @@ function deal(e: RaceEvent) {
           4,
         );
     }
+    return;
+  }
+  if (e.type === 'evict') {
+    if (Math.hypot(e.p.x - me.x, e.p.z - me.z) > 70) return;
+    honk();
+    tone(900, 90, 0.5, 'sine', 0.35, 0.1);
+    if (!goosed && !(note && note.bad && performance.now() < note.until))
+      say("The goose took a paddle board. That one wasn't you.", 4);
+    goosed = true;
     return;
   }
   mischief(e);
@@ -1062,10 +977,7 @@ function deal(e: RaceEvent) {
       say("That's Jimothy, the roundest raccoon in Ballard. Give him room.", 4);
     return;
   }
-  if (e.type === 'honk') {
-    if (ac && birds) for (const k of [0, 0.34]) birds.one(out, ac.currentTime + k, 205, 0.27, 0.8, 4);
-    return;
-  }
+  if (e.type === 'honk' || e.type === 'goose') return honk();
   if (e.type === 'sorry') {
     quack(1);
   }
@@ -1141,7 +1053,8 @@ function tease() {
   const by = (d: Duck | Boarder) => d.near > 0.15 && Math.abs(wrap(Math.atan2(d.x - me.x, me.z - d.z) - me.h)) < 0.8;
   const left = S.free - S.t;
   if (S.plane.hot && S.laneFor(me)) return 'A plane is coming. You could move. You could also not.';
-  if (S.boarders.some(p => p.pals !== 'raccoon' && by(p))) return 'Paddle boarder ahead! They look far too dry.';
+  if (S.boarders.some(p => p.pals !== 'raccoon' && !(p.swim > 0) && by(p)))
+    return 'Paddle boarder ahead! They look far too dry.';
   if (S.ducks.some(by)) return 'Duck ahead! Steer clear, or lose 3 points.';
   if (me.wet) return 'Hauling the soggy spinnaker back in.';
   if (rel < 33) return 'Pointing into the wind. Turn until the sail fills.';
@@ -1149,15 +1062,20 @@ function tease() {
     return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
   if (left < 30)
     return `${Math.ceil(left / 5) * 5} seconds left. ${S.beers.some(m => !(m.gone > 0)) ? 'Find a beer for 30 more!' : 'Make them count.'}`;
-  if (S.t > 6 && S.t < 16) return 'Follow the orange tag to the nearest victim.';
+  if (S.t > 6 && S.t < 16) return `Follow the orange ${remote ? 'pointer' : 'tag'} to the nearest victim.`;
   if (S.t > 30 && S.t < 40 && S.free === 180) return 'Swipe a beer for 30 more seconds. Seagulls bring more.';
   if (S.t > 42 && S.t < 52) return 'Leave the ducks alone. Each one costs 3 points.';
   if (S.t > 16 && S.t < 28)
-    return friend()
-      ? `Computer boats score once each. ${friend()!.name} scores every time.`
+    return pals().length
+      ? `Computer boats score once each. ${pals().length > 1 ? 'Friends score' : `${pals()[0].name} scores`} every time.`
       : 'Each boat scores once, so hit it hard.';
   return '';
 }
+/** The short way out of the landing lane, as seen from the boat. A TV has no map to go by. */
+const laneWay = () => {
+  const a = wrap((me.x < LANE.x ? -Math.PI / 2 : Math.PI / 2) - me.h);
+  return Math.abs(a) < 30 * D ? 'Keep straight on' : a > 0 ? 'Turn right' : 'Turn left';
+};
 function coach() {
   // one line of help at a time, most urgent first
   if (S.free) return tease();
@@ -1165,10 +1083,12 @@ function coach() {
   if (me.finish) return 'Finished!';
   if (me.owe) return '';
   const rel = Math.abs(wrap(me.h - S.windDir)) / D;
-  if (S.plane.hot && S.laneFor(me))
+  if (S.plane.hot && S.laneFor(me)) {
+    if (remote) return `Clear the yellow landing lane. ${laneWay()}.`;
     return me.x < LANE.x
       ? 'Clear the landing lane. Head left on the map.'
       : 'Clear the landing lane. Head right on the map.';
+  }
   if (S.boarders.some(d => d.near > 0.1 && Math.abs(wrap(Math.atan2(d.x - me.x, me.z - d.z) - me.h)) < 0.9))
     return S.boarders.some(d => d.near > 0.1 && d.gang.size > 1)
       ? 'Paddle boarders ahead! Go round the whole group.'
@@ -1292,6 +1212,7 @@ $('turn1').onclick = $('turn2').onclick = () => setSpin(!autoSpin);
 setSpin(autoSpin);
 const penance = createPenance();
 const thinking = () => penance.thinking(me, autoSpin);
+const spinning = () => penance.spinning(me, autoSpin);
 const ponder = (dt: number) => {
   if (penance.step(me, autoSpin, dt)) sorry();
 };
@@ -1578,17 +1499,23 @@ const setRemote = (on: boolean) => {
   show('hud', !on && (mode === 'race' || mode === 'pause'));
   hush();
   text('pad2', on ? 'Show the lake here' : 'Use as a controller');
-  awake?.release().catch(() => {});
-  awake = null;
-  if (on)
+  stayOn();
+};
+const partying = () => remote || !!crew?.tv;
+/** Keeps the screen on for a whole party on a TV. A phone that locks between games would miss the next one. */
+function stayOn() {
+  if (!partying()) {
+    awake?.release().catch(() => {});
+    awake = null;
+  } else if ((!awake || awake.released) && !document.hidden)
     navigator.wakeLock?.request('screen').then(
       w => {
-        if (remote) awake = w;
+        if (partying() && (!awake || awake.released)) awake = w;
         else w.release().catch(() => {});
       },
       () => {},
     );
-};
+}
 /** Leaves the controller at the end of a race. The sound stays on the TV. */
 const putDown = () => {
   const was = onTv;
@@ -1607,14 +1534,18 @@ const chore = (): Job => {
   if (owed === 'sorry') return owed;
   if (!me.finish && seen('ease')) return 'ease';
   if (canKite() && $('kite').classList.contains('alarm')) return 'kite';
-  return owed || (canKite() && !me.owe ? 'kite' : '');
+  if (owed) return spinning() ? '' : owed;
+  return canKite() && !me.owe ? 'kite' : '';
 };
 const face = (j: Job) => (j ? $(j).textContent!.trim() : '');
 const changed: Record<string, number> = {};
+const uncounted = (words: string) => words.replace(/ \(\d+\)$/, '');
 const pad = (id: string, words: string, on: boolean) => {
   const label = part(id);
   if (label.textContent !== words) {
-    if (!words.startsWith('Sorry') && !words.startsWith('So ')) changed[id] = performance.now();
+    // a countdown ticking over is still the same button
+    const same = uncounted(label.textContent!) === uncounted(words);
+    if (!same && !words.startsWith('Sorry') && !words.startsWith('So ')) changed[id] = performance.now();
     label.textContent = words;
   }
   $(id).classList.toggle('on', on);
@@ -1627,7 +1558,9 @@ function relay() {
   if (tilt.on && !input.held) $('rsteer').style.setProperty('--turn', me.rudder.toFixed(3)); // the knob follows the lean
   input.ease = easing; // any time, because letting the sail out also slows you down
   const owed = amends();
-  pad('rsorry', face(owed) || 'Sorry', !!owed);
+  const late = owed === 'bribe' && spinning();
+  pad('rsorry', face(owed) || 'Sorry', !!owed && !late);
+  $('rsorry').classList.toggle('quiet', late);
   pad('rkite', canKite() ? face('kite') : 'Spinnaker', canKite());
   // under a sliding thumb the words stay put
   pad(
@@ -1637,6 +1570,7 @@ function relay() {
   );
   $('rease').classList.toggle('hand', !me.auto);
   $('rease').style.setProperty('--sheet', me.sheet.toFixed(3));
+  text('rauto', me.auto ? 'Auto trim on' : 'Auto trim off');
   text('rtrim', me.auto ? 'Slide to trim' : 'Double tap for auto trim');
   const bad = seen('say') && $('say').classList.contains('bad');
   const words =
@@ -1798,10 +1732,10 @@ const pause = (on: boolean) => {
         (S.free
           ? solo()
             ? ''
-            : 'Your friend is still causing trouble.'
+            : `Your ${pals().length > 1 ? 'friends are' : 'friend is'} still causing trouble.`
           : solo()
             ? 'The race goes on without you.'
-            : 'Your friend is still racing.'),
+            : `Your ${pals().length > 1 ? 'friends are' : 'friend is'} still racing.`),
       sailed(),
     ]
       .filter(Boolean)
@@ -1809,7 +1743,7 @@ const pause = (on: boolean) => {
   );
 };
 /** A race on the TV with nobody else in it. */
-const solo = () => !!sync && !friend();
+const solo = () => !!sync && !pals().length;
 /** How smoothly it has been running. */
 const sailed = () =>
   [
@@ -1830,6 +1764,7 @@ $('quit').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause(true);
+  else stayOn();
 });
 const fleet = (v: boolean) => {
   easy = v;
@@ -1915,8 +1850,8 @@ let shownB = 0;
 let wasV = 0;
 let trend = 0;
 let pinBox = { left: 0, right: 0, top: 0, bottom: 0 };
-// Small labels over the two nearest boats: how much faster or slower than you they are going. A third follows your friend anywhere.
-const chips = [0, 1, 2].map(() => {
+// Small labels over the two nearest boats: how much faster or slower than you they are going. The rest follow your friends anywhere.
+const chips = Array.from({ length: 2 + SEATS - 1 }, () => {
   const d = document.createElement('div');
   d.className = 'chip';
   d.hidden = true;
@@ -1939,9 +1874,10 @@ function paces(dt: number) {
     const p = pace.get(b);
     pace.set(b, p === undefined ? knots(b) : p + (knots(b) - p) * Math.min(1, dt * 1.5));
   }
-  const pal = mode === 'race' ? S.boats.find(b => b.human && b !== me) : undefined;
+  const crowd = mode === 'race' ? pals() : [];
   chips.forEach((el, i) => {
-    const b = i === 2 ? pal : near[i]?.b;
+    const pal = crowd[i - 2];
+    const b = pal ?? near[i]?.b;
     const fits = (s: { x: number; y: number; z: number }) =>
       s.z > 0 &&
       s.x > 50 &&
@@ -2237,10 +2173,11 @@ function wander(dt: number) {
   scene.setLost(lost, clamp(lostOff, -4.2, 4.2));
   return lost; // once it has said left, it sticks with left
 }
+// The yellow arrow is drawn on the water in the full game. On a TV, the dial points the way.
 const wayBack = () => {
   const side = lostOff > 0 ? 'right' : 'left';
   return Math.abs(lostOff) > 120 * D
-    ? `You're heading away from the ${S.target(me).name}. Follow the yellow arrow and turn ${side}.`
+    ? `You're heading away from the ${S.target(me).name}. Follow the ${remote ? 'orange pointer' : 'yellow arrow'} and turn ${side}.`
     : `Off course for the ${S.target(me).name}. Turn ${side}.`;
 };
 // A label that floats over the next buoy, or sits at the edge of the screen pointing towards it.
@@ -2310,7 +2247,7 @@ let slow = 0;
 let leadT = 0;
 function leaders(o: Boat[]) {
   if (S.free) {
-    text('lt1', !sync ? 'All time' : solo() ? 'You' : 'You two');
+    text('lt1', !sync ? 'All time' : solo() ? 'You' : pals().length > 1 ? 'All of you' : 'You two');
     text('lt2', 'This run');
     show('beat', false);
     if (sync)
@@ -2444,10 +2381,13 @@ function hud(dt: number) {
       show('bribe', me.sorry && n > 0);
       text(
         'bribe',
-        n < c
+        (n < c
           ? 'Give 1 beer to skip one spin'
-          : `Give ${n} beer${n > 1 ? 's' : ''} to skip ${me.owe > 400 && n > 1 ? 'both' : 'it'}`,
+          : `Give ${n} beer${n > 1 ? 's' : ''} to skip ${me.owe > 400 && n > 1 ? 'both' : 'it'}`) +
+          (thinking() ? ` (${Math.ceil(penance.think())})` : ''),
       );
+      // a beer still works once the spin starts, but the moment to choose has passed
+      $('bribe').classList.toggle('quiet', spinning());
       show('dry', me.sorry && !me.beer);
     }
     text(
@@ -2560,6 +2500,7 @@ function drawRules() {
 const seed = () => (Math.random() * 1e9) | 0;
 function begin(robot: boolean, free = false, shared?: Go) {
   raceEasy = shared ? shared.easy : easy;
+  wear(NIGHTS[shared?.night ?? (link && crew ? crew.night : picked.id)]);
   S = create({
     seed: shared ? shared.seed : seed(),
     easy: raceEasy,
@@ -2568,6 +2509,7 @@ function begin(robot: boolean, free = false, shared?: Go) {
     friends: shared ? shared.names.length - 1 : 0,
   });
   sync = null;
+  gone = false;
   if (shared) {
     dressCrew(S.boats, shared.names, shared.you);
     sync = createSync(S, shared.you, m => link?.send(m), shared.seed);
@@ -2580,16 +2522,24 @@ function begin(robot: boolean, free = false, shared?: Go) {
   $('deeds').replaceChildren();
   acc = 0;
   note = null;
+  goosed = false;
   frames = secs = worst = endT = ducksHit = boardsHit = tacks = lastSide = offT = 0;
   lost = false;
   scene.setLost(false);
   window.duck = { S, scene };
 }
 // ---- Race nights ----
+/** Dresses the lake for a night, ready for the next race that is loaded. */
+function wear(n: typeof night) {
+  if (n === night) return;
+  night = n;
+  if (music) music.setNight(n.id);
+  scene.setNight(n);
+}
 const drawNight = () => {
-  text('night0', night.name);
-  text('pitch', night.pitch);
-  const hot = Object.values(NIGHTS).find(n => onNow(n) && n !== night);
+  text('night0', picked.name);
+  text('pitch', picked.pitch);
+  const hot = Object.values(NIGHTS).find(n => onNow(n) && n !== picked);
   show('hot1', !!hot);
   if (hot) {
     text('hot2', hot.hint!);
@@ -2599,63 +2549,49 @@ const drawNight = () => {
       $('night1').focus(); // this button has just gone, so the keyboard needs somewhere to be
     };
   }
-  for (const b of document.querySelectorAll<HTMLElement>('.night'))
-    b.setAttribute('aria-pressed', String(b.dataset.id === night.id));
 };
 function choose(id: NightId) {
-  if (NIGHTS[id] !== night) {
-    night = NIGHTS[id];
-    store.set('duck-night', id);
-    if (music) music.setNight(id);
-    scene.setNight(night);
+  if (NIGHTS[id] !== picked) {
+    picked = NIGHTS[id];
+    store.set(NIGHT, id);
     menu();
   }
   drawNight();
 }
-for (const n of Object.values(NIGHTS)) {
-  const b = document.createElement('button');
-  const s = document.createElement('span');
-  const h = document.createElement('b');
-  const p = document.createElement('small');
-  b.className = 'night';
-  b.dataset.id = n.id;
-  b.innerHTML = cardPicture(n);
-  h.textContent = n.name;
-  p.textContent = n.line;
-  s.append(h, p);
-  if (onNow(n)) {
-    const i = document.createElement('i');
-    i.textContent = 'On now';
-    b.append(i);
-  }
-  b.append(s);
-  b.onclick = () => {
-    choose(n.id);
-    show('nights', false);
-    show('menu', true);
-  };
-  $(n.group === 'theme' ? 'themes' : 'events').append(b);
-}
-$('night1').onclick = () => {
-  drawNight();
-  show('menu', false);
-  show('nights', true);
+/** The sheet with the nights opens from the start screen, and from a game with friends. */
+const openNights = (on: boolean) => {
+  show(link ? 'friends' : 'menu', !on);
+  show('nights', on);
   $('nights').scrollTop = 0;
 };
-$('nback').onclick = () => {
-  show('nights', false);
-  show('menu', true);
+const markNight = createNightCards(id => {
+  if (link) link.send({ k: 'night', night: id });
+  else choose(id);
+  openNights(false);
+});
+$('night1').onclick = () => {
+  markNight(picked.id);
+  openNights(true);
 };
+$('fnight').onclick = () => {
+  markNight(crew!.night);
+  openNights(true);
+};
+$('nback').onclick = () => openNights(false);
 window.duckNight = choose;
+/** Computer boats already under way, to sail behind the words. */
+function backdrop() {
+  begin(true);
+  for (let i = 0; i < 60 * 24; i++) S.step(1 / 60);
+  S.events.length = 0;
+  scene.setView(0);
+}
 function menu() {
   mode = 'menu';
   setRemote(false);
   quiet();
   if (music) music.stop();
-  begin(true);
-  for (let i = 0; i < 60 * 24; i++) S.step(1 / 60);
-  S.events.length = 0;
-  scene.setView(0);
+  backdrop();
   show('hud', false);
   show('end', false);
   show('menu', true);
@@ -2678,7 +2614,7 @@ function race(free = false, shared?: Go) {
   }
   scene.setView(0);
   setAuto(true);
-  for (const i of ['menu', 'end', 'pause', 'friends', 'board']) show(i, false);
+  for (const i of ['menu', 'end', 'pause', 'friends', 'nights', 'board']) show(i, false);
   for (const i of ['who', 'board2']) show(i, !sync); // a friend's race has no score to save
   setRemote(!!shared && wantsRemote());
 }
@@ -2803,22 +2739,37 @@ const RANKS: [from: number, title: string][] = [
 function tally() {
   // the end of Fowl Play: only the mischief counts
   mode = 'end';
+  ended = performance.now();
+  drawAgain();
   putDown();
   if (lake) {
     lake.set(false);
     engine.gain.value = 0;
   }
   const p = me.pts || 0;
-  const pal = friend();
-  const gap = pal ? p - pts(pal) : 0;
+  const best = Math.max(...pals().map(pts));
+  const top = pals().filter(b => pts(b) === best); // the best of the others
+  const names = list(top.map(b => b.name));
   $('stick').innerHTML = sticker('black');
-  text('won', !pal ? RANKS.find(r => p >= r[0])![1] : !gap ? 'A tie!' : gap > 0 ? 'You win!' : `${pal.name} wins!`);
+  text(
+    'won',
+    !top.length
+      ? RANKS.find(r => p >= r[0])![1]
+      : p === best
+        ? 'A tie!'
+        : p > best
+          ? 'You win!'
+          : top.length > 1
+            ? `${names} tie!`
+            : `${names} wins!`,
+  );
   show('black', false);
-  text('again', 'Do it again');
   $('list').replaceChildren(
     ...[...S.boats]
-      // with a friend, the two of you come first, because that is the contest
-      .sort((a, b) => (pal ? +!!b.human - +!!a.human : 0) || pts(b) - pts(a) || (b.you ? 1 : 0) - (a.you ? 1 : 0))
+      // with friends, the people come first, because that is the contest
+      .sort(
+        (a, b) => (top.length ? +!!b.human - +!!a.human : 0) || pts(b) - pts(a) || (b.you ? 1 : 0) - (a.you ? 1 : 0),
+      )
       .map(b => {
         const li = document.createElement('li');
         const i = document.createElement('i');
@@ -2847,7 +2798,6 @@ function tally() {
   show('end', true);
   if (sync) {
     runId = '';
-    text('rank', solo() ? NOBOARD : 'Games with friends are not on the leaderboards yet.');
     $('end').scrollTop = 0;
     return;
   }
@@ -2890,8 +2840,9 @@ function standings() {
 function finish() {
   if (S.free) return tally();
   show('black', true);
-  text('again', 'Race again');
   mode = 'end';
+  ended = performance.now();
+  drawAgain();
   putDown();
   const p = me.place!;
   const best = +store.get('duck-best')! || 1e9;
@@ -2919,7 +2870,6 @@ function finish() {
   );
   if (sync) {
     runId = '';
-    text('rank', solo() ? NOBOARD : 'Games with friends are not on the leaderboards yet.');
     $('end').scrollTop = 0;
     return;
   }
@@ -2937,12 +2887,36 @@ function finish() {
 }
 $('start').onclick = () => race();
 $('fowl').onclick = () => race(true);
-$('again').onclick = () => {
-  if (!link) return race(!!S.free);
+const lobby = () => {
   show('end', false);
   drawFriends();
   show('friends', true);
 };
+$('again').onclick = () => {
+  if (!link && !invite) return race(!!S.free);
+  if (!link || !crew?.tv) return lobby();
+  if (performance.now() - ended < 700) return; // a thumb that was still sailing
+  master();
+  link.send({ k: 'go', fowl: S.free > 0 });
+};
+$('other').onclick = lobby;
+/** The buttons under the results. On a TV, one tap starts the next game for everyone. */
+function drawAgain() {
+  const tv = !!link && !!crew?.tv;
+  const busy = tv && (crew!.racing || cut);
+  text('again', tv ? 'Play again' : !link && invite ? 'Join again' : S.free ? 'Do it again' : 'Race again');
+  $<HTMLButtonElement>('again').disabled = busy;
+  show('other', tv);
+  if (!sync || mode !== 'end') return;
+  text(
+    'rank',
+    busy
+      ? cut
+        ? 'Getting back to the TV.'
+        : 'You can play again when everyone has finished.'
+      : snag || (solo() ? NOBOARD : 'Games with friends are not on the leaderboards yet.'),
+  );
+}
 
 // ---- Races with friends ----
 const NOBOARD = 'Games on the TV are not on the leaderboards yet.';
@@ -2950,27 +2924,24 @@ type Go = Extract<ToPlayer, { k: 'go' }>;
 let crew: Extract<ToPlayer, { k: 'room' }> | null = null;
 let invite: string | null = null; // the code from a friend's link, until it is used
 /** Joining with a code, from a friend or from the player's own TV. */
-let typing: '' | 'code' | 'tv' = '';
+let typing = false;
 let snag = ''; // what went wrong last, if anything
+let cut = false; // the connection dropped, and is being made again
+let gone = false; // the room has stopped the race
+let ended = 0; // when the results came up
 const rooms = findRooms();
 const fname = $<HTMLInputElement>('fname');
-/** Puts on a night's costumes without changing the one that was picked. */
-const wear = (n: typeof night) => {
-  if (n === night) return;
-  night = n;
-  if (music) music.setNight(n.id);
-  scene.setNight(n);
-};
 const leave = () => {
   link?.leave();
   link = crew = null;
   invite = null;
+  cut = false;
+  stayOn();
   remember(null);
-  wear(NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic);
 };
-const APART: Record<Exclude<No, 'cap'> | 'lost', string> = {
-  gone: 'That race is over. Start a new one and send your friend the link.',
-  full: 'That race already has two sailors.',
+const APART: Record<Exclude<No, 'cap' | 'much'> | 'lost', string> = {
+  gone: 'That race is over. Start a new one and send the link again.',
+  full: `That race already has ${SEATS} sailors.`,
   taken: 'That did not work. Try again.',
   idle: 'Nobody started the race, so it was closed.',
   down: 'Races with friends are not working right now. Try again later.',
@@ -2980,37 +2951,34 @@ const APART: Record<Exclude<No, 'cap'> | 'lost', string> = {
 const reopens = () =>
   new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 function drawFriends() {
+  drawAgain();
   const here = crew?.crew.filter(q => q.here).length ?? 0;
   const tv = !!crew?.tv; // set up from a TV, which has the code on it
-  text('fh', tv || typing === 'tv' ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite a friend');
+  text('fh', tv ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite friends');
   text(
     'fsay',
     crew
       ? crew.racing
         ? 'The last one is still going. You can start again when everyone has finished.'
         : tv && here < 2
-          ? 'Start whenever you like, or wait for a friend to join. This phone steers, and the race is on the TV.'
+          ? 'Start whenever you like, or wait for friends to join. This phone steers, and the race is on the TV.'
           : here > 1
-            ? 'Everyone is here. Either of you can start a race, or three minutes of Fowl Play.'
-            : `Your friend can scan this, or tap ${PARTY}, then Join with a code. You can start when they arrive.`
+            ? `Any of you can start a race, or three minutes of Fowl Play. ${here < SEATS ? `There is room for ${SEATS - here} more.` : 'Everyone is here.'}`
+            : `Up to ${SEATS - 1} friends can scan this, or tap ${PARTY}, then Join with a code. You can start once one is here.`
       : link
         ? 'Rowing out to the start.'
         : snag ||
           (invite
             ? 'A friend wants to race you around the lake.'
             : typing
-              ? typing === 'tv'
-                ? 'On the TV or laptop, open this page and press New game. Then scan the code there, or type it here.'
-                : 'Type the six letters from the other screen.'
+              ? 'Type the six letters from the other screen.'
               : ''),
   );
-  show('fscan', !!crew && here < 2 && !tv);
-  show('ftype', !!typing && !link);
+  show('fscan', !!crew && here < SEATS && !tv);
+  show('ftype', typing && !link);
   show('ftv', !!crew && !tv);
-  show('fopen', typing === 'tv' && !link);
   const page = watchPage();
-  for (const id of ['fopen', 'fwatch']) text(id, page.replace(/^https?:\/\//, ''));
-  $<HTMLAnchorElement>('fopen').href = page;
+  text('fwatch', page.replace(/^https?:\/\//, ''));
   if (link) {
     drawQR($('fqr'), linkTo(link.code));
     text('fbig', link.code);
@@ -3026,28 +2994,30 @@ function drawFriends() {
     }),
   );
   text('fgo', link ? 'Start race' : invite || typing ? 'Join the race' : 'New race');
-  $<HTMLButtonElement>('fgo').disabled = !!link && (here < (tv ? 1 : 2) || !!crew?.racing);
+  $<HTMLButtonElement>('fgo').disabled = !!link && (cut || here < (tv ? 1 : 2) || !!crew?.racing);
   show('ffowl', !!link);
+  show('fnight', !!crew);
+  if (crew) text('fnight0', NIGHTS[crew.night].name);
   $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
   text('fback', link ? 'Leave' : 'Back');
 }
 // With a mouse, the watch page opens in a window of its own, to drag onto a TV. On a phone or tablet it's a new tab.
-for (const id of ['fopen', 'fwatch'])
-  $(id).addEventListener('click', e => {
-    if (!matchMedia('(pointer: fine)').matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    e.preventDefault();
-    const size = `width=${Math.round(screen.availWidth * 0.8)},height=${Math.round(screen.availHeight * 0.8)}`;
-    open($<HTMLAnchorElement>(id).href, '_blank', `popup,noopener,${size}`);
-  });
+$('fwatch').addEventListener('click', e => {
+  if (!matchMedia('(pointer: fine)').matches || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  const size = `width=${Math.round(screen.availWidth * 0.8)},height=${Math.round(screen.availHeight * 0.8)}`;
+  open($<HTMLAnchorElement>('fwatch').href, '_blank', `popup,noopener,${size}`);
+});
 function connect(code: string, make: boolean) {
   snag = '';
-  wear(NIGHTS.classic);
-  link = openLink(rooms!, code, make, () => fname.value.trim() || 'Sailor', easy, {
+  link = openLink(rooms!, code, make ? picked.id : null, () => fname.value.trim() || 'Sailor', easy, {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
-        typing = '';
+        if (mode === 'menu' && night.id !== m.night) backdrop();
+        typing = false;
         remember(code);
+        stayOn();
       }
       if (m.k === 'go') {
         if (sync && sync.seed === m.seed)
@@ -3055,27 +3025,41 @@ function connect(code: string, make: boolean) {
         else race(m.free > 0, m);
       }
       if (m.k === 's') sync?.take(m, performance.now());
-      if (m.k === 'over') sync?.over();
+      if (m.k === 'over') {
+        sync?.over();
+        gone = true;
+      }
       if (m.k !== 's') drawFriends();
     },
     back(on) {
+      cut = !on;
       if (on) sync?.fresh();
+      drawFriends();
     },
     over(why) {
       const sailing = mode === 'race' || mode === 'pause';
       leave();
+      if (why === 'lost') {
+        // the game may still be there, so one tap goes back to it
+        invite = code;
+        remember(code);
+      }
       snag =
         why === 'cap'
           ? `The lake is full for today, so races with friends are closed until ${reopens()}. You can still race the computer boats.`
-          : why === 'gone' && typing
-            ? 'There is no race with that code right now. Check the letters and try again.'
-            : APART[why];
+          : why === 'much'
+            ? `This network has used up its races with friends for today. You can start more after ${reopens()}, or join one that a friend starts somewhere else.`
+            : why === 'gone' && typing
+              ? 'There is no race with that code right now. Check the letters and try again.'
+              : APART[why];
       if (sailing) menu();
       if (mode === 'end') sync?.over();
       else {
+        if (night !== picked) backdrop(); // the room was dressed for another one
         show('menu', false);
         show('friends', true);
       }
+      show('nights', false);
       drawFriends();
     },
   });
@@ -3091,21 +3075,20 @@ const openFriends = () => {
 $('friend1').onclick = () => {
   master();
   snag = '';
-  typing = '';
+  typing = false;
   openFriends();
   connect(newCode(), true);
 };
 const codeBox = $<HTMLInputElement>('fin');
-const askCode = (from: 'code' | 'tv') => {
+$('join1').onclick = () => {
   master();
   snag = '';
-  typing = from;
+  typing = true;
   codeBox.value = '';
   openFriends();
-  if (from === 'code') codeBox.focus();
+  codeBox.focus();
 };
-$('join1').onclick = () => askCode('code');
-$('tv1').onclick = () => askCode('tv');
+$('tv1').onclick = () => location.assign(watchPage());
 $('raft1').onclick = () => {
   show('menu', false);
   show('raft', true);
@@ -3134,7 +3117,7 @@ $('ffowl').onclick = () => {
 };
 $('fback').onclick = () => {
   leave();
-  typing = '';
+  typing = false;
   show('friends', false);
   menu();
 };
@@ -3237,6 +3220,18 @@ scene.app.on('update', (raw: number) => {
     for (const e of sync.frame(performance.now(), mode === 'race')) {
       deal(e);
       if (e.type === 'finish' && mode === 'end' && !S.free) standings();
+    }
+    if (crew?.tv) {
+      // this phone was locked or paused when the game ended
+      if (mode === 'pause' && me.finish && !crew.racing) {
+        show('pause', false);
+        finish();
+      } else if (gone && !me.finish && (mode === 'race' || mode === 'pause')) {
+        show('pause', false);
+        menu();
+        show('menu', false);
+        lobby();
+      }
     }
   } else {
     acc += dt;
