@@ -1131,6 +1131,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     at: pc.Vec3;
     to: pc.Vec3;
     snap: boolean;
+    hid: number;
   }
   let panes: Pane[] = [];
   const layers: pc.Layer[] = [];
@@ -1426,8 +1427,8 @@ export function createScene(canvas: HTMLCanvasElement) {
     waterMat.setParameter('uWind', [Math.sin(S.windDir), -Math.cos(S.windDir)]);
     waterMat.setParameter('uGust[0]', gust);
   };
-  /** Shows these boats side by side, each in its part of the picture: left, bottom, width and height, from 0 to 1. None goes back to one view. */
-  function split(list: { boat: Boat; rect: [number, number, number, number] }[]) {
+  /** Shows these boats at once, each in its part of the picture: left, bottom, width and height, from 0 to 1. hid = how much of the top of its view is covered. None goes back to one view. */
+  function split(list: { boat: Boat; rect: [number, number, number, number]; hid: number }[]) {
     const same = panes.length === list.length && panes.every((p, i) => p.boat === list[i].boat);
     if (!same) {
       for (const p of panes) for (const e of [p.cam, p.ring, p.beam]) e.destroy();
@@ -1454,11 +1455,13 @@ export function createScene(canvas: HTMLCanvasElement) {
           at: new pc.Vec3(),
           to: new pc.Vec3(),
           snap: true,
+          hid: 0,
         };
       });
     }
     panes.forEach((p, i) => {
       p.cam.camera!.rect = new pc.Vec4(list[i].rect);
+      p.hid = list[i].hid;
     });
     cam.enabled = !panes.length;
   }
@@ -1485,6 +1488,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       p.cam.camera!.fov = 54 + 11 * zip;
       p.cam.setPosition(p.at);
       p.cam.lookAt(p.look);
+      if (p.hid) p.cam.rotateLocal(Math.atan(p.hid * Math.tan((p.cam.camera!.fov / 2) * D)) / D, 0, 0); // tip up, to center the boat in the part that shows
       const go = !S.free && y.started && y.leg < 3 * S.T.laps && !y.finish;
       p.ring.enabled = p.beam.enabled = go;
       if (go) {
