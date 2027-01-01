@@ -356,6 +356,11 @@ test('one person plays on a TV, with a phone as the controller', () =>
 
     // The lake can come back to the phone
     await bo.click('#rpause');
+    await bo.click('#more');
+    assert.match(
+      (await bo.locator('#techs').textContent())!,
+      /Delay.*Frames per secondNone here\. The TV draws the race/,
+    );
     await bo.click('#pad2');
     await bo.locator('#hud').waitFor();
     assert.equal(await bo.locator('#remote').isVisible(), false);

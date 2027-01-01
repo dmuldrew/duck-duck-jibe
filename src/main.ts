@@ -2170,14 +2170,14 @@ function details(): Stat[] {
       ['Times reconnected', `${drops}`],
     );
   }
-  // a phone that is only a controller draws nothing, so its frames say nothing
-  if (!remote)
-    list.push([
-      'Frames per second',
-      secs > 1 && worst
+  list.push([
+    'Frames per second',
+    remote
+      ? 'None here. The TV draws the race'
+      : secs > 1 && worst
         ? `${Math.round(frames / secs)} average, ${Math.round(1 / worst)} at worst`
         : 'Not measured yet',
-    ]);
+  ]);
   list.push(['Game version', __VERSION__]);
   return list;
 }
