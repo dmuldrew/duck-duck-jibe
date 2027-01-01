@@ -115,6 +115,7 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
 for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
   test(`letting go and steering again rolls the boat through the wind, on a ${name}`, () =>
     open(size, async page => {
+      await page.click('[data-level="advanced"]');
       await page.click('#start');
       await page.locator('#hud').waitFor();
       await page.evaluate(() => {
@@ -148,8 +149,8 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
 
 test('in the kid friendly version, lunch sets off by itself and nothing mentions beer', () =>
   open(DESK, async page => {
-    await page.click('#kids1');
-    assert.equal(await page.innerText('#kids1'), 'Kid friendly on');
+    await page.click('[data-level="kids"]');
+    assert.match(await page.innerText('#levelsay'), /^Fish and chips/);
     await page.click('#start');
     await page.waitForFunction(() => window.duck.S.kids && window.duck.S.t > -14);
     // it gets out of trouble quickly, so keep putting it back until the other news is over
@@ -181,7 +182,7 @@ test('in the kid friendly version, lunch sets off by itself and nothing mentions
     assert.match(await page.innerText('#award'), /^You also win: .+!$/);
     assert.equal(await page.locator('#list .prize').count(), 6);
     await page.reload(); // the choices are kept
-    await page.locator('#kids1[aria-pressed="true"]').waitFor();
+    await page.locator('[data-level="kids"][aria-pressed="true"]').waitFor();
     await page.locator('#kidhelp1[aria-pressed="false"]').waitFor();
   }));
 
@@ -271,6 +272,31 @@ test('the lessons, the rules and the leaderboards open', () =>
       await page.click(back);
       await page.locator('#menu').waitFor();
     }
+  }));
+
+test('the advanced lessons are on their own, and only follow the basics on the Advanced level', () =>
+  open(PHONE, async page => {
+    const through = async () => {
+      await page.click('#school1');
+      const seen = [];
+      for (let words = ''; words !== 'Start race' && words !== 'Done';) {
+        seen.push(await page.innerText('#sh'));
+        words = await page.innerText('#snext');
+        if (words === 'Next') await page.click('#snext');
+      }
+      return seen;
+    };
+    const basics = await through();
+    assert.ok(!basics.includes('Steal their wind'));
+    await page.click('#sadvanced');
+    assert.equal(await page.innerText('#scount'), '1 of 4');
+    assert.equal(await page.locator('#sneed').isVisible(), true);
+    await page.click('#sclose');
+    await page.click('[data-level="advanced"]');
+    const all = await through();
+    assert.equal(all.length, basics.length + 4);
+    assert.ok(all.includes('Steal their wind'));
+    assert.equal(await page.locator('#sneed').isVisible(), false);
   }));
 
 test('on the Cloudflare site, a finished race shows up for the next visitor', async () => {

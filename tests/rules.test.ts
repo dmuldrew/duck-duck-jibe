@@ -71,7 +71,7 @@ test('nobody is blamed for a bump at the west buoy', () => {
 
 /** Two boats side by side on the way to the bottom buoy, which they pass on their left. */
 function rounding() {
-  const { S, me, rival } = quiet();
+  const { S, me, rival } = quiet({ level: 'advanced' });
   const m = S.COURSE.marks[2];
   // `back` = meters short of the buoy, `right` = meters to the right of the straight line to it
   const at = (b: Boat, back: number, right: number, v = 4) => {
@@ -133,7 +133,7 @@ test('room ends when the boat that has it leaves the buoy, or when either boat t
 });
 
 test('boats zigzagging up to the top buoy on opposite sides get no room', () => {
-  const { S, me, rival } = quiet();
+  const { S, me, rival } = quiet({ level: 'advanced' });
   const m = S.COURSE.marks[0];
   put(me, m.x - 12, m.z + 18, 45, 4);
   put(rival, m.x + 12, m.z + 18, -45, 4);
@@ -143,7 +143,7 @@ test('boats zigzagging up to the top buoy on opposite sides get no room', () => 
 });
 
 test('there is no room at the buoys in Fowl Play', () => {
-  const { S } = quiet({ free: 180 });
+  const { S } = quiet({ free: 180, level: 'advanced' });
   run(S, 60);
   assert.ok(S.boats.every(b => !b.room.length && !b.zone));
 });

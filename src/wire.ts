@@ -1,5 +1,6 @@
 // How a race with friends travels: the server's copy of the lake as a flat list of values, and only the ones that changed are sent.
 // Both ends build the same race from the same seed, so the lists line up. worker/room.ts packs and sync.ts unpacks.
+import type { Level } from './levels.ts';
 import type {
   Beer,
   Boarder,
@@ -27,7 +28,7 @@ export type Act = (typeof DO)[keyof typeof DO];
 
 /** From the player's device to the room. */
 export type ToRoom =
-  /** night and kids = what a new room starts with. back = the connection was lost, so this device may still show a race that has ended since. */
+  /** night and level = what a new room starts with. back = the connection was lost, so this device may still show a race that has ended since. */
   | {
       k: 'hi';
       name: string;
@@ -36,15 +37,15 @@ export type ToRoom =
       easy: boolean;
       back?: boolean;
       night?: NightId;
-      kids?: boolean;
+      level?: Level;
     }
   /** Only wants to look on, instead of hi. make = a big screen setting up a game for others to join. */
-  | { k: 'watch'; make?: boolean; back?: boolean; night?: NightId; kids?: boolean }
+  | { k: 'watch'; make?: boolean; back?: boolean; night?: NightId; level?: Level }
   | { k: 'name'; name: string }
   /** Pick the night for the next race. Whoever can start one can do this. */
   | { k: 'night'; night: NightId }
   /** Fish and chips or beer, for the next race. The same people can change this. */
-  | { k: 'kids'; on: boolean }
+  | { k: 'level'; level: Level }
   /** Start a race, or Fowl Play. A screen can do this too, in a room set up from the watch page. */
   | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
@@ -65,10 +66,10 @@ export type ToPlayer =
       racing: boolean;
       tv: boolean;
       night: NightId;
-      kids: boolean;
+      level: Level;
     }
   /** free = seconds of Fowl Play, or 0 for a race. */
-  | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; kids: boolean; names: string[]; you: number }
+  | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; level: Level; names: string[]; you: number }
   /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
   | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
   /** What the player of boat b should know, for a screen that watches. */

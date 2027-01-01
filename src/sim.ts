@@ -188,7 +188,8 @@ function create(opt: RaceOptions = {}): Race {
     t: opt.free ? (friends ? -8 : -4) : -T.countdown, // friends need a moment to load
     free: opt.free || 0,
     night: opt.night ?? 'classic',
-    kids: !!opt.kids,
+    level: opt.level ?? 'normal',
+    kids: opt.level === 'kids',
     boats: [],
     ducks: [],
     gusts: [],
@@ -500,7 +501,7 @@ function create(opt: RaceOptions = {}): Race {
   // Stolen wind: sails leave a patch of weak wind straight downwind of them. It is strongest close behind, and widens and fades with distance.
   // A boat that is parked before the start, lying flat or done racing has no sail working, so it takes none.
   S.cover = (o, b) => {
-    if (o.hold || o.flat > 0 || o.finish) return 0;
+    if (S.level !== 'advanced' || o.hold || o.flat > 0 || o.finish) return 0;
     const ux = Math.sin(S.windDir);
     const uz = -Math.cos(S.windDir); // u points upwind
     const dx = b.x - o.x;
@@ -611,7 +612,7 @@ function create(opt: RaceOptions = {}): Race {
     }
   }
   function buoys() {
-    if (S.free) return;
+    if (S.free || S.level !== 'advanced') return;
     const racing = (b: Boat) => b.started && !b.finish && !(b.owe > 0) && b.leg < 3 * T.laps;
     const by = (b: Boat, m: Point) => Math.hypot(m.x - b.x, m.z - b.z) < ZONE;
     for (const b of S.boats) {
@@ -991,6 +992,7 @@ function create(opt: RaceOptions = {}): Race {
   // Roll tack: start the turn gently, then steer hard as the bow passes through the wind. The crew rocks the boat and that pushes it along.
   const pastWind = (b: Boat, way: number) => (wrap(b.h - S.windDir) / D) * way; // degrees the bow has turned past the wind, below zero before
   const turning = (b: Boat, way: number) =>
+    S.level === 'advanced' &&
     b.tackV > 1 &&
     b.twa < T.noGo &&
     (b.side !== way || S.t < b.tackEnd) && // not one that came close to the wind and is turning back

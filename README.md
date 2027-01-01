@@ -30,7 +30,7 @@ Got a game controller? Pair it and press a button. [Here's what the buttons do](
 
 ## Kid friendly
 
-Playing with kids? Turn on "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
+Playing with kids? Pick "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
 
 The boat also turns itself out of the wind when a young sailor gets stuck, a penalty is never more than one spin, and everybody wins a silly award at the end. Want to race without the help? Turn off "Kid help".
 
@@ -64,18 +64,23 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 - Drag the tiller to steer, and drag the water to look around.
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
 - To go upwind, sail along the edge of the red wedge on the dial.
-- The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
-- Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
 - When a strong gust hits, hold "ease sail" until it passes.
-- Steal wind: the water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
-- At a buoy, leave room for a boat on the inside, between you and the buoy. Get the inside first and the others leave room for you.
 
 ![How sailing works: zigzag to go upwind, because you can't sail straight at it. A sail that is too tight is slow, one that is just right is fast, and one that is too loose flaps](docs/pictures/how-sailing-works.svg)
 
 ![A boat with its spinnaker, mainsail, boom and tiller labeled, next to the wind dial and what its colors mean](docs/pictures/boat-anatomy.svg)
 
-![What the rings on the water mean, and five times you have to keep clear: wind from your left, side by side and nearer the wind, catching up, turning through the wind, and on the outside at a buoy](docs/pictures/who-keeps-clear.svg)
+![What the rings on the water mean, and five times you have to keep clear: wind from your left, side by side and nearer the wind, catching up, turning through the wind, and, on the Advanced level, on the outside at a buoy](docs/pictures/who-keeps-clear.svg)
+
+### Advanced
+
+"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to sail".
+
+- **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
+- **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
+- **Stealing wind.** The water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
+- **Room at the buoy.** At a buoy, leave room for a boat on the inside, between you and the buoy. Get the inside first and the others leave room for you.
 
 ### Keyboard
 
@@ -136,7 +141,7 @@ Play with up to three friends, or on a TV with your phones as the controllers. T
 
 The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. Their scores don't go on the leaderboards.
 
-"Kid friendly" is one setting for everyone in the game. A new game starts with the one on your start screen, and anyone can change it before a race. "Kid help" is your own: each player can turn off theirs before a race or while paused. With a controller on a TV, the small left button turns it on and off.
+Everyone in the game races on the same level: Kid friendly, Normal or Advanced. A new game starts with the one on your start screen, and anyone can change it before a race. "Kid help" is your own: each player can turn off theirs before a race or while paused. With a controller on a TV, the small left button turns it on and off.
 
 Every [race night](#pick-a-race-night) works here too. Tap "Race night" before you start, on a phone or on the TV, and everyone gets the same costumes, scenery, music and surprise. A new game starts on the night picked on your start screen, and "Play again" keeps it. The flamingo, Neptune and the ghost boat visit each player in turn.
 
@@ -207,6 +212,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
 | `src/sim.ts`       | The race: wind, boats, penalties, computer sailors, ducks, planes. No drawing, no page                             |
 | `src/nights.ts`    | Race nights such as Halloween, and the visitor each one brings                                                     |
+| `src/levels.ts`    | The three levels: Kid friendly, Normal and Advanced                                                                |
 | `src/types.ts`     | The shapes shared between files. Start here to see what a race is made of                                          |
 | `src/main.ts`      | Controls, on-screen instruments, messages, menus and the flow of a race                                            |
 | `src/pad.ts`       | Reads game controllers, in the normal game and on the TV                                                           |

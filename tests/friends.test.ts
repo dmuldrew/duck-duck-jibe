@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rolled } from '../src/helm.ts';
+import type { Level } from '../src/levels.ts';
 import { create, wrap } from '../src/sim.ts';
 import { createSync, dressCrew, dressPeople } from '../src/sync.ts';
 import type { Sync } from '../src/sync.ts';
@@ -72,7 +73,7 @@ function world(delay: number, jitter = 0, n = 7) {
               easy: m.easy,
               night: m.night,
               free: m.free,
-              kids: m.kids,
+              level: m.level,
               friends: m.names.length - 1,
             });
             if (watch) dressPeople(S.boats, m.names);
@@ -109,13 +110,14 @@ function world(delay: number, jitter = 0, n = 7) {
   };
   return { run, player };
 }
-function start(delay: number, jitter = 0, fowl = false, night: NightId = 'classic', dice = 7) {
+function start(delay: number, jitter = 0, fowl = false, night: NightId = 'classic', dice = 7, level?: Level) {
   const w = world(delay, jitter, dice);
   const a = w.player('Ann');
   w.run(0.5, []);
   const b = w.player('Bo');
   w.run(1, []);
   if (night !== 'classic') b.send({ k: 'night', night });
+  if (level) a.send({ k: 'level', level });
   a.send({ k: 'go', fowl });
   w.run(1, [a, b]);
   assert.ok(a.sync && b.sync);
@@ -175,37 +177,35 @@ function tackGently(me: Boat, S: Race) {
 }
 
 test('a roll tack timed on your own device counts as just as good on the server', () => {
-  const { run, a, b } = start(80, 40);
+  const { run, a, b } = start(80, 40, false, 'classic', 7, 'advanced');
   a.steer = (me, sync, now) => {
     helm(me, sync, now, 0);
     tackGently(me, sync.S);
   };
-  run(90, [a, b]);
+  run(150, [a, b]);
   const mine = a.events.filter(e => e.type === 'roll' && e.b.you).length;
   assert.ok(mine >= 2, `${mine} rolls`);
   assert.equal(rolled(a.sync.me), 'Perfect roll tack!');
-  assert.equal(b.events.filter(e => e.type === 'roll').length, mine);
+  assert.equal(b.events.filter(e => e.type === 'roll' && e.b.name === 'Ann').length, mine);
 });
 
-test('bread, roll tacks and lunch deliveries all reach a friend in the same kid friendly race', () => {
+test('bread and lunch deliveries both reach a friend in the same kid friendly race', () => {
   const { run, player } = world(60, 30);
   const a = player('Ann');
   run(0.5, []);
   const b = player('Bo');
   run(1, []);
-  a.send({ k: 'kids', on: true });
+  a.send({ k: 'level', level: 'kids' });
   a.send({ k: 'go' });
   run(1, [a, b]);
   for (const p of [a, b])
     p.steer = (me, sync, now, wobble) => {
       helm(me, sync, now, wobble);
-      const { S } = sync;
-      tackGently(me, S);
-      if (S.canToss(me)) sync.act(DO.bread);
+      if (sync.S.canToss(me)) sync.act(DO.bread);
     };
   run(240, [a, b]);
   assert.ok(a.sync!.S.kids && b.sync!.S.kids);
-  for (const type of ['bread', 'roll', 'sent'] as const) {
+  for (const type of ['bread', 'sent'] as const) {
     const [mine, theirs] = [a, b].map(p => p.events.filter(e => e.type === type).length);
     assert.ok(mine > 0, `no ${type}`);
     assert.equal(mine, theirs, type);
@@ -367,7 +367,9 @@ test('a big screen can set up the game, and is still there for the next players'
   const tv = w.player('TV', true, true);
   tv.asleep = true;
   w.run(30, [tv]);
-  assert.deepEqual(tv.got, [{ k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic', kids: false }]);
+  assert.deepEqual(tv.got, [
+    { k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic', level: 'normal' },
+  ]);
   const again = w.player('TV2', true, true);
   w.run(1, [tv]);
   assert.deepEqual(again.got, [{ k: 'no', why: 'taken' }]);
@@ -383,7 +385,15 @@ test('a big screen can set up the game, and is still there for the next players'
     w.run(1, [tv]);
     assert.ok(tv.got.some(m => m.k === 'over'));
     const last = tv.got.at(-1)!;
-    assert.deepEqual(last, { k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic', kids: false });
+    assert.deepEqual(last, {
+      k: 'room',
+      crew: [],
+      you: -1,
+      racing: false,
+      tv: true,
+      night: 'classic',
+      level: 'normal',
+    });
     tv.got.length = 0;
   };
   play();
@@ -513,7 +523,7 @@ test('friends play Fowl Play on one clock, with one score that a late screen see
 
 for (const free of [0, 180])
   test(`everything that changes on the lake is sent, ${free ? 'in Fowl Play' : 'in a race'}`, () => {
-    const opt = { seed: 3, easy: true, night: 'classic', free, friends: 1, kids: true } as const;
+    const opt = { seed: 3, easy: true, night: 'classic', free, friends: 1, level: 'kids' } as const;
     const here = create(opt);
     const there = create(opt);
     for (const b of here.boats) if (b.human) b.robot = true;
@@ -652,14 +662,14 @@ test('a TV sets up a game on its own night, picks another, and plays again on it
 test('fish and chips or beer is for the whole room, and lunch gets delivered there too', () => {
   const { run, a, b } = start(40);
   assert.equal(a.sync.S.kids, false);
-  b.send({ k: 'kids', on: true });
+  b.send({ k: 'level', level: 'kids' });
   run(1, [a, b]);
-  assert.equal(a.got.filter(m => m.k === 'room').at(-1)!.kids, true);
+  assert.equal(a.got.filter(m => m.k === 'room').at(-1)!.level, 'kids');
   const w = world(40, 20);
   const ann = w.player('Ann');
   w.run(0.5, []);
   const bo = w.player('Bo');
-  ann.send({ k: 'kids', on: true });
+  ann.send({ k: 'level', level: 'kids' });
   w.run(1, []);
   ann.send({ k: 'go' });
   w.run(200, [ann, bo]);
@@ -674,7 +684,7 @@ test('each player can turn off their own kid help, and everyone sees the same aw
   const ann = w.player('Ann');
   w.run(0.5, []);
   const bo = w.player('Bo');
-  ann.send({ k: 'kids', on: true });
+  ann.send({ k: 'level', level: 'kids' });
   w.run(1, []);
   ann.send({ k: 'go', fowl: true });
   const { steer } = bo;

@@ -34,7 +34,7 @@ export const badTrim = (b: Boat, was: boolean) =>
 
 /** Zigzagging upwind: has the wind swung to let this boat point nearer to the buoy (1), or to push it further away (-1)? 0 when there is little in it, or on any other leg. was = the last answer, so it doesn't flicker. */
 export function shift(S: Race, b: Boat, was: number): number {
-  if (S.free || !b.started || b.finish || b.owe || b.twa < 33 || b.twa > 65) return 0;
+  if (S.level !== 'advanced' || S.free || !b.started || b.finish || b.owe || b.twa < 33 || b.twa > 65) return 0;
   const m = S.target(b);
   if (Math.abs(wrap(Math.atan2(m.x - b.x, b.z - m.z) - S.windDir)) > 52 * D) return 0;
   // The wind swings evenly either side of north. Further round to the side it's coming from is a help.

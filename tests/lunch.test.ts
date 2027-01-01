@@ -8,7 +8,7 @@ import { happened, put, quiet, run } from './helpers.ts';
 
 /** You, far from everyone, with lunch aboard and the seagull asleep. */
 function hungry(beer = 1, opt: RaceOptions = {}) {
-  const q = quiet({ kids: true, ...opt });
+  const q = quiet({ level: 'kids', ...opt });
   put(q.me, -60, 0, 90);
   Object.assign(q.me, { owe: 0, beer, help: false }); // without kid help, to have two spins to play with
   q.S.gull.t = 1e9;
@@ -108,7 +108,7 @@ test('the kid friendly version only changes the food, so beer never gets a deliv
   Object.assign(me, { owe: 360, beer: 1 });
   run(S, 1);
   assert.deepEqual([me.owe, me.beer], [360, 1], 'beer waits to be thrown');
-  const lunch = quiet({ kids: true, free: 180 });
+  const lunch = quiet({ level: 'kids', free: 180 });
   lunch.S.beers.push({ x: lunch.me.x, z: lunch.me.z, gone: 0, drop: 0, fall: 0 });
   run(lunch.S, 0.1);
   assert.equal(lunch.S.free, 210, 'in Fowl Play a basket adds 30 seconds');
@@ -117,7 +117,7 @@ test('the kid friendly version only changes the food, so beer never gets a deliv
 // ---- Kid help ----
 
 /** Stuck head to wind, stopped, with nobody steering. */
-function stuck(opt: RaceOptions = { kids: true }, off = 5) {
+function stuck(opt: RaceOptions = { level: 'kids' }, off = 5) {
   const q = quiet(opt);
   put(q.me, 0, 0, off);
   Object.assign(q.me, { v: 0, rudder: 0, rate: 0 });
@@ -126,7 +126,7 @@ function stuck(opt: RaceOptions = { kids: true }, off = 5) {
 
 test('kid help turns a stuck boat out of the wind, whichever side it is on', () => {
   for (const off of [5, -5]) {
-    const { S, me } = stuck({ kids: true }, off);
+    const { S, me } = stuck({ level: 'kids' }, off);
     run(S, 6);
     assert.ok(me.twa > 38, `still at ${me.twa}`);
     assert.equal(Math.sign(Math.sin(me.h - S.windDir)), Math.sign(off));
@@ -145,7 +145,7 @@ test('nobody else is turned: not with kid help off, and not in the game with bee
 });
 
 test('kid help lets you tack', () => {
-  const { S, me } = stuck({ kids: true }, 45);
+  const { S, me } = stuck({ level: 'kids' }, 45);
   me.v = 5;
   me.rudder = -1;
   run(S, 1.4);
@@ -181,7 +181,7 @@ test('computer boats still owe two', () => {
 // ---- Silly awards ----
 
 test('everybody wins something, and no two boats win the same thing', () => {
-  const S = create({ kids: true, seed: 3, friends: 1 });
+  const S = create({ level: 'kids', seed: 3, friends: 1 });
   const [a, b] = S.boats;
   for (const o of S.boats) witness(S, { type: 'hoist', b: o });
   witness(S, { type: 'eaten', b: a, owed: true });

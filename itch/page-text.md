@@ -39,7 +39,7 @@ A race takes about five minutes, and Fowl Play takes three to ten. Your best tim
 
 **Kid friendly**
 
-Playing with kids? Turn on "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
+Playing with kids? Pick "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
 
 The boat also turns itself out of the wind when a young sailor gets stuck, a penalty is never more than one spin, and everybody wins a silly award at the end. Want to race without the help? Turn off "Kid help".
 
@@ -65,12 +65,17 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Drag the tiller to steer, and drag the water to look around.
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
 - To go upwind, sail along the edge of the red wedge on the dial.
-- The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
-- Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
 - When a strong gust hits, hold "ease sail" until it passes.
-- Steal wind: the water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
-- At a buoy, leave room for a boat on the inside, between you and the buoy. Get the inside first and the others leave room for you.
+
+**Advanced**
+
+"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to sail".
+
+- **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
+- **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
+- **Stealing wind.** The water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
+- **Room at the buoy.** At a buoy, leave room for a boat on the inside, between you and the buoy. Get the inside first and the others leave room for you.
 
 **Keyboard**
 

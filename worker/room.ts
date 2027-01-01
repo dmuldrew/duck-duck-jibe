@@ -2,6 +2,8 @@
 // Nothing here is Cloudflare's own, so the tests can run it.
 import { reward, witness } from '../src/awards.ts';
 import { credit, deedOf } from '../src/deeds.ts';
+import { isLevel } from '../src/levels.ts';
+import type { Level } from '../src/levels.ts';
 import { isNight } from '../src/nights.ts';
 import { create } from '../src/sim.ts';
 import type { Boat, NightId, Race } from '../src/types.ts';
@@ -66,8 +68,8 @@ export function createRoom(
   let easy = true;
   /** For the next race. It stays until somebody picks another. */
   let night: NightId = 'classic';
-  /** Fish and chips instead of beer, for the next race. */
-  let kids = false;
+  /** Kid friendly, normal or advanced, for the next race. */
+  let level: Level = 'normal';
   let S: Race | null = null;
   let wire: Wire;
   let seed = 0;
@@ -93,7 +95,7 @@ export function createRoom(
     racing: racing(),
     tv: onTv(),
     night,
-    kids,
+    level,
   });
   const tellRoom = () => {
     seats.forEach((s, you) => say(s, roomFor(you)));
@@ -101,7 +103,7 @@ export function createRoom(
   };
   const start = (line: Line | null, you: number) => {
     if (!line) return;
-    show(line, { k: 'go', seed, easy, free, night: S!.night, kids: S!.kids, names, you });
+    show(line, { k: 'go', seed, easy, free, night: S!.night, level: S!.level, names, you });
     show(line, { k: 's', m: null, f: 1, n: tick, w: wire.diff(null, sent) });
   };
   const startSeat = (s: Seat) => start(s.line, wire.fleet.indexOf(s.boat!));
@@ -150,7 +152,7 @@ export function createRoom(
     seats = here;
     seed = (dice() * 1e9) | 0;
     free = fowl ? FOWL : 0;
-    S = create({ seed, easy, free, night, kids, friends: seats.length - 1 });
+    S = create({ seed, easy, free, night, level, friends: seats.length - 1 });
     S.boats[0].you = false; // nobody plays on this device
     names = seats.map(s => s.name);
     seats.forEach((s, i) => {
@@ -173,9 +175,9 @@ export function createRoom(
     tellRoom();
   };
 
-  const feed = (on: unknown) => {
-    if (typeof on !== 'boolean' || on === kids) return;
-    kids = on;
+  const pitch = (to: unknown) => {
+    if (!isLevel(to) || to === level) return;
+    level = to;
     tellRoom();
   };
 
@@ -202,7 +204,7 @@ export function createRoom(
       s.name = clean(m.name);
       tellRoom();
     } else if (m.k === 'night') choose(m.night);
-    else if (m.k === 'kids') feed(m.on);
+    else if (m.k === 'level') pitch(m.level);
     else if (m.k === 'go') go(now, m.fowl === true);
     else if (m.k === 'tell' && S && s.boat) {
       s.told = {
@@ -264,7 +266,7 @@ export function createRoom(
               line.close();
               if (hosted) tellRoom();
             } else if (m.k === 'night' && hosted) choose(m.night);
-            else if (m.k === 'kids' && hosted) feed(m.on);
+            else if (m.k === 'level' && hosted) pitch(m.level);
             else if (m.k === 'go' && hosted) go(now, m.fowl === true); // somebody at the TV pressed Play again
             return;
           }
@@ -274,7 +276,7 @@ export function createRoom(
             if (m.make) {
               hosted = true;
               night = isNight(m.night) ? m.night : 'classic';
-              kids = m.kids === true;
+              level = isLevel(m.level) ? m.level : 'normal';
               open(line, now);
               busy = now;
             }
@@ -304,7 +306,7 @@ export function createRoom(
             if (!seats.length) easy = m.easy !== false;
             if (m.make) {
               night = isNight(m.night) ? m.night : 'classic';
-              kids = m.kids === true;
+              level = isLevel(m.level) ? m.level : 'normal';
               open(line, now);
             }
             seat = {

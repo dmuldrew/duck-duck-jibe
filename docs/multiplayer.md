@@ -78,9 +78,9 @@ Phones ask to stay awake for as long as they are in a room on a TV. One that loc
 
 The room keeps the night for its next race (`night` in `worker/room.ts`). It starts with the one picked on the start screen of whoever set the room up. Anyone who can start a race can change it (`night` in `src/wire.ts`), and it stays until somebody does. One picked during a race counts for the next.
 
-Fish and chips or beer (`kids`, the "Kid friendly" switch) works the same way. It is for the whole room, because the delivery boats change the race.
+The level (`level`: kid friendly, normal or advanced, see `src/levels.ts`) works the same way. It is for the whole room, because everyone has to race by the same rules.
 
-Kid help (`help`, steering help and one-spin penalties) comes on with it, but each player can turn off their own. It travels with their moves, as flag 4, so the server and every phone agree about it. The silly awards (`src/awards.ts`) are handed out by the room, like the score.
+Kid help (`help`, steering help and one-spin penalties) comes on with the kid friendly level, but each player can turn off their own. It travels with their moves, as flag 4, so the server and every phone agree about it. The silly awards (`src/awards.ts`) are handed out by the room, like the score.
 
 Each device builds the night's scenery itself, so only the visitor has to be sent: where it is, what it has dropped, and whose turn it is (`GUEST` in `src/wire.ts`). That adds less than 2% to an update. A device moves the visitor along between updates but never decides when it comes or where a cannonball goes, because that takes the server's dice (`calm` in `src/sync.ts`).
 

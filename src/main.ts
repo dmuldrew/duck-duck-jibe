@@ -4,14 +4,14 @@ import { createBoard } from './board.ts';
 import type { BoardKind, Run } from './board.ts';
 import { findCloud } from './cloud.ts';
 import { reward, witness } from './awards.ts';
-import { createNightCards } from './cards.ts';
+import { createLevelButtons, createNightCards } from './cards.ts';
 import { LATE } from './committee.ts';
 import { DEEDS, boatOf, credit, deedOf, named, points, pts, sober } from './deeds.ts';
 import { CREAM, DUCK, INK, TACK, WIND, badTrim, drawDial, pen, shift, shouldTack } from './dial.ts';
 import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
 import {
-  KIDS,
+  LEVEL,
   NIGHT,
   PARTY,
   list,
@@ -20,7 +20,7 @@ import {
   linkTo,
   newCode,
   openLink,
-  ownKids,
+  ownLevel,
   ownNight,
   readCode,
   remember,
@@ -30,6 +30,8 @@ import {
 import type { Link } from './friends.ts';
 import { GENTLY, rolled } from './helm.ts';
 import { three } from './leaders.ts';
+import { LEVELS } from './levels.ts';
+import type { Level } from './levels.ts';
 import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
 import { NIGHTS, onNow } from './nights.ts';
@@ -92,8 +94,8 @@ let picked = NIGHTS[ownNight()];
 /** What the lake is dressed for. With friends it's the night they picked together. */
 let night = picked;
 let raceEasy = true;
-/** The kid friendly version, as picked on the start screen. S.kids says what the race being sailed has. */
-let kids = ownKids();
+/** The level picked on the start screen. S.level says what the race being sailed has. */
+let level = ownLevel();
 let S: Race;
 let me: Boat;
 let mode: 'menu' | 'race' | 'pause' | 'end' = 'menu';
@@ -552,6 +554,11 @@ const rules = (from: string) => {
   back = from;
   show(from, false);
   show('rules', true);
+  show('roomrule', S.level === 'advanced');
+  text(
+    'roomsay',
+    S.level === 'advanced' ? '' : 'It ignores room at the buoys, which only counts on the Advanced level.',
+  );
   $('rules').scrollTop = 0;
 };
 $('rules1').onclick = () => rules('menu');
@@ -1424,18 +1431,18 @@ const setKidHelp = (v: boolean) => {
 };
 for (const i of KIDHELP) $(i).onclick = () => setKidHelp(!kidHelp);
 setKidHelp(kidHelp);
-const setKids = (v: boolean) => {
-  kids = v;
-  store.set(KIDS, v ? '1' : '0');
-  press('kids1', v);
-  text('kids1', `Kid friendly ${v ? 'on' : 'off'}`);
-  show('kidhelp1', v);
-};
-$('kids1').onclick = () => {
-  setKids(!kids);
+const markLevel = createLevelButtons('level1', v => {
+  setLevel(v);
   menu(); // the boats behind the words change too
+});
+const setLevel = (v: Level) => {
+  level = v;
+  store.set(LEVEL, v);
+  markLevel(v);
+  text('levelsay', LEVELS[v].about);
+  show('kidhelp1', v === 'kids');
 };
-setKids(kids);
+setLevel(level);
 const penance = createPenance();
 const thinking = () => penance.thinking(me, autoSpin);
 const spinning = () => penance.spinning(me, autoSpin);
@@ -1451,7 +1458,7 @@ let gamepad: Pad | null = null;
 /** The last thing touched was a controller, so the words should be about that. */
 let padded = false;
 const padHow = () =>
-  `Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry${kids ? '' : ', gives a beer'} or throws bread. The top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim.`;
+  `Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry${level === 'kids' ? '' : ', gives a beer'} or throws bread. The top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim.`;
 const padSay = (t: string) => {
   for (const id of ['padsay1', 'padsay2']) {
     text(id, t);
@@ -2853,7 +2860,7 @@ function begin(robot: boolean, free = false, shared?: Go) {
     easy: raceEasy,
     night: night.id,
     free: free ? 180 : 0,
-    kids: shared ? shared.kids : link && crew ? crew.kids : kids,
+    level: shared ? shared.level : link && crew ? crew.level : level,
     friends: shared ? shared.names.length - 1 : 0,
   });
   sync = null;
@@ -2928,7 +2935,7 @@ $('fnight').onclick = () => {
   markNight(crew!.night);
   openNights(true);
 };
-$('fkids').onclick = () => link?.send({ k: 'kids', on: !crew!.kids });
+const markCrewLevel = createLevelButtons('flevel', level => link?.send({ k: 'level', level }));
 $('nback').onclick = () => openNights(false);
 window.duckNight = choose;
 /** Computer boats already under way, to sail behind the words. */
@@ -2992,7 +2999,7 @@ const teach = createSchool(
     if (end && at === 'menu') race();
     else show(at, true);
   },
-  () => S.kids,
+  () => S.level,
 );
 const school = (at: string) => {
   show(at, false);
@@ -3021,7 +3028,7 @@ const line = (r: Run, i: number) => {
   s.textContent = r.name;
   m.textContent =
     shown === 'black'
-      ? sober(r.why, kids) + (r.free ? ' (Fowl Play)' : '')
+      ? sober(r.why, level === 'kids') + (r.free ? ' (Fowl Play)' : '')
       : `${nth(r.place)} place${r.at ? ', ' + new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}${r.night in NIGHTS && r.night !== 'classic' ? ', ' + NIGHTS[r.night as NightId].name : ''}`;
   v.textContent = shown === 'black' ? points(r.pts) : mmss(r.time);
   s.append(m);
@@ -3367,13 +3374,12 @@ function drawFriends() {
   $<HTMLButtonElement>('fgo').disabled = !!link && (cut || here < (tv ? 1 : 2) || !!crew?.racing);
   show('ffowl', !!link);
   show('fnight', !!crew);
-  show('fkids', !!crew);
+  show('flevel', !!crew);
   if (crew) {
     text('fnight0', NIGHTS[crew.night].name);
-    press('fkids', crew.kids);
-    text('fkids', `Kid friendly ${crew.kids ? 'on' : 'off'}`);
+    markCrewLevel(crew.level);
   }
-  show('fkidhelp', !!crew?.kids);
+  show('fkidhelp', crew?.level === 'kids');
   $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
   text('fback', link ? 'Leave' : 'Back');
 }
@@ -3390,7 +3396,7 @@ function connect(code: string, make: boolean) {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
-        if (mode === 'menu' && (night.id !== m.night || S.kids !== m.kids)) backdrop();
+        if (mode === 'menu' && (night.id !== m.night || S.level !== m.level)) backdrop();
         typing = false;
         remember(code);
         stayOn();
@@ -3431,7 +3437,7 @@ function connect(code: string, make: boolean) {
       if (sailing) menu();
       if (mode === 'end') sync?.over();
       else {
-        if (night !== picked || S.kids !== kids) backdrop(); // the room was dressed for another one
+        if (night !== picked || S.level !== level) backdrop(); // the room was dressed for another one
         show('menu', false);
         show('friends', true);
       }

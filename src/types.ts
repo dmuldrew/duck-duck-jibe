@@ -1,5 +1,6 @@
 // The shapes shared between files. sim.ts builds a Race and moves it on; scene.ts and main.ts only read it.
 // Units: metres, seconds, radians. x = east, z = south. Heading 0 = north, clockwise positive.
+import type { Level } from './levels.ts';
 
 export type Vec3 = [x: number, y: number, z: number];
 /** A point as [x, y, z], where the length doesn't have to be checked. */
@@ -590,8 +591,8 @@ export interface RaceOptions {
   night?: NightId;
   /** Seconds of Fowl Play. 0 or missing = a normal race. */
   free?: number;
-  /** Fish and chips instead of beer, and a toy sailboat that delivers them. */
-  kids?: boolean;
+  /** Kid friendly, normal or advanced. Missing = normal. */
+  level?: Level;
   /** How many other people are sailing. They take the place of computer boats. */
   friends?: number;
 }
@@ -600,7 +601,9 @@ export interface Race {
   /** Seconds since the start signal. Negative during the countdown. */
   t: number;
   free: number;
-  /** The kid friendly version: fish and chips instead of beer. */
+  /** Advanced turns on stolen wind, room at the buoys, wind shifts and roll tacks. */
+  level: Level;
+  /** The kid friendly level: fish and chips instead of beer, and a toy sailboat that delivers them. */
   kids: boolean;
   /** The player on this device is always boats[0]. */
   boats: Boat[];

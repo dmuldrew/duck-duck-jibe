@@ -7,7 +7,7 @@ import { put, quiet } from './helpers.ts';
 
 /** Sailing upwind, with the wind swung some degrees and coming over one side: 1 = from the right, -1 = from the left. */
 function beat(swing: number, side: number, free = 0) {
-  const { S, me } = quiet({ free });
+  const { S, me } = quiet({ free, level: 'advanced' });
   put(me, 0, 60, swing - side * 45, 4);
   S.windDir = swing * D;
   me.twa = 45;

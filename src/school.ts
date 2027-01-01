@@ -1,5 +1,6 @@
 // The how-to page: short lessons, taught by a duck with opinions.
 import { $ } from './dom.ts';
+import type { Level } from './levels.ts';
 
 const C = '#fff4dc';
 const Y = '#ffc933';
@@ -49,6 +50,8 @@ interface Page {
   a: string;
   /** What the kid friendly version says or draws instead. */
   kids?: Partial<Page>;
+  /** Taught on its own, after the basics. */
+  advanced?: boolean;
 }
 const pages: Page[] = [
   {
@@ -156,6 +159,7 @@ const pages: Page[] = [
   },
   {
     h: 'Turn when the wind turns on you',
+    advanced: true,
     p: 'The wind slowly swings from side to side. As you zigzag upwind, your dial says "Helps" when it swings your way, so keep going. When it says "Hurts", make your next turn, because the same wind helps on the other side. Turning slows you down, so don\'t turn for every swing.',
     q: 'Bad wind is just good wind seen from the wrong side. Bread has no wrong side.',
     a:
@@ -169,6 +173,7 @@ const pages: Page[] = [
   },
   {
     h: 'Roll the boat as you turn',
+    advanced: true,
     p: 'Turning through the wind costs speed. To win some back, start gently, then steer hard when your tiller turns green. Your crew rocks the boat, the sail fans the air and you glide out faster. With keys, let go for a moment, then press again.',
     q: 'In real racing you may not come out faster than you went in. Somebody wrote a rule about wiggling.',
     a:
@@ -239,6 +244,7 @@ const pages: Page[] = [
   },
   {
     h: 'Steal their wind',
+    advanced: true,
     p: 'Your sails use up the wind, so the water just downwind of you goes calm. Put that pale patch over another boat and it slows down. If someone does it to you, turn until you are out of it.',
     q: 'It is completely legal. That is the part I respect.',
     a:
@@ -340,6 +346,7 @@ const pages: Page[] = [
   },
   {
     h: 'Get to the buoy on the inside',
+    advanced: true,
     p: 'Everyone passes the buoys on their left. Be nearer the buoy than the boat beside you when the first of you gets close, and it has to leave you room to turn. If you are on the outside or behind, you leave the room. Cutting in late does not count.',
     q: 'Same rule as bread. Get there first, on the inside, and look entitled.',
     a:
@@ -432,35 +439,45 @@ const pages: Page[] = [
   },
 ];
 
-/** kids says whether to teach the version with fish and chips. */
-export const createSchool = (el: HTMLElement, done: (from: string, finished: boolean) => void, kids: () => boolean) => {
+/** level says what to teach: the kid friendly one has fish and chips, and the advanced one goes on from the basics to the advanced lessons. */
+export const createSchool = (el: HTMLElement, done: (from: string, finished: boolean) => void, level: () => Level) => {
   let at = 0;
   let from = 'menu';
+  let advanced = false;
   const draw = () => {
-    const g = { ...pages[at], ...(kids() ? pages[at].kids : {}) };
-    const last = at === pages.length - 1;
+    const list = pages.filter(p => !!p.advanced === advanced);
+    const g = { ...list[at], ...(level() === 'kids' ? list[at].kids : {}) };
+    const last = at === list.length - 1;
+    const pro = level() === 'advanced';
     $('sart').innerHTML =
       `<rect width="320" height="170" fill="#2b7383"/>${line('M18 152q8-6 16 0t16 0M250 16q8-6 16 0t16 0M286 154q8-6 16 0', '#fff4dc33', 3)}${g.a}`;
     $('sh').textContent = g.h;
     $('sp').textContent = g.p;
     $('sq').textContent = g.q;
-    $('scount').textContent = `${at + 1} of ${pages.length}`;
-    $('sback').textContent = at ? 'Back' : 'Close';
-    $('snext').textContent = !last ? 'Next' : from === 'menu' ? 'Start race' : 'Done';
+    $('scount').textContent = `${at + 1} of ${list.length}`;
+    $('sback').textContent = at || advanced ? 'Back' : 'Close';
+    $('snext').textContent =
+      !last || (pro && !advanced) ? 'Next' : from === 'menu' && (pro || !advanced) ? 'Start race' : 'Done';
+    $('sneed').hidden = !advanced || pro;
+    $('sbasics').setAttribute('aria-pressed', String(!advanced));
+    $('sadvanced').setAttribute('aria-pressed', String(advanced));
     el.scrollTop = 0;
   };
-  const go = (d: number) => {
-    at += d;
-    if (at < 0) {
-      at = 0;
-      return done(from, false);
-    }
-    if (at >= pages.length) {
-      at = 0;
-      return done(from, true);
-    }
+  const open = (section: boolean, page = 0) => {
+    advanced = section;
+    at = page;
     draw();
   };
+  const go = (d: number) => {
+    const last = pages.filter(p => !!p.advanced === advanced).length - 1;
+    const pro = level() === 'advanced';
+    if (at + d < 0) return advanced ? open(false, pages.filter(p => !p.advanced).length - 1) : done(from, false);
+    if (at + d <= last) return open(advanced, at + d);
+    if (pro && !advanced) return open(true);
+    done(from, pro || !advanced); // the advanced lessons don't lead into a race where they wouldn't work
+  };
+  $('sbasics').onclick = () => open(false);
+  $('sadvanced').onclick = () => open(true);
   $('sduck').innerHTML = duck(60, 60, 1);
   $('sback').onclick = () => go(-1);
   $('snext').onclick = () => go(1);
@@ -469,12 +486,11 @@ export const createSchool = (el: HTMLElement, done: (from: string, finished: boo
     if (el.hidden) return;
     if (e.key === 'ArrowRight') go(1);
     else if (e.key === 'ArrowLeft') {
-      if (at) go(-1);
+      if (at || advanced) go(-1);
     } else if (e.key === 'Escape') done(from, false);
   });
   return (f: string) => {
     from = f;
-    at = 0;
-    draw();
+    open(false);
   };
 };

@@ -6,8 +6,8 @@ import { D, wrap } from '../src/sim.ts';
 import { happened, put, quiet, run } from './helpers.ts';
 
 /** Turns through the wind: gently at first, then hard once the bow is this many degrees past it. null = hard all the way. */
-function tack(at: number | null, set: object = {}, kids = false) {
-  const { S, me } = quiet({ kids });
+function tack(at: number | null, set: object = {}) {
+  const { S, me } = quiet({ level: 'advanced' });
   for (const g of S.gusts) g.k = 0;
   put(me, 0, 20, S.windDir / D - 45, 4);
   const up = () => me.x * Math.sin(S.windDir) - me.z * Math.cos(S.windDir);
@@ -53,7 +53,7 @@ test('swinging the tiller early or late gives less', () => {
 });
 
 test('with the keys, letting go and pressing again is a roll', () => {
-  const { S, me } = quiet();
+  const { S, me } = quiet({ level: 'advanced' });
   for (const g of S.gusts) g.k = 0;
   put(me, 0, 20, S.windDir / D - 45, 4);
   run(S, 1);
@@ -77,7 +77,7 @@ test('nobody rolls while spinning for a penalty or finished, and the computer ne
 });
 
 test('a boat that comes close to the wind and turns back has not rolled', () => {
-  const { S, me } = quiet();
+  const { S, me } = quiet({ level: 'advanced' });
   put(me, 0, 20, S.windDir / D - 45, 4);
   run(S, 1);
   for (let i = 0; i < 90 && me.twa > 15; i++) {

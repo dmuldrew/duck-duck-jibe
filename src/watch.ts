@@ -1,6 +1,6 @@
 // The page for a TV or laptop that everyone looks at: each player's view of the race, all at once. It only watches, so nothing here steers.
 import { points, pts } from './deeds.ts';
-import { createNightCards } from './cards.ts';
+import { createLevelButtons, createNightCards } from './cards.ts';
 import { badTrim, drawDial, shift } from './dial.ts';
 import { $ } from './dom.ts';
 import {
@@ -12,7 +12,7 @@ import {
   newCode,
   openLink,
   openWatch,
-  ownKids,
+  ownLevel,
   ownNight,
   readCode,
 } from './friends.ts';
@@ -176,7 +176,7 @@ $('wnight').onclick = () => {
   openNights(true);
   $('nights').scrollTop = 0;
 };
-$('wkids').onclick = () => link?.send({ k: 'kids', on: !crew!.kids });
+const markLevel = createLevelButtons('wlevel', level => link?.send({ k: 'level', level }));
 $('nback').onclick = () => openNights(false);
 
 /** Computer boats, for something to look at until the race starts. */
@@ -186,7 +186,7 @@ function idle() {
   views = [];
   $('views').replaceChildren();
   dress(crew?.night ?? ownNight());
-  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: night.id, kids: crew?.kids ?? ownKids() });
+  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: night.id, level: crew?.level ?? ownLevel() });
   Object.assign(S.boats[0], { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
   scene.load(S);
   window.duck = { S, scene };
@@ -195,7 +195,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
   if (sync?.seed === m.seed) return sync.fresh(); // the same race, after the connection came back
   dress(m.night);
   show('nights', false);
-  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: m.night, kids: m.kids, friends: m.names.length - 1 });
+  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: m.night, level: m.level, friends: m.names.length - 1 });
   dressPeople(S.boats, m.names);
   ended = false;
   sync = createSync(S, m.you, () => {}, m.seed);
@@ -241,7 +241,7 @@ function join(race: string, make = false) {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
-        if (!sync && (night.id !== m.night || S.kids !== m.kids)) idle();
+        if (!sync && (night.id !== m.night || S.level !== m.level)) idle();
         if (eager !== null && m.tv) sit(eager);
         eager = null;
         history.replaceState(null, '', `${location.pathname}?race=${race}`); // so a reload comes back to it
@@ -273,7 +273,7 @@ function join(race: string, make = false) {
       link = crew = null;
       snag = APART[why];
       show('nights', false);
-      if (sync || night.id !== ownNight() || S.kids !== ownKids()) idle();
+      if (sync || night.id !== ownNight() || S.level !== ownLevel()) idle();
       history.replaceState(null, '', location.pathname);
       words();
     },
@@ -454,8 +454,7 @@ function words() {
   show('wrow', !!crew?.tv && !crew.racing);
   if (crew) {
     text('wnight0', NIGHTS[crew.night].name);
-    text('wkids', `Kid friendly ${crew.kids ? 'on' : 'off'}`);
-    $('wkids').setAttribute('aria-pressed', String(crew.kids));
+    markLevel(crew.level);
   }
   text('wgo', done ? 'Play again' : 'Start race');
   text('wfowl', done && S.free ? 'Start race' : 'Fowl Play');

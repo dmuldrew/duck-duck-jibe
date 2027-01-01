@@ -1,4 +1,6 @@
 // The connection to a race with friends. worker/room.ts is the other end.
+import { isLevel } from './levels.ts';
+import type { Level } from './levels.ts';
 import { isNight } from './nights.ts';
 import type { NightId } from './types.ts';
 import type { No, ToPlayer, ToRoom } from './wire.ts';
@@ -54,14 +56,14 @@ export const ownNight = (): NightId => {
   }
 };
 
-/** Where a device keeps its choice between beer and fish and chips. */
-export const KIDS = 'duck-kids';
-/** The kid friendly version is picked on this device's start screen. */
-export const ownKids = () => {
+/** Where a device keeps the level picked on its start screen. */
+export const LEVEL = 'duck-level';
+export const ownLevel = (): Level => {
   try {
-    return localStorage.getItem(KIDS) === '1';
+    const id = localStorage.getItem(LEVEL);
+    return isLevel(id) ? id : 'normal';
   } catch {
-    return false; // private browsing
+    return 'normal'; // private browsing
   }
 };
 
@@ -121,7 +123,7 @@ export const openWatch = (rooms: string, code: string, make: NightId | null, on:
   dial(rooms, code, met => ({ k: 'watch', back: met, ...fresh(make, met) }), on);
 /** A room is only set up once, so not after the connection comes back. */
 const fresh = (night: NightId | null, met: boolean) =>
-  night && !met ? { make: true, night, kids: ownKids() } : { make: false };
+  night && !met ? { make: true, night, level: ownLevel() } : { make: false };
 
 /** hello is what to say first. It hears whether the room has let us in before. renew = connect again after the device was asleep. */
 function dial(rooms: string, code: string, hello: (met: boolean) => ToRoom, on: Hopes, renew = false): Link {

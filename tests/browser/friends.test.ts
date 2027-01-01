@@ -275,6 +275,8 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await bo.evaluate(() => localStorage.setItem('duck-pad', '1'));
     await bo.fill('#fname', 'Bo');
     await bo.click('#fgo');
+    await bo.click('#flevel [data-level="advanced"]');
+    await tv.locator('[data-level="advanced"][aria-pressed="true"]').waitFor();
     await bo.locator('#fgo:enabled', { hasText: 'Start race' }).click();
     await bo.locator('#remote').waitFor();
     assert.equal(await bo.locator('#hud').isVisible(), false);
@@ -502,8 +504,8 @@ test('friends pick a race night together, and each gets their own back afterward
     await bo.click('.night[data-id="pirate"]');
     await bo.locator('#friends').waitFor();
     await ann.locator('#fnight0', { hasText: 'Pirate night' }).waitFor();
-    await bo.click('#fkids');
-    await ann.locator('#fkids', { hasText: 'Kid friendly on' }).waitFor();
+    await bo.click('#flevel [data-level="kids"]');
+    await ann.locator('#flevel [data-level="kids"][aria-pressed="true"]').waitFor();
     await ann.click('#fkidhelp'); // only for the one who pressed it
     assert.equal(await ann.innerText('#fkidhelp'), 'Kid help off');
     assert.equal(await bo.innerText('#fkidhelp'), 'Kid help on');
@@ -533,8 +535,8 @@ test('a TV picks a race night, shows it in every view, and keeps it when they pl
     await tv.click('#wnight');
     await tv.click('.night[data-id="holiday"]');
     await tv.locator('#wnight0', { hasText: 'Holiday lights' }).waitFor();
-    await tv.click('#wkids');
-    await tv.locator('#wkids', { hasText: 'Kid friendly on' }).waitFor();
+    await tv.click('[data-level="kids"]');
+    await tv.locator('[data-level="kids"][aria-pressed="true"]').waitFor();
     crew(room, 'Ann', 'join');
     crew(room, 'Bo', 'join');
     for (const words of ['Fowl Play', 'Play again']) {

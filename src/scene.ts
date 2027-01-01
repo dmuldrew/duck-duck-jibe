@@ -2079,7 +2079,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       lees.forEach((l, i) => {
         const b = S.boats[i];
         if (!b) return void (l.e.enabled = false);
-        const idle = b.hold || b.flat > 0 || b.finish;
+        const idle = S.level !== 'advanced' || b.hold || b.flat > 0 || b.finish;
         const d = Math.min(...people.map(p => Math.hypot(p.x - b.x, p.z - b.z)));
         const robs = S.boats.some(o => o.thief === b && o.shade > 0.12 && (people.includes(o) || people.includes(b)));
         l.show += ((idle ? 0 : clamp((75 - d) / 20, 0, 1)) - l.show) * Math.min(1, dt * 3);

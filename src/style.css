@@ -873,6 +873,24 @@ button:active {
   border-radius: 14px;
   padding: 4px;
 }
+/* three levels side by side, even on a narrow phone */
+.levels {
+  margin-top: 10px;
+}
+.seg button[data-level] {
+  padding-inline: clamp(8px, 2.6vw, 16px);
+}
+#flevel,
+#wlevel {
+  justify-self: center;
+}
+#stabs {
+  justify-self: start;
+}
+#sneed {
+  margin-top: 8px;
+  font-weight: 700;
+}
 .seg button {
   background: none;
   color: var(--cream);
@@ -1107,6 +1125,19 @@ button:active {
 .panel .row button[aria-pressed='true'],
 #menu .row button[aria-pressed='true'] {
   background: var(--duck);
+}
+.panel .seg {
+  background: #17303a1f;
+}
+.panel .seg button {
+  color: var(--ink);
+}
+.panel .seg button[aria-pressed='true'] {
+  background: var(--duck);
+}
+#menu #levelsay {
+  margin: 0;
+  align-self: center;
 }
 #menu .seg button[aria-pressed='true'] {
   background: var(--cream);
@@ -2230,6 +2261,16 @@ button:active {
   }
   #snav {
     grid-column: 1/-1;
+  }
+  #stext {
+    grid-area: 1/2 / span 2;
+  }
+  #stabs {
+    padding: 2px;
+  }
+  #stabs button {
+    min-height: 34px;
+    padding-block: 4px;
   }
   #snext,
   #sback {

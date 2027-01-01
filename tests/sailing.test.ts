@@ -98,7 +98,7 @@ test('every boat stays on the lake for a whole race', () => {
 });
 
 test('a boat just upwind takes some of your wind, and turning out of its shadow gets it back', () => {
-  const { S, me, rival } = quiet();
+  const { S, me, rival } = quiet({ level: 'advanced' });
   S.gusts.length = 0;
   /** Your wind after three seconds with the other boat held in one place, measured downwind and sideways from it. */
   const after = (down: number, side: number) => {
@@ -130,7 +130,7 @@ test('a boat just upwind takes some of your wind, and turning out of its shadow 
 
 test('a boat in a wind shadow sails slower', () => {
   const speed = (near: boolean) => {
-    const { S, me, rival } = quiet();
+    const { S, me, rival } = quiet({ level: 'advanced' });
     S.gusts.length = 0;
     put(me, -60, 20, 90, 4);
     for (let i = 0; i < 300; i++) {
