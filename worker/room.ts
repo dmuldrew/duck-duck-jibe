@@ -421,7 +421,8 @@ export function createRoom(
       const all = wire.pack();
       const e = S.events.map(wire.tell);
       S.events.length = 0;
-      const rest = JSON.stringify({ n: tick, w: wire.diff(sent, all), ...(e.length ? { e } : {}) }).slice(1);
+      const o = Math.max(0, Math.round(now - t0 - tick / 0.06));
+      const rest = JSON.stringify({ n: tick, o, w: wire.diff(sent, all), ...(e.length ? { e } : {}) }).slice(1);
       sent = all;
       for (const s of seats)
         if (s.boat) {

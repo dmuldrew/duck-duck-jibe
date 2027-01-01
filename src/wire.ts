@@ -89,12 +89,13 @@ export type ToPlayer =
   /** free = seconds of Fowl Play, or 0 for a race. */
   | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; level: Level; names: string[]; you: number }
   /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes.
-   *  p = the last moves heard, to measure the delay with. d = each player's delay in milliseconds, for a screen that watches, when one changed. */
+   *  o = milliseconds from that step to sending this. p = the last moves heard, to measure the delay with. d = each player's delay in milliseconds, for a screen that watches, when one changed. */
   | {
       k: 's';
       m: number | null;
       f?: 1;
       n: number;
+      o?: number;
       w: unknown[];
       e?: unknown[];
       p?: Echo;

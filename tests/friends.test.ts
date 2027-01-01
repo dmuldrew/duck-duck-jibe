@@ -199,7 +199,7 @@ test('a paused player can keep measuring, and the boat still sails itself', () =
   run(20, [a, b], () => a.sync.ask(a.now()));
   assert.ok(a.sent - was >= 4 && a.sent - was <= 5, `${a.sent - was} messages in 20 seconds`);
   assert.ok(Math.abs(a.sync.meter.delay()! - sailing) <= 20, `${a.sync.meter.delay()} and ${sailing}`);
-  assert.ok(a.sync.meter.jumps()! < 40);
+  assert.ok(a.sync.meter.jumps()! < 20 && a.sync.meter.jumps(true)! < 20); // this network is even, apart from the frames
   assert.equal(b.sync.S.boats.find(q => q.name === 'Ann')!.robot, true);
   a.asleep = false;
   run(2, [a, b]);

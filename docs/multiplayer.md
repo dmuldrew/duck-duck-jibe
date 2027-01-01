@@ -118,7 +118,9 @@ The pause screen shows how long messages take to reach the room and come back (`
 
 When its delay changes, a device adds it to its next moves or ping (`d`), at most every two seconds. The room passes it on to the screens that watch, and a TV shows it next to the player's name. It turns pink from 200 ms.
 
-Steadiness is how unevenly the room's updates arrive. The room sends 15 a second to everyone, paused or not, so that needs no messages at all.
+Steadiness is how unevenly the room's updates arrive. The room sends 15 a second to everyone, paused or not, so that needs no messages at all. Each update also says how long after its step it was sent (`o`), because a step is rounded to a sixtieth of a second and that alone looked like 13 ms of unevenness.
+
+The pause screen shows the last ten seconds of sailing, with a word for it, and how it is during the pause on a line of its own. The second can be much higher on a phone or tablet. We think that is because a device that sends almost nothing rests its Wi-Fi between updates, so they come in bunches.
 
 ## Rules of the road
 

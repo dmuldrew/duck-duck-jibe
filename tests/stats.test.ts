@@ -132,10 +132,15 @@ test('the delay follows a connection that gets worse during a pause', () => {
 test('steadiness comes from how evenly updates arrive, not how late they are', () => {
   const uneven = (wobble: number) => {
     const m = createMeter();
-    for (let i = 0; i < 100; i++) m.came(i * 4, 500 + (i * 4000) / 60 + (i % 2) * wobble);
+    for (let i = 0; i < 100; i++) m.came(i * 4, i % 3, 500 + (i % 3) + (i * 4000) / 60 + (i % 2) * wobble, false);
     return m.jumps();
   };
   assert.equal(createMeter().jumps(), null);
   assert.equal(uneven(0), 0);
   assert.equal(uneven(80), 80);
+  // a pause doesn't change what sailing was like
+  const m = createMeter();
+  for (let i = 0; i < 60; i++) m.came(i * 4, 0, (i * 4000) / 60, false);
+  for (let i = 60; i < 120; i++) m.came(i * 4, 0, (i * 4000) / 60 + (i % 2) * 90, true);
+  assert.deepEqual([m.jumps(), m.jumps(true)], [0, 90]);
 });

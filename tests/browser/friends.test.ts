@@ -362,7 +362,7 @@ test('one person plays on a TV, with a phone as the controller', () =>
     // The lake can come back to the phone
     await bo.click('#rpause');
     await bo.click('#more');
-    await bo.waitForFunction(() => document.querySelector('#techs dd')!.textContent!.includes(' ms)'));
+    await bo.waitForFunction(() => document.querySelector('#techs dd')!.textContent!.includes('\u00a0ms)'));
     const pings = heard.filter(k => k === 'ping').length;
     await bo.waitForTimeout(5500);
     assert.ok(heard.filter(k => k === 'ping').length > pings);

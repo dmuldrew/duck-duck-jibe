@@ -68,6 +68,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
   };
 
   const meter = createMeter();
+  let idle = false; // paused, so this device sends no moves
   let asks = 0;
   let askedAt = -Infinity;
   const stats = { n: 0, sum: 0, worst: 0, others: 0, delay: 0 };
@@ -156,7 +157,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
       if (m.f) inbox.length = 0;
       inbox.push(m);
       heard = now;
-      meter.came(m.n, now);
+      meter.came(m.n, m.o ?? 0, now, idle);
       if (m.p) meter.heard(m.p, now);
       live = true;
       starts.push(m.n - now * 0.06);
@@ -197,6 +198,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     /** Moves everything on to now. With steering false the boat sails itself. Returns what the server says happened. */
     frame(now: number, steering: boolean): RaceEvent[] {
       const hands = { rudder: me.rudder, sheet: me.sheet, easing: me.easing, auto: me.auto, help: me.help };
+      idle = !steering;
       const dt = Math.min((now - (last || now)) / 1000, 0.25);
       last = now;
       undress();

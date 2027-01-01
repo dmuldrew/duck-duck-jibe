@@ -2153,7 +2153,7 @@ const tiles = (id: string, list: Stat[]) =>
       const dt = document.createElement('dt');
       const dd = document.createElement('dd');
       dt.textContent = label;
-      dd.textContent = value;
+      dd.textContent = value.replace(/\(.*\)/, s => s.replaceAll(' ', '\u00a0')); // what is in brackets stays on one line
       box.append(dt, dd);
       return box;
     }),
@@ -2164,9 +2164,11 @@ function details(): Stat[] {
   if (sync) {
     const delay = sync.meter.delay();
     const jumps = sync.meter.jumps();
+    const now = sync.meter.jumps(true);
     list.push(
       ['Delay', delay === null ? 'Not measured yet' : `${speedy(delay)} (${delay} ms)`],
       ['Steadiness', jumps === null ? 'Not measured yet' : `${steady(jumps)} (varies by ${jumps} ms)`],
+      ['Steadiness while paused', now === null ? 'Measuring' : `Varies by ${now} ms`],
       ['Times reconnected', `${drops}`],
     );
   }
