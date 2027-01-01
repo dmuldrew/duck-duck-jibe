@@ -8,11 +8,11 @@ The one idea behind it all: **what happens in the race doesn't depend on the scr
 
 ![Your steering goes to the lake, which moves on in 60 small steps a second. The lake's positions become the picture, and what happened on it becomes words, sound and scores.](pictures/solo-race.svg)
 
-- **Steering.** `main.ts` reads touch, mouse and keys, and `pad.ts` reads game controllers. They only set what your hands are doing, such as the tiller and the sail.
-- **The lake.** `sim.ts` moves everything on by 1/60 of a second at a time: wind, boats, ducks, planes, penalties and the computer sailors. `nights.ts` adds the visitor that each race night brings. The same seed always gives the same race.
+- **Steering.** `main.ts` reads touch, mouse and keys, and `pad.ts` reads game controllers. They only set what your hands are doing, such as the tiller and the sail. `aim.ts` moves the ring that aims bread, for all of them.
+- **The lake.** `sim.ts` moves everything on by 1/60 of a second at a time: wind, boats, ducks, planes, bread, penalties and the computer sailors. `nights.ts` adds the visitor that each race night brings. `levels.ts` names the three levels, which change some of the rules. The same seed always gives the same race.
 - **The picture.** `scene.ts` looks at where everything is and draws it with [PlayCanvas](https://playcanvas.com). It never changes the race.
 - **Words and sound.** When something happens, `sim.ts` adds an event to a list, such as `duck`, `bump` or `finish`. `main.ts` turns each one into a message, a sound and points. `effects.ts` has the short sounds, `music.ts` the tunes, `ambience.ts` the lake and `quack.ts` the ducks.
-- **Scores.** `board.ts` keeps them on your device. On the main site, `cloud.ts` also sends the good ones to the shared leaderboards in `worker/scores.ts`. The game carries on without those if they can't be reached.
+- **Scores.** `board.ts` keeps them on your device. On the main site, `cloud.ts` also sends the good ones to the shared leaderboards in `worker/scores.ts`. The game carries on without those if they can't be reached. `deeds.ts` has the black duck points, and `awards.ts` the silly awards for Kid friendly races.
 
 Fowl Play is the same lake with a clock and without the penalties.
 
