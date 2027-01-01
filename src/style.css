@@ -787,6 +787,13 @@ button:active {
   min-height: 44px;
   font-size: 15px;
 }
+#bread {
+  justify-self: start;
+  background: #f6dfae;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 13px;
+}
 #auto {
   justify-self: end;
   font-size: 14px;
@@ -2074,6 +2081,12 @@ button:active {
   }
   .ctl {
     width: calc(50% - 52px);
+  }
+  /* above the tips and the readouts, by the right thumb */
+  #bread {
+    position: fixed;
+    right: 10px;
+    bottom: calc(222px + env(safe-area-inset-bottom));
   }
   #debt {
     top: auto;

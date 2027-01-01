@@ -1329,6 +1329,53 @@ export function createScene(canvas: HTMLCanvasElement) {
   const canMesh = can.mesh(dev);
   canMesh.incRefCount();
   const cans = Array.from({ length: 6 }, () => ({ e: add(new pc.MeshInstance(canMesh, bright)), air: false }));
+  // Bread: one giant slice with a crust and a domed top, so nobody can say they didn't see it
+  const toast = Solid();
+  {
+    const crumb = [244, 210, 146];
+    const crust = [138, 72, 28];
+    const edge: [number, number][] = [
+      [-1.15, -1.3],
+      [1.15, -1.3],
+      [1.2, 0.35],
+      [1.6, 0.75],
+      [1.5, 1.35],
+      [0.85, 1.7],
+      [-0.85, 1.7],
+      [-1.5, 1.35],
+      [-1.6, 0.75],
+      [-1.2, 0.35],
+    ];
+    edge.forEach(([x, y], i) => {
+      const [u, v] = edge[(i + 1) % edge.length];
+      const k = 0.84;
+      toast.quad([x, y, 0.24], [x, y, -0.24], [u, v, -0.24], [u, v, 0.24], crust);
+      for (const s of [1, -1]) {
+        const z = 0.24 * s;
+        const rim = [
+          [x, y, z],
+          [u, v, z],
+          [u * k, v * k, z],
+          [x * k, y * k, z],
+        ];
+        const fill = [
+          [0, 0, z],
+          [x * k, y * k, z],
+          [u * k, v * k, z],
+        ];
+        if (s < 0) {
+          rim.reverse();
+          fill.reverse();
+        }
+        toast.quad(rim[0], rim[1], rim[2], rim[3], crust);
+        toast.tri(fill[0], fill[1], fill[2], crumb);
+      }
+    });
+  }
+  const toastMesh = toast.mesh(dev);
+  toastMesh.incRefCount();
+  // Enough for four people's two slices each
+  const loaf = Array.from({ length: 8 }, () => ({ e: add(new pc.MeshInstance(toastMesh, bright)), air: false }));
   let boats: ReturnType<typeof makeBoat>[] = [];
   let ducks: DuckModel[] = [];
   let boarders: ({ p: Boarder } & ReturnType<typeof boarder>)[] = [];
@@ -1720,6 +1767,37 @@ export function createScene(canvas: HTMLCanvasElement) {
         const at = panes.length ? panes.reduce((a, p) => (far(p) < far(a) ? p : a)).at : cam.getPosition();
         e.setEulerAngles(0, Math.atan2(at.x - m.x, at.z - m.z) / D, 0);
         e.rotateLocal(Math.sin(q * 1.3 + i) * 4, 0, 7 + Math.cos(q * 1.1 + i) * 6);
+      }
+    });
+    loaf.forEach((o, i) => {
+      const s = S.slices[i];
+      o.e.enabled = !!s?.left;
+      if (!s?.left) return;
+      const u = clamp((S.t - s.at) / 0.8, 0, 1);
+      const air = u < 1;
+      if (o.air && !air)
+        for (let i = 0; i < 8; i++)
+          wake.list.push({
+            x: s.x + Math.sin(i * 0.785) * 1.2,
+            z: s.z + Math.cos(i * 0.785) * 1.2,
+            h: i * 0.785,
+            t: 0,
+            w: 1,
+          });
+      o.air = air;
+      const q = calm ? 0 : time;
+      const k = 0.35 + 0.65 * clamp(s.left / S.T.crumbs, 0, 1); // eaten away
+      o.e.setLocalScale(k, k, k);
+      if (air && s.by) {
+        o.e.setPosition(
+          s.by.x + (s.x - s.by.x) * u,
+          1.5 * (1 - u) + Math.sin(u * Math.PI) * 4,
+          s.by.z + (s.z - s.by.z) * u,
+        );
+        o.e.setEulerAngles(calm ? -50 : u * 670, 0, 0);
+      } else {
+        o.e.setPosition(s.x, 0.75 * k + Math.sin(q * 1.9 + i) * 0.1, s.z);
+        o.e.setEulerAngles(-38 + Math.sin(q * 1.4 + i) * 5, i * 50 + q * 14, 0); // turns slowly, so it shows from every side
       }
     });
     party.draw(dt, time);

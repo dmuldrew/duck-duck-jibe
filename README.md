@@ -18,6 +18,7 @@ Got a game controller? Pair it and press a button. [Here's what the buttons do](
 - Paddle boarders. They travel with dogs, a furious cat, mischievous otter, parrot companions, and a raccoon out there just living its best life.
 - A goose who has taken over somebody's board.
 - A seagull who steals beer and facilitates the chaos.
+- Bread. Everybody gets two slices a race. Throw one and the ducks gather behind you, in everybody's way.
 - A float plane. When the lights flash, get out of the lane.
 - The race committee. They can be bribed.
 
@@ -79,6 +80,7 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 | Spinnaker up or down           | K                   |
 | Say sorry                      | Space               |
 | Bribe the committee            | B                   |
+| Throw bread                    | F                   |
 | Look left and right            | Z and X             |
 | Look straight ahead again      | R                   |
 | Change the view                | C                   |
@@ -102,6 +104,7 @@ Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in 
 | Ease the sail in a gust (hold)                | Any shoulder button or trigger             |
 | Spinnaker up or down                          | Top or left button                         |
 | Say sorry, then give a beer to skip the spins | Bottom or right button                     |
+| Throw bread, when you owe nothing             | Bottom or right button                     |
 | Choose in menus                               | Bottom or right button                     |
 | Change the view (not on the TV)               | View or −                                  |
 | Pause (not on the TV)                         | Menu or +                                  |
@@ -115,7 +118,7 @@ Play with up to three friends, or on a TV with your phones as the controllers. T
 ![Party mode in three steps: open the watch page on the TV and press New game, scan the code with up to four phones, then start the race and steer by phone](docs/pictures/party-steps.svg)
 
 - **Invite friends.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
-- **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here". When the game ends, press "Play again" on any phone or on the TV. Nobody has to scan the code again.
+- **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry, give a beer or throw bread. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here". When the game ends, press "Play again" on any phone or on the TV. Nobody has to scan the code again.
 - **Game controllers on the TV.** Pair up to four with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed. [Joy-Cons](#joy-cons-on-the-tv) join in their own way.
 - **Join with a code.** Type the six letters from a friend or a TV.
 
@@ -138,6 +141,7 @@ In Chrome, one person can play with the pair, or two can share it. To play as on
 | Ease the sail in a gust (hold)                | SL, SR or ZL           | SL, SR or ZR            |
 | Spinnaker up or down                          | ▲ or ▶                 | B or Y                  |
 | Say sorry, then give a beer to skip the spins | ◀ or ▼                 | A or X                  |
+| Throw bread, when you owe nothing             | ◀ or ▼                 | A or X                  |
 
 A sideways Joy-Con stays on auto trim.
 

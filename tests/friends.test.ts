@@ -475,6 +475,7 @@ for (const free of [0, 180])
         S.gangs,
         S.gusts,
         S.beers,
+        S.slices,
         [S.gull],
         [S.goose],
         [S.plane],

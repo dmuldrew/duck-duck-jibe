@@ -26,8 +26,9 @@ export function createHelm() {
         sheet = clamp(sheet + pad.trim * dt * 0.7, 0, 1);
       }
       if (pad.hit.has('auto')) auto = !auto;
-      if (pad.hit.has('sorry') && b.owe) {
-        if (!b.sorry) act = DO.sorry;
+      if (pad.hit.has('sorry')) {
+        if (!b.owe) act = S.canToss(b) ? DO.bread : DO.none;
+        else if (!b.sorry) act = DO.sorry;
         else if (b.beer && penance.settled()) act = DO.bribe;
       }
       if (pad.hit.has('kite') && !b.owe) act = b.kiteOn ? DO.drop : DO.hoist;
@@ -104,6 +105,13 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
     return say(b.boom > bestBoom(b.twa) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.');
   const t = news(S, b);
   if (t || S.free) return say(t);
+  const thrown = S.slices.find(s => s.left && s.by && S.t < s.at + 4 && Math.hypot(s.x - b.x, s.z - b.z) < 70);
+  if (thrown)
+    return say(
+      thrown.by === b
+        ? 'Bread away! The ducks are coming.'
+        : `${thrown.by!.name} threw some bread. Watch out for ducks.`,
+    );
   if (!b.started && S.t > 0)
     return say(b.z < COURSE.line.z ? 'Go back below the line, then cross it.' : 'Cross the start line.');
   const leg = b.leg % 3;
@@ -111,5 +119,7 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   if (b.kiteOn && (!leg || (leg === 2 && Math.hypot(m.x - b.x, m.z - b.z) < 48))) return say('', 'Drop spinnaker');
   if (!b.kiteOn && !b.kite && leg && b.leg < 3 * S.T.laps && b.twa > 108 && S.canHoist(b))
     return say('', 'Hoist spinnaker');
+  if (b.bread === S.T.bread && S.canToss(b) && S.chased(b))
+    return say('Somebody is behind you.', 'Bottom button: throw bread');
   return say('');
 }
