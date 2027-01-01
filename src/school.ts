@@ -363,7 +363,7 @@ const sections = {
     {
       h: 'Roll the boat as you turn',
       p: 'Turning through the wind costs speed. To win some back, start gently, then steer hard when your tiller turns green. Your crew rocks the boat, the sail fans the air and you glide out faster. With keys, let go for a moment, then press again.',
-      q: 'In real racing you may not come out faster than you went in. Somebody wrote a rule about wiggling.',
+      q: 'It looks like the whole crew saw a spider. It is called technique.',
       a:
         wind(28, 18) +
         line('M124 144L150 118Q172 94 158 66L128 32', C, 4, '2 10') +
