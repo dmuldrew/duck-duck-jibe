@@ -1,4 +1,4 @@
-// The page for a TV or laptop that everyone looks at: each player's view of the race, side by side. It only watches, so nothing here steers.
+// The page for a TV or laptop that everyone looks at: each player's view of the race, all at once. It only watches, so nothing here steers.
 import { points, pts } from './deeds.ts';
 import { badTrim, drawDial } from './dial.ts';
 import { $ } from './dom.ts';
@@ -110,28 +110,28 @@ stir();
 const { unmaskedRenderer = '' } = scene.app.graphicsDevice as { unmaskedRenderer?: string };
 show('wslow', /swiftshader|llvmpipe|software|basic render/i.test(unmaskedRenderer));
 
-/** Rows of views that fill the screen: side by side on a wide one, one above the other on a tall one. A short last row is stretched. */
-function layout(n: number, wide: number): [x: number, y: number, w: number, h: number][] {
-  const cols = wide > 1 ? Math.ceil(Math.sqrt(n)) : Math.floor(Math.sqrt(n));
+/** Where each view goes, from 0 to 1. Up to three are as wide as the screen, one above the other. Four are two by two. */
+function layout(n: number): [x: number, y: number, w: number, h: number][] {
+  const cols = n > 3 ? 2 : 1;
   const rows = Math.ceil(n / cols);
-  return Array.from({ length: n }, (_, i) => {
-    const row = Math.floor(i / cols);
-    const mine = row === rows - 1 ? n - cols * row : cols;
-    return [(i % cols) / mine, row / rows, 1 / mine, 1 / rows];
-  });
+  return Array.from({ length: n }, (_, i) => [(i % cols) / cols, Math.floor(i / cols) / rows, 1 / cols, 1 / rows]);
 }
 function arrange() {
-  const places = layout(views.length, innerWidth / innerHeight);
+  const places = layout(views.length);
+  // In a stack, the clock hangs over the middle of the top view, where the wind arrow would be
+  const stacked = views.length === 2 || views.length === 3;
+  const clock = stacked ? $('wclock').offsetHeight / innerHeight : 0;
   scene.split(
     views.map(({ boat }, i) => {
       const [x, y, w, h] = places[i];
-      return { boat, rect: [x, 1 - y - h, w, h] };
+      return { boat, rect: [x, 1 - y - h, w, h], hid: y ? 0 : clock / h };
     }),
   );
   views.forEach(({ box }, i) => {
     const [x, y, w, h] = places[i].map(v => `${v * 100}%`);
     Object.assign(box.style, { left: x, top: y, width: w, height: h });
     box.classList.toggle('short', places[i][3] < 1);
+    box.classList.toggle('slim', views.length === 3);
     box.classList.toggle('top', !places[i][1]);
   });
 }
@@ -168,6 +168,8 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       return { boat, box, place, name, now, dial, off: false, note, act };
     });
   $('views').replaceChildren(...views.map(v => v.box));
+  show('wclock', true);
+  labels(); // the clock needs its words before it can be measured
   arrange();
   window.duck = { S, scene };
 }

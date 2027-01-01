@@ -1804,6 +1804,13 @@ button:active {
   padding: 1vmin 1.8vmin;
   font-size: clamp(16px, 3vmin, 44px);
 }
+/* Three views, one above the other, are too low for trouble to fit above the dial, so it goes beside it */
+@media (min-aspect-ratio: 1) {
+  .pane.slim .tell:has(.bad) {
+    right: calc(4.4vmin + clamp(76px, 15vmin, 220px));
+    max-width: calc(50% - 8.4vmin - clamp(76px, 15vmin, 220px));
+  }
+}
 #wfull {
   position: fixed;
   z-index: 5;

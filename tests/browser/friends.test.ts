@@ -194,6 +194,32 @@ test('a TV shows every player, with a code typed in', () =>
     await tv.locator('.pane').nth(3).waitFor();
   }));
 
+test('a TV stacks three wide views, with nothing on top of anything else', () =>
+  lake(async (site, visit, room) => {
+    const tv = await visit(new URL('watch', site).href);
+    await tv.setViewportSize({ width: 960, height: 540 });
+    await tv.click('#wnew');
+    await tv.locator('#wbig', { hasText: /./ }).waitFor();
+    const lines = PEOPLE.slice(0, 3).map(name => crew(room, name, 'join'));
+    lines[0].hear('{"k":"go"}', Date.now());
+    await tv.locator('.pane').nth(2).waitFor();
+    for (const line of lines) {
+      const t = 'Hit by the plane! Torn sail, two spins, and your 2 beers are in the lake.';
+      line.hear(JSON.stringify({ k: 'tell', t, act: 'Bottom button: so sorry!', bad: true }), Date.now());
+    }
+    await tv.locator('.pane .act:visible').nth(2).waitFor();
+    const box = async (q: string, i = 0) => (await tv.locator(q).nth(i).boundingBox())!;
+    const clock = await box('#wclock');
+    for (const i of [0, 1, 2]) {
+      const pane = await box('.pane', i);
+      assert.deepEqual([pane.x, pane.y, pane.width, pane.height].map(Math.round), [0, i * 180, 960, 180]);
+      const [tell, dial] = [await box('.pane .tell', i), await box('.pane canvas', i)];
+      assert.ok(tell.x + tell.width <= dial.x && tell.x > pane.width / 2);
+      assert.ok(tell.y + tell.height <= pane.y + pane.height);
+      if (!i) assert.ok(tell.y >= clock.y + clock.height);
+    }
+  }));
+
 test('a TV sets up a game, and a friend joins by typing its code', () =>
   lake(async (site, visit, room) => {
     const tv = await visit(new URL('watch', site).href);

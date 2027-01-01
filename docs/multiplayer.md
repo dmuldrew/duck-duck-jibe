@@ -27,7 +27,7 @@ flowchart TB
 
   B1["<b>Each friend's device</b><br/>The same game, with<br/>its own copy of the lake"]
 
-  D1["<b>A TV or laptop</b><br/>watch.ts: everyone's view,<br/>side by side"]
+  D1["<b>A TV or laptop</b><br/>watch.ts: everyone's view<br/>at once"]
 
   A2 -- "steering and sail trim,<br/>up to 20 times a second" --> C1
   C1 -- "what changed on the lake,<br/>15 times a second" --> A2
@@ -90,7 +90,7 @@ Chrome joins a left and a right Joy-Con into one controller. The panel asks what
 
 ## More views
 
-Up to four screens can watch one race. `scene.split` in `src/scene.ts` draws one view for each player, two to a row. The page expects a computer with a graphics chip: it starts at full quality, lowers the sharpness only if the frame rate drops, and says so when the browser is drawing without one.
+Up to four screens can watch one race. `scene.split` in `src/scene.ts` draws one view for each player. Two or three are as wide as the screen, one above the other, and four are two by two (`layout` in `src/watch.ts`). In a stack, the top camera tips up a little, so that the clock doesn't cover the wind arrow on the mast. The page expects a computer with a graphics chip: it starts at full quality, lowers the sharpness only if the frame rate drops, and says so when the browser is drawing without one.
 
 ## Joining
 
