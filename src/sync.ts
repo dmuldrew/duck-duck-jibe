@@ -11,6 +11,7 @@ type News = Extract<ToPlayer, { k: 's' }>;
 
 const STEP = 1 / 60;
 const AHEAD = 90; // steps to guess at most when the server goes quiet
+const ASK = 5000; // milliseconds between checks of the connection while paused
 const JUMP = 8; // metres: further than this is not a small slip, so don't slide
 const ANGLES = new Set(['h']);
 
@@ -67,6 +68,8 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
   };
 
   const meter = createMeter();
+  let asks = 0;
+  let askedAt = -Infinity;
   const stats = { n: 0, sum: 0, worst: 0, others: 0, delay: 0 };
 
   /** One step on a guess. Only the server hands out penalties and places, so none is ever shown and then taken back. */
@@ -153,6 +156,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
       if (m.f) inbox.length = 0;
       inbox.push(m);
       heard = now;
+      meter.came(m.n, now);
       if (m.p) meter.heard(m.p, now);
       live = true;
       starts.push(m.n - now * 0.06);
@@ -175,6 +179,15 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
       starts = [];
       spare = [];
       meter.fresh();
+    },
+    /** Checks the connection while this player is paused. Call it on every frame that somebody is looking at the numbers. */
+    ask(now: number) {
+      if (!live || now - askedAt < ASK) return;
+      askedAt = now;
+      const n = -++asks;
+      const d = meter.news(now);
+      send({ k: 'ping', n, ...(d === undefined ? {} : { d }) });
+      meter.sent(n, now);
     },
     act(a: Act) {
       acts.push(a);

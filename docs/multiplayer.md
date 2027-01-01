@@ -114,9 +114,11 @@ A race has a code of six letters. The link, the QR code (`src/qr.ts`) and Join w
 
 ## Measuring the delay
 
-The pause screen shows how long messages take to reach the room and come back (`src/meter.ts`). Nothing extra is sent for it, because messages count toward the daily allowance. Each update says which moves the room last heard and how long it held on to them (`p` in `src/wire.ts`), and the device takes that wait off. So nothing is measured while a player is paused, and the last numbers stay.
+The pause screen shows how long messages take to reach the room and come back (`src/meter.ts`). Nothing extra is sent for it during a race, because messages count toward the daily allowance. Each update says which moves the room last heard and how long it held on to them (`p` in `src/wire.ts`), and the device takes that wait off. A paused player sends no moves, so while Details is open on the pause screen the device sends a tiny `ping` every five seconds instead. It is answered and timed the same way, so the numbers compare, and it doesn't wake the boat from sailing itself.
 
-When its delay changes, a device adds it to its next moves (`d`), at most every two seconds. The room passes it on to the screens that watch, and a TV shows it next to the player's name. It turns pink from 200 ms.
+When its delay changes, a device adds it to its next moves or ping (`d`), at most every two seconds. The room passes it on to the screens that watch, and a TV shows it next to the player's name. It turns pink from 200 ms.
+
+Steadiness is how unevenly the room's updates arrive. The room sends 15 a second to everyone, paused or not, so that needs no messages at all.
 
 ## Rules of the road
 

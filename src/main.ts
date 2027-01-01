@@ -3849,7 +3849,10 @@ scene.app.on('update', (raw: number) => {
     S.events.length = 0;
   }
   stats.watch(dt);
-  if (mode === 'pause' && (redraw -= dt) <= 0) drawStats(); // friends race on, so this does too
+  if (mode === 'pause') {
+    if (!$('tech').hidden) sync?.ask(performance.now()); // only while somebody is looking
+    if ((redraw -= dt) <= 0) drawStats(); // friends race on, so this does too
+  }
   if (mode === 'menu' && me.finish) return menu();
   if (!remote) scene.draw(dt);
   if (mode === 'race') {

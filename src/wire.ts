@@ -66,6 +66,8 @@ export type ToRoom =
   | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. d = this device's delay, now and then. */
   | { k: 'in'; n: number; i: Move[]; d?: number }
+  /** Only to measure the delay, from a paused player. n counts down from -1, so it is never mistaken for a step. */
+  | { k: 'ping'; n: number; d?: number }
   /** For the TV, when this device is the controller: what to know now and what to press. */
   | { k: 'tell'; t: string; act: string; bad: boolean; aim?: Ring | null }
   | { k: 'bye' };

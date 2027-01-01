@@ -1,5 +1,10 @@
-// How long messages take to get to the room and back. It costs no messages of its own: the room's next update says which moves it last heard.
+// How long messages take to get to the room and back. The room's next update says which moves it last heard, so sailing needs no extra messages.
+// A paused player sends no moves, so the pause screen asks now and then instead. Both are timed the same way, so the numbers compare.
+// How steady it is comes from when the room's updates arrive. Those keep coming during a pause, so that costs nothing.
 const KEEP = 40; // about ten seconds of steering
+const LEAST = 3; // enough for a fair middle, however old they are
+const STALE = 20_000; // milliseconds
+const UPDATES = 150; // ten seconds of them
 const REPORT = 2000; // milliseconds between telling the room, so the TV can show it
 const SMALL = 5; // a smaller change isn't worth sending
 
@@ -8,14 +13,20 @@ export type Echo = [step: number, held: number];
 
 export function createMeter() {
   let out = new Map<number, number>();
-  let trips: number[] = [];
+  let trips: { ms: number; at: number }[] = [];
   let told = -1;
   let toldAt = -Infinity;
-  const at = (share: number) => {
-    const all = [...trips].sort((a, b) => a - b);
-    return all.length ? Math.round(all[Math.floor((all.length - 1) * share)]) : null;
+  /** For each update, how far it was behind its place in the race. Only the differences mean anything. */
+  let late: number[] = [];
+  const at = (list: number[], share: number) => {
+    const all = [...list].sort((a, b) => a - b);
+    return all.length ? Math.round(all[Math.round((all.length - 1) * share)]) : null;
   };
-  const delay = () => at(0.5);
+  const delay = () =>
+    at(
+      trips.map(t => t.ms),
+      0.5,
+    );
   return {
     /** Moves for this step have just been sent. Two lots for one step can't be told apart, so neither counts. */
     sent(step: number, now: number) {
@@ -26,17 +37,24 @@ export function createMeter() {
       const trip = now - out.get(step)! - held;
       for (const n of out.keys()) if (n <= step) out.delete(n);
       if (!Number.isFinite(trip)) return;
-      trips.push(Math.max(0, trip));
-      if (trips.length > KEEP) trips.shift();
+      trips.push({ ms: Math.max(0, trip), at: now });
+      // old ones make way, so a pause soon shows how things are now
+      while (trips.length > KEEP || (trips.length > LEAST && now - trips[0].at > STALE)) trips.shift();
+    },
+    /** The room's update for this step has just arrived. */
+    came(step: number, now: number) {
+      late.push(now - (step * 1000) / 60);
+      if (late.length > UPDATES) late.shift();
     },
     /** The connection dropped, so nothing on its way will be answered. */
     fresh() {
       out = new Map();
+      late = [];
     },
     /** There and back in milliseconds, or null before anything has been measured. */
     delay,
-    /** How much that jumps around, in milliseconds, leaving out the odd one. */
-    jumps: () => (trips.length < 8 ? null : at(0.9)! - at(0.1)!),
+    /** How unevenly updates arrive, in milliseconds, leaving out the odd one. */
+    jumps: () => (late.length < 30 ? null : at(late, 0.9)! - at(late, 0.1)!),
     /** The delay, when it is time to tell the room about it. */
     news(now: number): number | undefined {
       const d = delay();

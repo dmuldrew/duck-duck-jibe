@@ -222,6 +222,12 @@ export function createRoom(
     S.step(1 / 60);
   }
 
+  /** Remembers what to answer in the next update, and the delay that the device measured. */
+  const time = (s: Seat, n: number, d: number | undefined, now: number) => {
+    s.echo = [n, now];
+    if (Number.isFinite(d)) s.delay = Math.max(0, Math.min(9999, Math.round(d!)));
+  };
+
   function hear(s: Seat, m: ToRoom, now: number) {
     if (m.k === 'name') {
       s.name = clean(m.name);
@@ -239,10 +245,11 @@ export function createRoom(
         aim: ringOf(m.aim),
       };
       for (const w of watchers) show(w, s.told);
-    } else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {
+    } else if (m.k === 'ping' && S && s.boat && Number.isInteger(m.n))
+      time(s, m.n, m.d, now); // still paused, so the boat goes on sailing itself
+    else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {
       s.heard = now;
-      s.echo = [m.n, now];
-      if (Number.isFinite(m.d)) s.delay = Math.max(0, Math.min(9999, Math.round(m.d!)));
+      time(s, m.n, m.d, now);
       // Only changes are sent, so a thumb that held still while the phone froze has to be remembered
       if (s.boat.robot && s.last) play(S, s.boat, [s.last[0], s.last[1], s.last[2], s.last[3], DO.none]);
       else if (s.boat.robot) Object.assign(s.boat, { robot: false, hold: false });

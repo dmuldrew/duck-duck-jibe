@@ -62,6 +62,7 @@ function world(delay: number, jitter = 0, n = 7) {
         later(up, () => line.hear(text, now));
       },
       drop: () => line.gone(now),
+      now: () => now,
     };
     const line = room.join({
       send: text =>
@@ -184,6 +185,25 @@ test('the delay is measured with the messages already being sent, and the TV hea
   ann.drop();
   w.run(1, [tv, late]);
   assert.deepEqual(tv.delays, [null]);
+});
+
+test('a paused player can keep measuring, and the boat still sails itself', () => {
+  const { run, a, b } = start(60);
+  run(15, [a, b]);
+  const sailing = a.sync.meter.delay()!;
+  a.asleep = true;
+  run(3, [a, b]);
+  const was = a.sent;
+  run(5, [a, b]);
+  assert.equal(a.sent, was); // nobody is looking at the numbers
+  run(20, [a, b], () => a.sync.ask(a.now()));
+  assert.ok(a.sent - was >= 4 && a.sent - was <= 5, `${a.sent - was} messages in 20 seconds`);
+  assert.ok(Math.abs(a.sync.meter.delay()! - sailing) <= 20, `${a.sync.meter.delay()} and ${sailing}`);
+  assert.ok(a.sync.meter.jumps()! < 40);
+  assert.equal(b.sync.S.boats.find(q => q.name === 'Ann')!.robot, true);
+  a.asleep = false;
+  run(2, [a, b]);
+  assert.equal(b.sync.S.boats.find(q => q.name === 'Ann')!.robot, false);
 });
 
 test('both devices agree with the server about the whole race', () => {

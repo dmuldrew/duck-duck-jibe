@@ -22,6 +22,8 @@ interface Trouble {
   cut(page: Page): void;
   mend(): void;
 }
+/** The kind of every message that reached the room. */
+const heard: string[] = [];
 /** Runs the Cloudflare site and one room, and hands over a way to open pages on it. */
 async function lake(
   play: (site: string, visit: (address: string) => Promise<Page>, room: Room, line: Trouble) => Promise<void>,
@@ -62,7 +64,10 @@ async function lake(
       if (dead === page) return void ws.close();
       sockets.set(page, ws);
       const line = room.join({ send: text => ws.send(text), close: () => void ws.close() });
-      ws.onMessage(text => line.hear(String(text), now()));
+      ws.onMessage(text => {
+        heard.push(JSON.parse(String(text)).k);
+        line.hear(String(text), now());
+      });
       ws.onClose(() => line.gone(now()));
     });
     await page.goto(address);
@@ -356,6 +361,15 @@ test('one person plays on a TV, with a phone as the controller', () =>
 
     // The lake can come back to the phone
     await bo.click('#rpause');
+    await bo.click('#more');
+    await bo.waitForFunction(() => document.querySelector('#techs dd')!.textContent!.includes(' ms)'));
+    const pings = heard.filter(k => k === 'ping').length;
+    await bo.waitForTimeout(5500);
+    assert.ok(heard.filter(k => k === 'ping').length > pings);
+    await bo.click('#more');
+    const shut = heard.filter(k => k === 'ping').length;
+    await bo.waitForTimeout(5500);
+    assert.ok(heard.filter(k => k === 'ping').length <= shut + 1); // one may have been on its way
     await bo.click('#more');
     assert.match(
       (await bo.locator('#techs').textContent())!,

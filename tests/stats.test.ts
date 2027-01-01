@@ -106,7 +106,6 @@ test('the meter leaves out the time a room waited, and moves it cannot tell apar
     m.heard([i, 50], i * 1000 + 130);
   }
   assert.equal(m.delay(), 80);
-  assert.equal(m.jumps(), 0);
   assert.equal(m.news(20_000), 80);
   assert.equal(m.news(30_000), undefined); // nothing new to say
   m.sent(20, 1000);
@@ -115,5 +114,28 @@ test('the meter leaves out the time a room waited, and moves it cannot tell apar
   m.sent(21, 1000);
   m.fresh();
   m.heard([21, 0], 9000);
-  assert.equal(m.jumps(), 0);
+  assert.equal(m.delay(), 80);
+});
+
+test('the delay follows a connection that gets worse during a pause', () => {
+  const m = createMeter();
+  let now = 0;
+  const trip = (n: number, ms: number, gap: number) => {
+    m.sent(n, (now += gap));
+    m.heard([n, 0], now + ms);
+  };
+  for (let i = 0; i < 100; i++) trip(i, 50, 250);
+  for (let i = 1; i <= 4; i++) trip(-i, 300, 5000);
+  assert.equal(m.delay(), 300);
+});
+
+test('steadiness comes from how evenly updates arrive, not how late they are', () => {
+  const uneven = (wobble: number) => {
+    const m = createMeter();
+    for (let i = 0; i < 100; i++) m.came(i * 4, 500 + (i * 4000) / 60 + (i % 2) * wobble);
+    return m.jumps();
+  };
+  assert.equal(createMeter().jumps(), null);
+  assert.equal(uneven(0), 0);
+  assert.equal(uneven(80), 80);
 });
