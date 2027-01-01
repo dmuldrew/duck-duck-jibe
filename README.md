@@ -21,6 +21,8 @@ Got a game controller? Pair it and press a button. [Here's what the buttons do](
 - A float plane. When the lights flash, get out of the lane.
 - The race committee. They can be bribed.
 
+![A map of the lake: the three buoys, the start line, the float plane lane, and where you might meet paddle boarders, a seagull, Jimothy, ducks, the goose and beer](docs/pictures/lake-map.svg)
+
 ![A yellow float plane about to take off across the course in front of your boat](itch/screenshot-3.png)
 
 ## Fowl Play
@@ -53,6 +55,10 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 - To go upwind, sail along the edge of the red wedge on the dial.
 - When a strong gust hits, hold "ease sail" until it passes.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
+
+![A boat with its spinnaker, mainsail, boom and tiller labeled, next to the wind dial and what its colors mean](docs/pictures/boat-anatomy.svg)
+
+![What the rings on the water mean, and four times you have to keep clear: wind from your left, side by side and nearer the wind, catching up, and turning through the wind](docs/pictures/who-keeps-clear.svg)
 
 ### Keyboard
 
@@ -196,6 +202,8 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `worker/`          | The Cloudflare site. `room.ts` runs races with friends, `scores.ts` the leaderboards and `door.ts` the daily limit |
 
 `sim.ts` moves the race on 60 times a second and lists what happened as events. `scene.ts` and `main.ts` read it to draw, make noise and talk to you, and never change where the boats go except through the controls. The same seed always gives the same race, which makes problems easy to repeat.
+
+[`docs/architecture.md`](docs/architecture.md) shows how it all fits together, in pictures.
 
 ## Good to know
 
