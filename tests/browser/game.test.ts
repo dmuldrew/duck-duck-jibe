@@ -95,13 +95,12 @@ test('in the kid friendly version, lunch sets off by itself and nothing mentions
     assert.equal(await page.innerText('#kids1'), 'Kid friendly on');
     await page.click('#start');
     await page.waitForFunction(() => window.duck.S.kids && window.duck.S.t > -14);
-    // it gets out of trouble quickly, so keep putting it back until the other news is over
-    await page.waitForFunction(() => {
+    await page.evaluate(() => {
       const { S } = window.duck;
       S.t = Math.max(S.t, 20);
-      Object.assign(S.boats[0], { started: true, x: -60, z: 0, rudder: 0, v: 0, rate: 0, h: S.windDir });
-      return document.querySelector('#say')!.textContent!.includes('Turning you out of the wind');
+      Object.assign(S.boats[0], { started: true, x: -60, z: 0, rudder: 0, v: 0, rate: 0, twa: 0, h: S.windDir });
     });
+    await page.waitForFunction(() => window.duck.S.boats[0].twa > 38); // kid help turned it out of the wind
     await page.evaluate(() => {
       const { S } = window.duck;
       S.t = 20;
