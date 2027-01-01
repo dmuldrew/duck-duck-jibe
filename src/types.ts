@@ -114,6 +114,8 @@ export interface Boat extends Point {
   held: number;
   /** Lunch was lost on the way, so this penalty has to be spun off. */
   unfed: boolean;
+  /** Kid help: the boat turns itself out of the wind, and never owes more than one spin. Each player can turn off their own. */
+  help: boolean;
   /** Degrees spun so far. */
   spun: number;
   still: number;
@@ -206,6 +208,9 @@ export interface Boat extends Point {
   wasAt?: number | null;
   did?: Record<string, number>;
   pts?: number;
+  /** Kid friendly: how often things happened to this boat, and the silly award it gets for them. */
+  tally?: Record<string, number>;
+  award?: string;
 }
 
 // ---- Everything else on the lake ----

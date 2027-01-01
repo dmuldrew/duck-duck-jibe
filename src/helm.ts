@@ -3,7 +3,7 @@
 import { TACK, shift, shouldTack } from './dial.ts';
 import type { Grip, Press } from './pad.ts';
 import { createPenance } from './penance.ts';
-import { COURSE, bestBoom, clamp, rollWorth } from './sim.ts';
+import { COURSE, bestBoom, clamp, helped, rollWorth } from './sim.ts';
 import type { Boat, Race } from './types.ts';
 import { DO } from './wire.ts';
 import type { Act, Move } from './wire.ts';
@@ -13,6 +13,7 @@ export function createHelm() {
   let rudder = 0;
   let sheet = 0;
   let auto = true;
+  let help = true;
   return {
     /** What the hands do now, as a move for the room. */
     move(S: Race, b: Boat, pad: Grip & { hit: Set<Press> }, dt: number): Move {
@@ -27,6 +28,7 @@ export function createHelm() {
         sheet = clamp(sheet + pad.trim * dt * 0.7, 0, 1);
       }
       if (pad.hit.has('auto')) auto = !auto;
+      if (pad.hit.has('view')) help = !help;
       if (pad.hit.has('sorry')) {
         if (!b.owe) act = S.canToss(b) ? DO.bread : DO.none;
         else if (!b.sorry) act = DO.sorry;
@@ -34,7 +36,7 @@ export function createHelm() {
       }
       if (pad.hit.has('kite') && !b.owe) act = S.canRoll(b) ? DO.roll : b.kiteOn ? DO.drop : DO.hoist;
       const three = (v: number) => Math.round(v * 1000) / 1000;
-      return [0, three(rudder), three(sheet), (pad.ease ? 1 : 0) + (auto ? 2 : 0), act];
+      return [0, three(rudder), three(sheet), (pad.ease ? 1 : 0) + (auto ? 2 : 0) + (S.kids && help ? 4 : 0), act];
     },
   };
 }
@@ -94,6 +96,7 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
       sideways
         ? 'The stick steers. Hold SL or SR to ease the sail in a gust.'
         : 'Left stick steers. Hold a shoulder button to ease the sail in a gust.',
+      S.kids && !sideways ? `Small left button: kid help ${b.help ? 'off' : 'on'}` : '',
     );
   if (b.finish) return say('');
   if (b.owe) {
@@ -120,7 +123,8 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   if (S.canRoll(b))
     return S.rollNow(b) ? say('', 'Top button: roll now!') : say('Turning through the wind. Get ready to roll.');
   if (S.t < b.rollT + 2.5) return say(rolled(b));
-  if (b.twa < 33) return say('Pointing into the wind. Turn until the sail fills.');
+  if (b.twa < 33)
+    return say(helped(b) ? 'Turning you out of the wind.' : 'Pointing into the wind. Turn until the sail fills.');
   if (!b.auto && b.power < 0.72)
     return say(b.boom > bestBoom(b.twa) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.');
   if (b.held)

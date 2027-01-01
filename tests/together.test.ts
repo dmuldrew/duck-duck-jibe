@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advice } from '../src/helm.ts';
-import { COURSE, create } from '../src/sim.ts';
+import { COURSE, D, create } from '../src/sim.ts';
 import { createWire } from '../src/wire.ts';
-import { put, quiet, run } from './helpers.ts';
+import { happened, put, quiet, run } from './helpers.ts';
 
 test('bread can be thrown while lunch is on its way, and a friend sees both', () => {
   const opt = { seed: 1, kids: true, friends: 1 };
@@ -38,4 +38,40 @@ test('stolen wind is no reason to turn away from a buoy you are rounding', () =>
   };
   assert.match(told(60), /stealing your wind/);
   assert.doesNotMatch(told(15), /stealing your wind/);
+});
+
+test('kid help that turns a stuck boat never asks for a roll, but a real turn can still be rolled', () => {
+  const { S, me } = quiet({ kids: true });
+  for (const g of S.gusts) g.k = 0;
+  put(me, 0, 20, S.windDir / D + 4, 0);
+  me.rudder = 0;
+  for (let i = 0; i < 600; i++) {
+    S.step(1 / 60);
+    assert.equal(S.canRoll(me), false);
+  }
+  assert.ok(me.twa > 33, 'still stuck');
+  put(me, 0, 20, S.windDir / D - 45, 4);
+  run(S, 1);
+  for (let i = 0; i < 240 && !S.rollNow(me); i++) {
+    me.rudder = me.twa > 30 ? 1 : 0; // lets go part of the way round
+    S.step(1 / 60);
+  }
+  assert.ok(S.roll(me));
+  assert.equal(happened(S, 'roll'), 1);
+});
+
+test('with kid help, a duck that came for your bread costs you one spin', () => {
+  const { S, me } = quiet({ kids: true });
+  const d = create({ seed: 1 }).ducks.find(d => !d.kids)!;
+  Object.assign(d, { x: 0, z: 0, rest: 1e9, trip: 1e9, play: 1e9 });
+  S.ducks.push(d);
+  put(me, 0, -20, 0);
+  me.hold = true;
+  assert.ok(S.toss(me));
+  run(S, 12);
+  me.hold = false;
+  put(me, d.x, d.z + 3, 0);
+  S.step(1 / 60);
+  assert.equal(me.owe, 360);
+  assert.equal(S.events.find(e => e.type === 'duck')!.by, me);
 });

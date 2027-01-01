@@ -167,6 +167,12 @@ function trimPower(boom: number, deg: number) {
 /** How well a roll tack goes, from 0 to 1, with the bow this many degrees past the wind. A little kinder after the wind than before, because a TV shows things late. */
 const rollWorth = (past: number) => clamp(1 - (past < 0 ? -past - 12 : past - 16) / 14, 0, 1);
 
+/** The most a boat can owe at once, in degrees: two spins, or one with kid help. */
+const most = (b: Boat) => (b.help ? 360 : 720);
+/** True when kid help is turning this boat out of the wind. It leaves anyone who is steering alone. */
+const helped = (b: Boat) =>
+  b.help && !b.robot && !b.finish && !b.hold && !b.owe && !b.part && !b.flat && b.twa < 43 && Math.abs(b.rudder) < 0.25;
+
 function create(opt: RaceOptions = {}): Race {
   const R = rng(opt.seed ?? 1);
   const G = rng((opt.seed ?? 1) + 7919); // the goose rolls its own dice, so it doesn't change the rest of the race
@@ -210,6 +216,7 @@ function create(opt: RaceOptions = {}): Race {
     owe: 0,
     held: 0,
     unfed: false,
+    help: false,
     spun: 0,
     still: 0,
     sorry: true,
@@ -294,6 +301,7 @@ function create(opt: RaceOptions = {}): Race {
       );
   });
   const people = S.boats.filter(b => b.human);
+  for (const b of people) b.help = S.kids;
 
   if (!S.free) for (const b of people) b.bread = T.bread;
   S.slices = people.flatMap(() =>
@@ -841,7 +849,7 @@ function create(opt: RaceOptions = {}): Race {
     s.on = false;
     if (owed) {
       if (!b.owe) b.spun = 0;
-      b.owe = Math.min(720, b.owe + b.held);
+      b.owe = Math.min(most(b), b.owe + b.held);
       b.held = 0;
       b.unfed = true;
     }
@@ -1150,6 +1158,13 @@ function create(opt: RaceOptions = {}): Race {
     if (S.t < b.dodgeT) b.rudder = clamp(wrap(b.dodgeH - b.h) * 2.6, -1, 1);
   }
 
+  /** Kid help: a little rudder away from the wind, for a boat that is stuck pointing into it with nobody turning it. */
+  function nudge(b: Boat) {
+    if (!helped(b)) return 0;
+    // a tack that is still swinging round carries on to the other side
+    const way = Math.abs(b.rate) > 6 * D ? b.rate : wrap(b.h - S.windDir) || b.side;
+    return Math.sign(way) * 0.6 * clamp((43 - b.twa) / 8, 0, 1);
+  }
   function move(b: Boat, dt: number) {
     robbed(b, dt);
     b.wind = S.windAt(b.x, b.z) * (1 - b.shade);
@@ -1229,7 +1244,7 @@ function create(opt: RaceOptions = {}): Race {
     const grip = 0.42 + 0.58 * clamp(b.v / 2.5, 0, 1); // some steering even when stopped, so nobody gets stuck
     b.rate +=
       (-b.side * b.tip * 11 * D +
-        (b.flat > 0 ? 0 : b.rudder) *
+        (b.flat > 0 ? 0 : b.rudder + nudge(b)) *
           T.turn *
           D *
           grip *
@@ -1467,7 +1482,7 @@ function create(opt: RaceOptions = {}): Race {
         const f = m < 0 || duty.rule === 18 || (m === 0 && duty.rule === 10) ? duty.give : null;
         const hard = shut > T.crash;
         if (f) {
-          f.owe = hard ? 720 : 360;
+          f.owe = hard ? most(f) : 360;
           f.spun = 0;
         } // a proper crash costs double
         emit('bump', { a, b, fault: f, rule: duty.rule, hard, shut });
@@ -1519,7 +1534,7 @@ function create(opt: RaceOptions = {}): Race {
         d.tx = d.x + Math.sin(a) * 32;
         d.tz = d.z + Math.cos(a) * 32;
         d.h = Math.atan2(d.tx - d.x, -(d.tz - d.z));
-        b.owe = Math.max(b.owe, 720);
+        b.owe = Math.max(b.owe, most(b));
         b.spun = 0;
         if (b.human) {
           b.sorry = false;
@@ -1919,9 +1934,9 @@ function create(opt: RaceOptions = {}): Race {
           b.z += Math.sin(p.h) * out * 16 * dt;
           b.v *= 1 - 1.5 * dt;
         } // a near miss: the wash shoves you aside
-        if (live(b) && (S.free ? !buzzed.has(b) : b.owe < 720 && b.cool < S.t) && ahead < 3) {
+        if (live(b) && (S.free ? !buzzed.has(b) : b.owe < most(b) && b.cool < S.t) && ahead < 3) {
           buzzed.add(b);
-          foul(b, 'close', 720);
+          foul(b, 'close', most(b));
         }
       }
   }
@@ -1949,7 +1964,7 @@ function create(opt: RaceOptions = {}): Race {
     p.ok = false;
     p.mode = 'run';
     p.t = 0; // the pilot gives up and taxis in
-    foul(b, 'hit', 720);
+    foul(b, 'hit', most(b));
   }
   function foul(b: Boat, why: PlaneTrouble, owe = 360) {
     b.owe = Math.max(b.owe, owe);
@@ -2232,6 +2247,7 @@ function create(opt: RaceOptions = {}): Race {
     }
     buoys();
     meet(dt);
+    for (const b of S.boats) b.owe = Math.min(b.owe, most(b)); // kid help can be turned on with two spins still to do
     drinks(dt);
     for (const s of S.skiffs) {
       const b = s.by;
@@ -2276,6 +2292,7 @@ function create(opt: RaceOptions = {}): Race {
   return S;
 }
 export {
+  helped,
   create,
   edge,
   EDGE,

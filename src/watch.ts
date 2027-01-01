@@ -490,6 +490,11 @@ function words() {
         const who = document.createElement('span');
         if (b.human) li.className = 'you';
         who.textContent = b.name;
+        if (b.award) {
+          const prize = document.createElement('small');
+          prize.textContent = b.award;
+          who.append(' ', prize);
+        }
         li.append(S.free ? '' : nth(i + 1), who, S.free ? points(pts(b)) : b.finish ? mmss(b.finish) : 'Still sailing');
         return li;
       }),

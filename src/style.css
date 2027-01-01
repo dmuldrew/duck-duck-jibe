@@ -1083,6 +1083,18 @@ button:active {
   flex: 1;
   text-align: left;
 }
+#end .prize {
+  color: #7a4300;
+}
+#award {
+  margin: 0;
+  font-weight: 700;
+}
+#wlist span small {
+  display: block;
+  font-size: 0.7em;
+  font-weight: 500;
+}
 #pad2,
 #wsound,
 .panel .row button {

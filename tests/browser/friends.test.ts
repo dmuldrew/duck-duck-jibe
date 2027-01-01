@@ -510,6 +510,9 @@ test('friends pick a race night together, and each gets their own back afterward
     await ann.locator('#fnight0', { hasText: 'Pirate night' }).waitFor();
     await bo.click('#fkids');
     await ann.locator('#fkids', { hasText: 'Kid friendly on' }).waitFor();
+    await ann.click('#fkidhelp'); // only for the one who pressed it
+    assert.equal(await ann.innerText('#fkidhelp'), 'Kid help off');
+    assert.equal(await bo.innerText('#fkidhelp'), 'Kid help on');
     await ann.locator('#fgo:enabled').click();
     const night = (page: Page) =>
       page.evaluate(() => [window.duck.S.night, window.duck.S.guest?.kind, window.duck.S.boats.length]);

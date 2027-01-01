@@ -273,6 +273,9 @@ const pages: Page[] = [
   {
     h: 'Never startle a duck',
     p: 'Give ducks plenty of room. Scare one and you owe it an apology and two full spins, while everyone else sails past.',
+    kids: {
+      p: 'Give ducks plenty of room. Scare one and you owe it an apology and a full spin, while everyone else sails past.',
+    },
     q: 'We remember faces. And boats.',
     a:
       `<circle cx="222" cy="92" r="58" fill="none" stroke="${R}" stroke-width="4"/>` +
@@ -289,7 +292,7 @@ const pages: Page[] = [
     h: 'Make way for boards and planes',
     p: "Steer well clear of paddle boarders. When the yellow lane's lights flash, get out: a float plane is coming. If it hits you, your sail tears, your beer floats away and you owe two spins.",
     kids: {
-      p: "Steer well clear of paddle boarders. When the yellow lane's lights flash, get out: a float plane is coming. If it hits you, your sail tears, your lunch floats away and you owe two spins.",
+      p: "Steer well clear of paddle boarders. When the yellow lane's lights flash, get out: a float plane is coming. If it hits you, your sail tears, your lunch floats away and you owe a spin.",
     },
     q: 'You can wave at the plane. It has its own plans.',
     a:
@@ -354,6 +357,9 @@ const pages: Page[] = [
   {
     h: 'Crashed? Get clear, then spin',
     p: 'Both boats move apart first. Then whoever was in the wrong spins: once for a bump, twice for a proper crash. Auto spin does it for you.',
+    kids: {
+      p: 'Both boats move apart first. Then whoever was in the wrong does one spin. Auto spin does it for you.',
+    },
     q: 'Afterwards, act natural. Everybody saw.',
     a:
       boat(44, 92, -40, -10, G) +
@@ -394,7 +400,7 @@ const pages: Page[] = [
       `<g transform="translate(78 88) rotate(-10)"><path d="M-22-40L-16-49H16L22-40V38L16 46H-16L-22 38z" fill="${Y}" stroke="${C}" stroke-width="3" stroke-linejoin="round"/><path d="M-22-40H22" stroke="${C}" stroke-width="3"/><path d="M-22-20H22V20H-22z" fill="${R}"/><path d="M-7-49q7-8 14 0" fill="none" stroke="${C}" stroke-width="3"/></g>` +
       label(76, 93, 'Beer'),
     kids: {
-      p: 'Sail over a floating basket to pick up fish and chips. When you owe a spin, a duck takes it to the committee in a toy sailboat, and the spin is forgotten. Two spins cost two baskets, and you can carry three. If a seagull or another boat gets there first, you have to spin.',
+      p: 'Sail over a floating basket to pick up fish and chips. When you owe a spin, a duck takes it to the committee in a toy sailboat, and the spin is forgotten. You can carry three baskets. If a seagull or another boat gets there first, you have to spin.',
       a:
         committee +
         line('M128 118H168', C, 4, '2 10') +
@@ -408,6 +414,9 @@ const pages: Page[] = [
   {
     h: 'Throw bread at your problems',
     p: 'You get two slices in a race. Tap "Throw bread" and one lands behind your boat. Ducks hurry over and stay until it is gone, and anyone who startles one owes two spins. That includes you. Try it just after a buoy.',
+    kids: {
+      p: 'You get two slices in a race. Tap "Throw bread" and one lands behind your boat. Ducks hurry over and stay until it is gone, and anyone who startles one has to spin. That includes you. Try it just after a buoy.',
+    },
     q: 'In real life, bring peas. Bread is bad for ducks. I am a professional.',
     a:
       boat(60, 60, -60, -14, R) +

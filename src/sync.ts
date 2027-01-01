@@ -176,7 +176,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     quiet: (now: number) => (live ? (now - heard) / 1000 : 0),
     /** Moves everything on to now. With steering false the boat sails itself. Returns what the server says happened. */
     frame(now: number, steering: boolean): RaceEvent[] {
-      const hands = { rudder: me.rudder, sheet: me.sheet, easing: me.easing, auto: me.auto };
+      const hands = { rudder: me.rudder, sheet: me.sheet, easing: me.easing, auto: me.auto, help: me.help };
       const dt = Math.min((now - (last || now)) / 1000, 0.25);
       last = now;
       undress();
@@ -203,7 +203,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
           step(undefined);
           continue;
         }
-        const flags = (hands.easing ? 1 : 0) + (hands.auto ? 2 : 0);
+        const flags = (hands.easing ? 1 : 0) + (hands.auto ? 2 : 0) + (hands.help ? 4 : 0);
         const three = (v: number) => Math.round(v * 1000) / 1000;
         const m: Move = [tick, three(hands.rudder), three(hands.sheet), flags, acts.shift() ?? DO.none];
         moves.push(m);
@@ -214,6 +214,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
         me.rudder = hands.rudder;
         me.easing = hands.easing;
         me.auto = hands.auto;
+        me.help = hands.help;
         if (!me.auto) me.sheet = hands.sheet;
       }
       dress();

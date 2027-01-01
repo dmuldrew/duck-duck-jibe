@@ -80,6 +80,8 @@ The room keeps the night for its next race (`night` in `worker/room.ts`). It sta
 
 Fish and chips or beer (`kids`, the "Kid friendly" switch) works the same way. It is for the whole room, because the delivery boats change the race.
 
+Kid help (`help`, steering help and one-spin penalties) comes on with it, but each player can turn off their own. It travels with their moves, as flag 4, so the server and every phone agree about it. The silly awards (`src/awards.ts`) are handed out by the room, like the score.
+
 Each device builds the night's scenery itself, so only the visitor has to be sent: where it is, what it has dropped, and whose turn it is (`GUEST` in `src/wire.ts`). That adds less than 2% to an update. A device moves the visitor along between updates but never decides when it comes or where a cannonball goes, because that takes the server's dice (`calm` in `src/sync.ts`).
 
 The flamingo, Neptune and the ghost boat each come to one person, and take turns (`turn` in `src/nights.ts`). On New Year's Eve, midnight strikes when the first person starts lap two.

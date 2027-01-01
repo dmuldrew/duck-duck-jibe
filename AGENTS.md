@@ -29,7 +29,9 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - With beer you throw the bribe and are forgiven at once. Lunch goes by toy sailboat instead. It sets off by itself once you have said sorry and got clear, with no button, and the penalty waits until it arrives, within 20 seconds.
 - The seagull can eat it, and any other boat can run it over and leave the basket floating. Then the penalty is back, and you spin even if you have more lunch aboard.
 - You can't finish while lunch is on its way.
-- In Fowl Play only the food changes.
+- Kid help comes on with it: the boat turns itself out of the wind when nobody is steering, without getting in the way of a tack, and a person never owes more than one spin. Computer boats still owe two. Each player can turn off their own help. The food is for everyone.
+- Everybody wins a silly award at the end (`src/awards.ts`), and no two boats get the same one. Awards are kind, and they say nothing untrue.
+- In Fowl Play there are no penalties to change, but the rest still applies.
 
 ### Fowl Play
 
