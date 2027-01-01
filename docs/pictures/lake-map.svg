@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-labelledby="title desc" font-family="'Nunito Sans', ui-rounded, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="title">What’s on the lake</title>
+<desc id="desc">A map with the wind blowing from the top. Boats start near the middle and sail counterclockwise, keeping the top, west and bottom buoys on their left. The float plane lane runs up the right of the course. Also shown: paddle boarders, a seagull, Jimothy the raccoon, ducks, the goose, beer, the plane’s dock and the race committee.</desc>
+<!-- Edit this file by hand. Each thing is drawn once in defs, then placed with use. The picture has its own background, so it works in light and dark mode. -->
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08f7e"/><stop offset=".3" stop-color="#f9b47a"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39798a"/><stop offset=".25" stop-color="#1f6072"/><stop offset="1" stop-color="#174655"/></linearGradient>
+<marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#ffc933"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#8fe3f7"/></marker>
+<clipPath id="card"><rect width="1000" height="1000" rx="24"/></clipPath>
+<g id="tree">
+<path d="M-9 0 L0 -32 L0 0Z" fill="#4f6b4d"/><path d="M9 0 L0 -32 L0 0Z" fill="#3a5342"/>
+</g>
+<g id="buoy">
+<!-- A race buoy -->
+<ellipse cx="0" cy="4" rx="24" ry="6" fill="none" stroke="#ff9a4d" stroke-width="3" stroke-dasharray="9 6"/>
+<path d="M-13 3 L0 -34 L0 7Z" fill="#ffae57"/><path d="M13 3 L0 -34 L0 7Z" fill="#e2702c"/><path d="M-9 -8 L-5.5 -18 L0 -18 L0 -6Z" fill="#fff4dc"/><path d="M9 -8 L5.5 -18 L0 -18 L0 -6Z" fill="#ecd9b8"/>
+</g>
+<g id="barge">
+<!-- The race committee's barge -->
+<path d="M-74 -6 L78 -6 L68 16 L-66 16Z" fill="#8a5230"/><path d="M-74 -6 L78 -6 L76 0 L-72 0Z" fill="#c07a4a"/><path d="M-44 -6 V-44 H30 V-6Z" fill="#fff1d6"/><path d="M6 -6 V-44 H30 V-6Z" fill="#e0c8a4"/><path d="M-52 -44 L-42 -56 L30 -56 L40 -44Z" fill="#e4573d"/><path d="M-34 -36 h22 v14 h-22Z" fill="#8fd3e6"/><path d="M54 -6 V-76" stroke="#17303a" stroke-width="3.5"/><path d="M54 -76 L84 -68 L54 -58Z" fill="#ffc933"/><path d="M-62 -6 L-60 -24 L-50 -24 L-48 -6Z" fill="#3a6ea5"/><circle cx="-55" cy="-31" r="7" fill="#e9b58c"/>
+</g>
+<g id="plane-top">
+<!-- The float plane from above, flying up the page -->
+<path d="M-6 -30 L0 -38 L6 -30 L4 26 L-4 26Z" fill="#ffc933" stroke="#17303a" stroke-width="2"/><path d="M-42 -18 H42 V-5 H-42Z" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><path d="M-16 20 H16 V28 H-16Z" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><path d="M-5 -26 h10 v7 h-10Z" fill="#8fd3e6"/>
+</g>
+<g id="board">
+<!-- A paddle boarder and a dog -->
+<path d="M-52 4 L-40 -3 L42 -3 L56 2 L40 9 L-40 9Z" fill="#54b6a0"/><path d="M-52 4 L56 2 L40 9 L-40 9Z" fill="#3c8f7d"/>
+<path d="M-12 -3 L-9 -26 L3 -26 L6 -3 L0 -3 L-3 -18 L-6 -3Z" fill="#3a6ea5"/>
+<path d="M-11 -26 L-8 -48 L4 -48 L6 -26Z" fill="#f08a4b"/><circle cx="-1" cy="-56" r="8" fill="#e9b58c"/><path d="M-9 -58 L-5 -66 L5 -65 L8 -57Z" fill="#6a3f2b"/>
+<path d="M2 -44 L20 -34 M-4 -42 L18 -22" stroke="#e9b58c" stroke-width="5" stroke-linecap="round"/>
+<path d="M21 -52 L15 8" stroke="#fff4dc" stroke-width="3.5" stroke-linecap="round"/><path d="M11 4 L19 4 L16 20 L12 20Z" fill="#e4573d"/>
+<path d="M-40 -3 L-40 -12 L-24 -14 L-20 -24 L-12 -22 L-10 -17 L-17 -14 L-20 -3 L-24 -3 L-25 -8 L-35 -8 L-36 -3Z" fill="#c98a4b"/><path d="M-20 -24 L-24 -16 L-19 -16Z" fill="#8a5a2c"/>
+</g>
+<g id="jimothy">
+<!-- Jimothy. Do not ask -->
+<path d="M-50 4 L-40 -3 L40 -3 L54 2 L40 9 L-40 9Z" fill="#8f7fe0"/><path d="M-50 4 L54 2 L40 9 L-40 9Z" fill="#5b4bb0"/>
+<path d="M-24 -8 L-42 -18 L-38 -26 L-20 -18Z" fill="#6c6a70"/><path d="M-37 -25 L-33 -14 M-31 -22 L-27 -12" stroke="#2c2a30" stroke-width="4"/>
+<path d="M-26 -22 L-18 -40 L0 -48 L18 -41 L27 -23 L20 -6 L0 -2 L-19 -6Z" fill="#85838a"/><path d="M-26 -22 L0 -18 L27 -23 L20 -6 L0 -2 L-19 -6Z" fill="#6c6a70"/>
+<path d="M-15 -40 L-15 -52 L-5 -47Z M15 -41 L16 -52 L6 -47Z" fill="#4c4a52"/><path d="M-16 -35 L0 -31 L16 -36 L17 -26 L4 -24 L0 -27 L-4 -24 L-17 -25Z" fill="#2c2a30"/>
+<circle cx="-8" cy="-30" r="2.5" fill="#fff"/><circle cx="8" cy="-30" r="2.5" fill="#fff"/><path d="M-4 -22 h8 l-4 5Z" fill="#17303a"/>
+</g>
+<g id="duck">
+<!-- A duck facing right, floating at 0,0 -->
+<path d="M-26 -6 L-34 -18 L-18 -14 L8 -16 L22 -8 L16 4 L-16 4Z" fill="#8d7a66"/>
+<path d="M-26 -6 L-10 -8 L10 -2 L16 4 L-16 4Z" fill="#6f5e4f"/>
+<path d="M8 -16 L8 -30 L16 -38 L27 -34 L28 -24 L20 -18 L22 -8Z" fill="#2f7d5b"/>
+<path d="M8 -18 L20 -18 L21 -13 L8 -13Z" fill="#fff4dc"/>
+<path d="M27 -31 L40 -26 L27 -23Z" fill="#f2912b"/><circle cx="21" cy="-30" r="2.2" fill="#17303a"/>
+</g>
+<g id="duckling">
+<!-- A duckling facing right -->
+<path d="M-13 -4 L-17 -10 L-6 -8 L4 -8 L9 -3 L6 3 L-9 3Z" fill="#e8cf6a"/>
+<path d="M2 -7 L2 -14 L7 -18 L13 -15 L13 -9 L8 -5Z" fill="#f3de86"/>
+<path d="M13 -13 L19 -11 L13 -9Z" fill="#f2912b"/><circle cx="9" cy="-13" r="1.4" fill="#17303a"/>
+</g>
+<g id="goose">
+<!-- The goose, on its board -->
+<path d="M-50 4 L-40 -3 L40 -3 L54 2 L40 9 L-40 9Z" fill="#f2b23a"/><path d="M-50 4 L54 2 L40 9 L-40 9Z" fill="#c9862a"/>
+<path d="M-4 -3 L-4 -10 M8 -3 L8 -10" stroke="#3a3630" stroke-width="3"/>
+<path d="M-30 -20 L-40 -30 L-20 -28 L8 -32 L20 -20 L12 -9 L-16 -9Z" fill="#a08a72"/><path d="M-30 -20 L-4 -22 L14 -14 L12 -9 L-16 -9Z" fill="#7d6a57"/>
+<path d="M7 -30 L12 -56 L18 -64 L29 -62 L30 -53 L21 -50 L19 -20Z" fill="#2b2a2c"/><path d="M17 -52 L25 -52 L22 -46Z" fill="#fff4dc"/>
+<path d="M29 -60 L42 -55 L29 -52Z" fill="#3c3a3a"/><circle cx="23" cy="-58" r="1.8" fill="#fff"/>
+</g>
+<g id="beer">
+<path d="M-9 -16 H9 V12 H-9Z" fill="#f2b23a"/><path d="M9 -10 h7 v14 h-7" fill="none" stroke="#fff4dc" stroke-width="3.5"/><path d="M-11 -14 L-9 -22 L-2 -20 L4 -24 L11 -20 L11 -13Z" fill="#fff"/>
+</g>
+<g id="gull">
+<!-- The seagull -->
+<path d="M-20 -4 L-4 -10 L10 -10 L16 -4 L6 4 L-8 4Z" fill="#fff"/><path d="M-20 -4 L2 -8 L6 4 L-8 4Z" fill="#b9c4cc"/><path d="M8 -8 L10 -18 L19 -18 L20 -10 L14 -4Z" fill="#fff"/><path d="M20 -16 L29 -12 L20 -11Z" fill="#f2b23a"/><circle cx="16" cy="-14" r="1.5" fill="#17303a"/>
+</g>
+</defs>
+<g clip-path="url(#card)">
+<rect width="1000" height="1000" fill="#6f8a55"/>
+<path d="M0 0 H1000 V300 L640 90 L260 130 L0 360Z" fill="#7f9a5c"/><path d="M0 760 L300 960 L700 980 L1000 700 V1000 H0Z" fill="#5f7a4b"/>
+<!-- The shore, the same shape as in the game -->
+<path d="M871 548 L878 608 L870 668 L846 724 L810 773 L766 814 L721 853 L675 892 L625 931 L566 965 L500 983 L431 981 L367 959 L309 923 L260 879 L217 831 L182 779 L158 722 L147 663 L148 604 L159 548 L172 496 L182 445 L189 390 L198 329 L216 264 L249 203 L300 155 L362 124 L431 113 L500 115 L566 129 L629 152 L685 185 L732 229 L768 280 L794 334 L815 388 L835 439 L854 492Z" fill="#d9b98a"/><path d="M858 548 L865 606 L858 664 L835 719 L799 765 L757 805 L714 843 L669 880 L620 918 L564 951 L500 968 L434 966 L371 945 L316 910 L268 868 L227 821 L193 771 L170 716 L159 659 L160 602 L170 548 L183 498 L193 448 L200 395 L208 336 L226 274 L258 215 L306 168 L367 139 L433 127 L500 130 L564 143 L624 165 L679 198 L724 240 L759 289 L784 342 L804 393 L823 443 L842 494Z" fill="#2f8aa0"/><path d="M823 548 L829 600 L822 653 L801 701 L769 744 L732 780 L693 813 L652 847 L608 881 L557 910 L500 926 L440 924 L384 905 L334 874 L291 836 L254 794 L224 749 L203 700 L193 648 L194 596 L203 548 L215 503 L224 458 L230 410 L237 357 L253 301 L282 248 L326 206 L380 180 L440 169 L500 172 L558 184 L612 204 L661 233 L701 271 L733 315 L756 362 L774 408 L791 453 L808 499Z" fill="#287c92"/>
+<use href="#tree" transform="translate(40 420) scale(1.2)"/>
+<use href="#tree" transform="translate(70 436) scale(1)"/>
+<use href="#tree" transform="translate(110 420) scale(1.3)"/>
+<use href="#tree" transform="translate(60 640) scale(1.2)"/>
+<use href="#tree" transform="translate(100 880) scale(1.3)"/>
+<use href="#tree" transform="translate(140 904) scale(1.1)"/>
+<use href="#tree" transform="translate(180 930) scale(1.4)"/>
+<use href="#tree" transform="translate(880 300) scale(1.2)"/>
+<use href="#tree" transform="translate(912 318) scale(1)"/>
+<use href="#tree" transform="translate(950 300) scale(1.4)"/>
+<use href="#tree" transform="translate(900 740) scale(1.3)"/>
+<use href="#tree" transform="translate(934 760) scale(1)"/>
+<use href="#tree" transform="translate(850 880) scale(1.3)"/>
+<use href="#tree" transform="translate(890 900) scale(1.1)"/>
+<use href="#tree" transform="translate(300 990) scale(1)"/>
+<use href="#tree" transform="translate(700 990) scale(1.2)"/>
+<use href="#tree" transform="translate(820 160) scale(1.2)"/>
+<use href="#tree" transform="translate(856 178) scale(1)"/>
+<text x="36" y="54" font-size="34" font-weight="800" fill="#fff4dc" text-anchor="start">What’s on the lake</text><text x="36" y="88" font-size="20" font-weight="600" fill="#fff4dc" text-anchor="start">Seen from above. Animals and beer</text><text x="36" y="114" font-size="20" font-weight="600" fill="#fff4dc" text-anchor="start">turn up in new places each race.</text>
+<!-- The float plane lane -->
+<rect x="583" y="292" width="45" height="504" fill="#ffc933" opacity=".16"/><path d="M583 292 V796 M628 292 V796" stroke="#ffc933" stroke-width="3.5" stroke-dasharray="10 8"/>
+<circle cx="583" cy="308" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/><circle cx="628" cy="308" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/><circle cx="583" cy="420" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/><circle cx="628" cy="420" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/><circle cx="583" cy="532" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/><circle cx="628" cy="532" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/><circle cx="583" cy="644" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/><circle cx="628" cy="644" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/><circle cx="583" cy="756" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/><circle cx="628" cy="756" r="6" fill="#ffc933" stroke="#17303a" stroke-width="2"/>
+<path d="M769 446 H830 V458 H769Z" fill="#8a5230"/>
+<!-- The course, counterclockwise. Rounding marks is always with the buoy on your left -->
+<path d="M506 638 L554 583 L478 503 L535 436 L527 388 Q513 353 474 375 Q362 449 298 542 Q279 577 321 606 Q404 679 487 751 Q535 769 538 721 L516 660" fill="none" stroke="#fff4dc" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M455 644 H545" stroke="#fff4dc" stroke-width="6"/><path d="M455 644 H545" stroke="#17303a" stroke-width="6" stroke-dasharray="9 9"/>
+<use href="#buoy" transform="translate(500.0 401.2) scale(0.95)"/><use href="#buoy" transform="translate(320.79999999999995 577.2) scale(0.95)"/><use href="#buoy" transform="translate(512.8 734.0) scale(0.95)"/>
+<use href="#barge" transform="translate(557.6 648.0) scale(0.3)"/>
+<!-- Boats -->
+<g transform="translate(514 542) rotate(315) scale(0.95)"><path d="M0 -28 C13 -12 12 10 8 24 H-8 C-12 10 -13 -12 0 -28Z" fill="#e4573d" stroke="#17303a" stroke-width="2"/><path d="M0 -20 C8 -10 7 8 5 18 H-5 C-7 8 -8 -10 0 -20Z" fill="#fff1d6"/><path d="M-3.500 2 h7 v13 h-7Z" fill="#a8683f"/><g transform="translate(0 -8) rotate(8) scale(-1 1)"><path d="M0 0 Q12 14 0 32Z" fill="#fff4dc" stroke="#17303a" stroke-width="2" stroke-linejoin="round"/></g><circle cx="0" cy="-8" r="2.5" fill="#17303a"/></g><g transform="translate(407 417) rotate(232) scale(0.8)"><path d="M0 -28 C13 -12 12 10 8 24 H-8 C-12 10 -13 -12 0 -28Z" fill="#4a9bd6" stroke="#17303a" stroke-width="2"/><path d="M0 -20 C8 -10 7 8 5 18 H-5 C-7 8 -8 -10 0 -20Z" fill="#fff1d6"/><path d="M-3.500 2 h7 v13 h-7Z" fill="#a8683f"/><g transform="translate(0 -8) rotate(60) scale(-1 1)"><path d="M0 0 Q12 14 0 32Z" fill="#fff4dc" stroke="#17303a" stroke-width="2" stroke-linejoin="round"/></g><circle cx="0" cy="-8" r="2.5" fill="#17303a"/></g><g transform="translate(394 673) rotate(130) scale(0.8)"><path d="M0 -28 C13 -12 12 10 8 24 H-8 C-12 10 -13 -12 0 -28Z" fill="#4fa57c" stroke="#17303a" stroke-width="2"/><path d="M0 -20 C8 -10 7 8 5 18 H-5 C-7 8 -8 -10 0 -20Z" fill="#fff1d6"/><path d="M-3.500 2 h7 v13 h-7Z" fill="#a8683f"/><path d="M-16 -44 Q6 -64 20 -38 Q4 -46 -16 -44Z" fill="#ffc933" stroke="#17303a" stroke-width="2" stroke-linejoin="round"/><g transform="translate(0 -8) rotate(-61)"><path d="M0 0 Q12 14 0 32Z" fill="#fff4dc" stroke="#17303a" stroke-width="2" stroke-linejoin="round"/></g><circle cx="0" cy="-8" r="2.5" fill="#17303a"/></g>
+<use href="#plane-top" transform="translate(605.6 477.6) scale(0.95)"/>
+<!-- Everybody else -->
+<use href="#board" transform="translate(322 404) scale(0.72)"/><use href="#board" transform="translate(286 432) scale(0.72)"/><use href="#jimothy" transform="translate(240 604) scale(0.66)"/><use href="#duck" transform="translate(424 620) scale(0.72)"/><use href="#duckling" transform="translate(396 624) scale(0.72)"/><use href="#duckling" transform="translate(380 626) scale(0.72)"/><use href="#duckling" transform="translate(364 628) scale(0.72)"/><use href="#goose" transform="translate(312 690) scale(0.72)"/><use href="#beer" transform="translate(368 746) scale(0.8)"/><use href="#beer" transform="translate(474 486) scale(0.8)"/><use href="#gull" transform="translate(246 466) scale(0.9)"/>
+<g transform="translate(500 172) rotate(180) scale(1.1)"><path d="M0 -30 L16 -4 H7 V30 H-7 V-4 H-16Z" fill="#8fe3f7" stroke="#17303a" stroke-width="2" stroke-linejoin="round"/></g><text x="530" y="178" font-size="22" font-weight="800" fill="#8fe3f7" text-anchor="start">Wind</text>
+<!-- Labels -->
+<path d="M196 366 L282 396" stroke="#fff4dc" stroke-width="3"/><circle cx="282" cy="396" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="16" y="330" width="196" height="72" rx="13" fill="#17303a"/><text x="114.0" y="358" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Paddle boarders</text><text x="114.0" y="383" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">They fall in easily</text>
+<path d="M190 486 L224 466" stroke="#fff4dc" stroke-width="3"/><circle cx="224" cy="466" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="16" y="452" width="180" height="72" rx="13" fill="#17303a"/><text x="106.0" y="480" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">A seagull</text><text x="106.0" y="505" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">Steals your beer</text>
+<path d="M190 574 L214 588" stroke="#fff4dc" stroke-width="3"/><circle cx="214" cy="588" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="16" y="540" width="180" height="72" rx="13" fill="#17303a"/><text x="106.0" y="568" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Jimothy</text><text x="106.0" y="593" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">Do not ask</text>
+<path d="M190 668 L352 622" stroke="#fff4dc" stroke-width="3"/><circle cx="352" cy="622" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="16" y="640" width="180" height="72" rx="13" fill="#17303a"/><text x="106.0" y="668" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Ducks</text><text x="106.0" y="693" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">Never startle one</text>
+<path d="M190 758 L294 690" stroke="#fff4dc" stroke-width="3"/><circle cx="294" cy="690" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="16" y="736" width="180" height="72" rx="13" fill="#17303a"/><text x="106.0" y="764" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">The goose</text><text x="106.0" y="789" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">Takes a board</text>
+<path d="M310 846 L360 750" stroke="#fff4dc" stroke-width="3"/><circle cx="360" cy="750" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="210" y="836" width="180" height="72" rx="13" fill="#17303a"/><text x="300.0" y="864" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Beer</text><text x="300.0" y="889" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">For the committee</text>
+<path d="M806 350 L612 350" stroke="#fff4dc" stroke-width="3"/><circle cx="612" cy="350" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="776" y="314" width="208" height="72" rx="13" fill="#17303a"/><text x="880.0" y="342" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Float plane lane</text><text x="880.0" y="367" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">Lights flash? Get out</text>
+<path d="M800 520 L786 452" stroke="#fff4dc" stroke-width="3"/><circle cx="786" cy="452" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="776" y="500" width="208" height="72" rx="13" fill="#17303a"/><text x="880.0" y="528" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Plane dock</text><text x="880.0" y="553" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">It starts from here</text>
+<path d="M790 640 L570 634" stroke="#fff4dc" stroke-width="3"/><circle cx="570" cy="634" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="776" y="606" width="208" height="72" rx="13" fill="#17303a"/><text x="880.0" y="634" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Race committee</text><text x="880.0" y="659" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">Happy to be bribed</text>
+<path d="M790 746 L528 648" stroke="#fff4dc" stroke-width="3"/><circle cx="528" cy="648" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="776" y="712" width="208" height="72" rx="13" fill="#17303a"/><text x="880.0" y="740" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Start and finish</text><text x="880.0" y="765" font-size="18" font-weight="600" fill="#fff4dc" text-anchor="middle">Two laps, then home</text>
+<path d="M504 270 L500 358" stroke="#fff4dc" stroke-width="3"/><circle cx="500" cy="358" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="412" y="236" width="150" height="47" rx="13" fill="#17303a"/><text x="487.0" y="264" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Top buoy</text>
+<path d="M560 846 L517 738" stroke="#fff4dc" stroke-width="3"/><circle cx="517" cy="738" r="6" fill="#fff4dc" stroke="#17303a" stroke-width="2"/><rect x="480" y="836" width="176" height="47" rx="13" fill="#17303a"/><text x="568.0" y="864" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">Bottom buoy</text>
+<rect x="212" y="490" width="134" height="47" rx="13" fill="#17303a"/><text x="279.0" y="518" font-size="21" font-weight="800" fill="#ffc933" text-anchor="middle">West buoy</text>
+
+</g>
+</svg>

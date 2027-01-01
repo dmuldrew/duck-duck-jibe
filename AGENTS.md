@@ -1,6 +1,6 @@
 # Working on Duck, Duck, Jibe
 
-For anyone changing the game, person or AI agent. The [README](README.md) says how to run it, what each file does and which units it uses. This file is about keeping it feeling like the same game.
+For anyone changing the game, person or AI agent. The [README](README.md) says how to run it, what each file does and which units it uses, and [`docs/architecture.md`](docs/architecture.md) shows how it all fits together. This file is about keeping it feeling like the same game.
 
 **Agents: never push or merge to `main` without asking Daniel first.** Every change to `main` is published to itch.io straight away, and to the main site on Cloudflare. Work on a branch and open a pull request. A yes covers that one change, not later ones.
 
@@ -95,3 +95,5 @@ If players will notice the change, update these too:
 - The README and `itch/page-text.md`, which share the same description. The itch.io page doesn't update itself, so remind Daniel to paste the new text in.
 - [`docs/multiplayer.md`](docs/multiplayer.md), if playing with friends or on a TV works differently.
 - `public/CREDITS.txt`, for any new sound, font, tune or data. Check that its license allows it.
+
+If the parts of the game fit together differently, or changes go live another way, update [`docs/architecture.md`](docs/architecture.md) and its pictures too.
