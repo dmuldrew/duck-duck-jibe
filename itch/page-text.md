@@ -25,7 +25,7 @@ Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced s
 
 A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
 
-**New to sailing?** Tap "How to sail" for sixteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
+**New to sailing?** Tap "How to sail" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
 
 **On the water**
 

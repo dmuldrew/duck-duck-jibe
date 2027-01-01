@@ -1,4 +1,4 @@
-// The how-to page: sixteen short lessons, taught by a duck with opinions.
+// The how-to page: short lessons, taught by a duck with opinions.
 import { $ } from './dom.ts';
 
 const C = '#fff4dc';
