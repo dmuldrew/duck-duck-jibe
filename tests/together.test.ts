@@ -13,6 +13,8 @@ test('bread can be thrown while lunch is on its way, and a friend sees both', ()
   run(S, 20);
   const me = S.boats[0];
   put(me, -60, 0, 90);
+  put(S.boats[2], -35, 0, 90);
+  Object.assign(S.boats[2], { started: true, hold: true });
   Object.assign(me, { started: true, owe: 360, sorry: true, beer: 1, cool: 0, flat: 0, hold: true });
   run(S, 4.5); // there is no bread in the first moments after a penalty
   const skiff = S.skiffs.find(s => s.by === me)!;
@@ -40,33 +42,45 @@ test('stolen wind is no reason to turn away from a buoy you are rounding', () =>
   assert.doesNotMatch(told(15), /stealing your wind/);
 });
 
-test('kid help that turns a stuck boat never asks for a roll, but a real turn can still be rolled', () => {
+test('kid help turning a stuck boat is not a roll, and does not spoil a real one', () => {
   const { S, me } = quiet({ kids: true });
   for (const g of S.gusts) g.k = 0;
   put(me, 0, 20, S.windDir / D + 4, 0);
   me.rudder = 0;
-  for (let i = 0; i < 600; i++) {
-    S.step(1 / 60);
-    assert.equal(S.canRoll(me), false);
-  }
+  run(S, 10);
   assert.ok(me.twa > 33, 'still stuck');
   put(me, 0, 20, S.windDir / D - 45, 4);
   run(S, 1);
-  for (let i = 0; i < 240 && !S.rollNow(me); i++) {
-    me.rudder = me.twa > 30 ? 1 : 0; // lets go part of the way round
+  for (const [rudder, seconds] of [
+    [1, 0.5],
+    [0, 3], // lets go, and the help finishes the turn
+  ]) {
+    me.rudder = rudder;
+    run(S, seconds);
+  }
+  assert.equal(happened(S, 'roll'), 0);
+  put(me, 0, 20, S.windDir / D - 45, 4);
+  me.rudder = 0;
+  run(S, 1);
+  me.rudder = 1;
+  run(S, 0.5);
+  for (let i = 0; i < 180 && !S.rollNow(me); i++) {
+    me.rudder = 0;
     S.step(1 / 60);
   }
-  assert.ok(S.roll(me));
+  me.rudder = 1;
+  S.step(1 / 60);
   assert.equal(happened(S, 'roll'), 1);
 });
 
 test('with kid help, a duck that came for your bread costs you one spin', () => {
-  const { S, me } = quiet({ kids: true });
+  const { S, me, rival } = quiet({ kids: true });
   const d = create({ seed: 1 }).ducks.find(d => !d.kids)!;
-  Object.assign(d, { x: 0, z: 0, rest: 1e9, trip: 1e9, play: 1e9 });
+  Object.assign(d, { x: -10, z: 10, rest: 1e9, trip: 1e9, play: 1e9 });
   S.ducks.push(d);
-  put(me, 0, -20, 0);
-  me.hold = true;
+  put(me, -60, 0, 90);
+  put(rival, -35, 0, 90);
+  me.hold = rival.hold = true;
   assert.ok(S.toss(me));
   run(S, 12);
   me.hold = false;

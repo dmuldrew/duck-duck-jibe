@@ -103,6 +103,7 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
         S.t = 30;
         S.plane.t = S.puff.next = 1e9;
         Object.assign(S.boats[0], { started: true, x: -40, z: -20, h: 1.5, hold: true });
+        Object.assign(S.boats[1], { started: true, finish: 0, x: -10, z: -20, h: 1.5, hold: true }); // somebody to throw it at
       });
       await page.locator('#bread', { hasText: '2' }).click();
       await page.waitForFunction(() => window.duck.S.slices[0].left > 0);
@@ -112,7 +113,7 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
     }));
 
 for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
-  test(`the spinnaker button rolls the boat during a turn through the wind, on a ${name}`, () =>
+  test(`letting go and steering again rolls the boat through the wind, on a ${name}`, () =>
     open(size, async page => {
       await page.click('#start');
       await page.locator('#hud').waitFor();
@@ -123,20 +124,26 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
         S.ducks.length = 0;
         S.t = 30;
         S.plane.t = S.puff.next = 1e9;
-        Object.assign(S.boats[0], { started: true, x: -40, z: 20, h: S.windDir - 0.8, v: 4, side: -1 });
-        // pressed from inside the page, because the right moment is short
-        const kite = document.querySelector<HTMLButtonElement>('#kite')!;
+        Object.assign(S.boats[0], { started: true, x: -40, z: 20, h: S.windDir - 1.05, twa: 60, v: 4, side: -1 });
+        // steered from inside the page, because the right moment is short
+        const press = (type: string) => dispatchEvent(new KeyboardEvent(type, { key: 'd' }));
+        const tiller = document.querySelector('#tiller')!;
+        let gentle = false;
         const look = () => {
-          if (!kite.hidden && kite.textContent === 'Roll now!') kite.click();
+          if (S.boats[0].twa < 34 && !gentle) {
+            press('keyup');
+            gentle = true;
+          }
+          if (tiller.classList.contains('ripe')) press('keydown');
           else requestAnimationFrame(look);
         };
+        press('keydown');
         look();
       });
-      await page.keyboard.down('d');
       await page.waitForFunction(() => window.duck.S.boats[0].rollT > 0);
-      await page.keyboard.up('d');
+      await page.keyboard.press('d');
       const at = await page.evaluate(() => window.duck.S.boats[0].rollAt); // the words only stay up for three seconds
-      assert.ok(at >= -12 && at <= 16, `rolled ${at} degrees past the wind`);
+      assert.ok(Math.abs(at) <= 34, `rolled ${at} degrees past the wind`);
     }));
 
 test('in the kid friendly version, lunch sets off by itself and nothing mentions beer', () =>

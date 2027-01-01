@@ -169,7 +169,7 @@ const pages: Page[] = [
   },
   {
     h: 'Roll the boat as you turn',
-    p: 'Turning through the wind costs speed. To win some back, tap "Roll now!" or press Space just as your boat points straight into the wind. Your crew rocks the boat, the sail fans the air and you glide out faster. You get one try each turn.',
+    p: 'Turning through the wind costs speed. To win some back, start gently, then steer hard when your tiller turns green. Your crew rocks the boat, the sail fans the air and you glide out faster. With keys, let go for a moment, then press again.',
     q: 'In real racing you may not come out faster than you went in. Somebody wrote a rule about wiggling.',
     a:
       wind(28, 18) +
@@ -178,8 +178,8 @@ const pages: Page[] = [
       boat(166, 88, 0, 0, Y, 1.1) +
       boat(126, 30, -45, -9, C, 0.85) +
       line('M143 76Q136 90 143 104M134 72Q125 90 134 108M189 76Q196 90 189 104M198 72Q207 90 198 108', Y, 4) +
-      label(216, 95, 'Roll now!', Y, 'start') +
-      label(148, 158, 'Start turning', C, 'start') +
+      label(216, 95, 'Now hard!', Y, 'start') +
+      label(148, 158, 'Start gently', C, 'start') +
       label(150, 28, 'Glide out', C, 'start'),
   },
   {
@@ -413,21 +413,22 @@ const pages: Page[] = [
   },
   {
     h: 'Throw bread at your problems',
-    p: 'You get two slices in a race. Tap "Throw bread" and one lands behind your boat. Ducks hurry over and stay until it is gone, and anyone who startles one owes two spins. That includes you. Try it just after a buoy.',
+    p: 'You get two slices in a race. Tap "Throw bread" and one lands in front of the nearest boat ahead. Ducks hurry over and stay until it is gone, and anyone who startles one owes two spins. That includes you, so steer round them.',
     kids: {
-      p: 'You get two slices in a race. Tap "Throw bread" and one lands behind your boat. Ducks hurry over and stay until it is gone, and anyone who startles one has to spin. That includes you. Try it just after a buoy.',
+      p: 'You get two slices in a race. Tap "Throw bread" and one lands in front of the nearest boat ahead. Ducks hurry over and stay until it is gone, and anyone who startles one has to spin. That includes you, so steer round them.',
     },
     q: 'In real life, bring peas. Bread is bad for ducks. I am a professional.',
     a:
-      boat(60, 60, -60, -14, R) +
-      line('M92 66C116 50 138 54 154 72', C, 4, '2 10') +
-      tip(159, 78, 150) +
+      boat(44, 60, 60, 14, R) +
+      line('M74 52C110 20 164 24 180 74', C, 4, '2 10') +
+      tip(182, 81, 170) +
       `<g transform="translate(178 116) rotate(-8)"><path d="M-20 22V-4C-32-10-28-28-12-28H12C28-28 32-10 20-4V22z" fill="#f6dfae" stroke="#9a5a22" stroke-width="5" stroke-linejoin="round"/></g>` +
-      duck(128, 124, 0.42, Y, '#f0702c', -1) +
-      duck(222, 122, 0.42) +
-      duck(198, 146, 0.36) +
-      boat(284, 66, -60, -14, G) +
-      label(284, 112, 'Oh no'),
+      duck(150, 134, 0.36, Y, '#f0702c', -1) +
+      duck(226, 126, 0.42) +
+      duck(198, 156, 0.36) +
+      boat(118, 84, 60, 14, G) +
+      label(44, 104, 'You') +
+      label(270, 104, 'Oh no'),
   },
 ];
 

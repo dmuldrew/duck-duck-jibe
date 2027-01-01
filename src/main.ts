@@ -28,7 +28,7 @@ import {
   watchPage,
 } from './friends.ts';
 import type { Link } from './friends.ts';
-import { rolled } from './helm.ts';
+import { GENTLY, rolled } from './helm.ts';
 import { three } from './leaders.ts';
 import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
@@ -1240,7 +1240,7 @@ function tease() {
     return 'Paddle boarder ahead! They look far too dry.';
   if (S.ducks.some(by)) return 'Duck ahead! Steer clear, or lose 3 points.';
   if (me.wet) return 'Hauling the soggy spinnaker back in.';
-  if (S.canRoll(me)) return 'Roll the boat as it points straight into the wind.';
+  if (S.canRoll(me)) return S.rollNow(me) ? 'Steer hard now!' : GENTLY;
   if (rel < 33)
     return helped(me) ? 'Turning you out of the wind.' : 'Pointing into the wind. Turn until the sail fills.';
   if (!me.auto && me.power < 0.72)
@@ -1296,7 +1296,7 @@ function coach() {
       return me.leg % 3 ? 'Drop the spinnaker before the bottom buoy.' : 'Upwind leg next. Drop the spinnaker.';
   }
   if (lost) return wayBack();
-  if (S.canRoll(me)) return 'Roll the boat as it points straight into the wind.';
+  if (S.canRoll(me)) return S.rollNow(me) ? 'Steer hard now!' : GENTLY;
   if (rel < 33)
     return helped(me) ? 'Turning you out of the wind.' : 'Pointing into the wind. Turn until the sail fills.';
   if (!me.auto && me.power < 0.72)
@@ -1326,8 +1326,7 @@ function coach() {
     return 'Wind behind you. Hoist the spinnaker!';
   if (off > 60)
     return `The ${m.name} is ${wrap(Math.atan2(m.x - me.x, me.z - m.z) - me.h) > 0 ? 'to your right' : 'to your left'}.`;
-  if (me.bread === S.T.bread && S.canToss(me) && S.chased(me))
-    return 'Somebody is behind you. Throw some bread for the ducks!';
+  if (me.bread === S.T.bread && S.canToss(me)) return 'Somebody is just ahead. Throw some bread in their way!';
   return air();
 }
 
@@ -1401,9 +1400,6 @@ const sorry = () => act(DO.sorry, () => S.apologise(me));
 const bribe = () => act(DO.bribe, () => S.bribe(me));
 const hoist = () => act(me.kiteOn ? DO.drop : DO.hoist, () => S.hoist(me, !me.kiteOn));
 const toss = () => act(DO.bread, () => S.toss(me));
-const roll = () => act(DO.roll, () => S.roll(me));
-/** One button: the spinnaker can't go up while the boat turns through the wind, so then it rolls the boat. */
-const kite = () => (S.canRoll(me) ? roll() : hoist());
 let autoSpin = store.get('duck-spin') !== '0';
 const setSpin = (v: boolean) => {
   autoSpin = v;
@@ -1455,7 +1451,7 @@ let gamepad: Pad | null = null;
 /** The last thing touched was a controller, so the words should be about that. */
 let padded = false;
 const padHow = () =>
-  `Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry${kids ? '' : ', gives a beer'} or throws bread. The top one is for the spinnaker, and rolls the boat as you turn through the wind. The right stick trims, and pressing it brings back auto trim.`;
+  `Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry${kids ? '' : ', gives a beer'} or throws bread. The top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim.`;
 const padSay = (t: string) => {
   for (const id of ['padsay1', 'padsay2']) {
     text(id, t);
@@ -1508,7 +1504,7 @@ function handlePads(dt: number) {
   if (hit.has('pause')) return pause(true);
   if (hit.has('view')) scene.setView(scene.view + 1);
   if (hit.has('auto')) setAuto(!me.auto);
-  if (hit.has('kite') && canKite()) kite();
+  if (hit.has('kite') && canKite()) hoist();
   if (hit.has('sorry')) {
     const j = amends();
     if (j === 'sorry') sorry();
@@ -1812,7 +1808,8 @@ const seen = (id: string) => !$(id).hidden;
 const amends = (): Job => (me.finish || !seen('debt') ? '' : seen('sorry') ? 'sorry' : seen('bribe') ? 'bribe' : '');
 const canKite = () => !me.finish && seen('kite') && !$<HTMLButtonElement>('kite').disabled;
 /** What the top left pad does now. With nothing to make up for, it throws bread. */
-const topLeft = (): Job => amends() || (!me.finish && seen('bread') ? 'bread' : '');
+const topLeft = (): Job =>
+  amends() || (!me.finish && seen('bread') && !$<HTMLButtonElement>('bread').disabled ? 'bread' : '');
 /** What matters most now, for the TV to show. */
 const chore = (): Job => {
   const owed = amends();
@@ -1830,7 +1827,7 @@ const pad = (id: string, words: string, on: boolean) => {
   if (label.textContent !== words) {
     // a countdown ticking over is still the same button
     const same = uncounted(label.textContent!) === uncounted(words);
-    if (!same && !/^(Sorry|So |Roll)/.test(words)) changed[id] = performance.now();
+    if (!same && !words.startsWith('Sorry') && !words.startsWith('So ')) changed[id] = performance.now();
     label.textContent = words;
   }
   $(id).classList.toggle('on', on);
@@ -2091,15 +2088,12 @@ addEventListener('keydown', e => {
   input.keys[k] = true;
   if (mode === 'race' && !e.repeat) {
     if (k === 'b') bribe();
-    if (k === 'k') kite();
+    if (k === 'k') hoist();
     if (k === 'f') toss();
   }
   if (/^arrow| /.test(k)) e.preventDefault();
   if (e.repeat) return;
-  if (k === ' ') {
-    if (mode === 'race' && S.canRoll(me)) roll();
-    else apologise();
-  }
+  if (k === ' ') apologise();
   if (k === 'c') $('view').click();
   if (k === 'r') scene.ahead();
   if (k === 'm') $('hush').click();
@@ -2250,7 +2244,7 @@ let shownBeer = -1;
 let flapAt = 0;
 let wasRipe = false;
 $('bribe').onclick = bribe;
-$('kite').onclick = kite;
+$('kite').onclick = hoist;
 $('bread').onclick = toss;
 
 function map() {
@@ -2680,8 +2674,10 @@ function hud(dt: number) {
     $('beer').setAttribute('aria-label', `${me.beer} of ${S.T.crate} ${food('beers', 'baskets of fish and chips')}`);
     [...$('beer').children].forEach((c, i) => c.classList.toggle('full', i < me.beer));
   }
-  show('bread', S.canToss(me));
-  text('bread', `Throw bread, ${me.bread}\u00a0left`);
+  show('bread', S.armed(me));
+  const reach = S.canToss(me);
+  $<HTMLButtonElement>('bread').disabled = !reach;
+  text('bread', reach ? `Throw bread, ${me.bread}\u00a0left` : 'Bread: nobody near ahead');
   show('debt', me.owe > 0 || me.held > 0);
   if (me.held && !me.owe) {
     // the penalty waits while lunch is on its way
@@ -2773,31 +2769,16 @@ function hud(dt: number) {
   else if (near && me.ease > 0.5 && me.puff > 0.5) n = 'Good. Keep it eased until the gust passes.';
   show('ease', near && me.auto);
   {
-    const turning = S.canRoll(me);
     const ripe = S.rollNow(me);
     if (ripe && !wasRipe && remote) buzz(60); // now!
     wasRipe = ripe;
-    const k =
-      turning || me.kiteOn || me.kite > 0 || me.wet > 0 || (S.canHoist(me) && me.leg % 3 > 0 && me.leg < 3 * S.T.laps);
+    for (const id of ['tiller', 'rsteer']) $(id).classList.toggle('ripe', ripe);
+    const k = me.kiteOn || me.kite > 0 || me.wet > 0 || (S.canHoist(me) && me.leg % 3 > 0 && me.leg < 3 * S.T.laps);
     show('kite', k);
     show('auto', !(near && me.auto) && !k);
-    text(
-      'kite',
-      turning
-        ? ripe
-          ? 'Roll now!'
-          : 'Roll'
-        : me.wet
-          ? 'Hauling it in'
-          : me.kiteOn
-            ? 'Drop spinnaker'
-            : me.kite
-              ? 'Coming down'
-              : 'Hoist spinnaker',
-    );
+    text('kite', me.wet ? 'Hauling it in' : me.kiteOn ? 'Drop spinnaker' : me.kite ? 'Coming down' : 'Hoist spinnaker');
     $<HTMLButtonElement>('kite').disabled = !!me.wet;
-    $('kite').classList.toggle('up', me.kiteOn || (turning && !ripe));
-    $('kite').classList.toggle('ripe', ripe);
+    $('kite').classList.toggle('up', me.kiteOn);
     $('kite').classList.toggle(
       'alarm',
       strain || (me.kiteOn && me.leg % 3 === 2 && Math.hypot(COURSE.marks[2].x - me.x, COURSE.marks[2].z - me.z) < 48),

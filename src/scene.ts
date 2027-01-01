@@ -1857,7 +1857,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       const s = S.slices[i];
       o.e.enabled = !!s?.left;
       if (!s?.left) return;
-      const u = clamp((S.t - s.at) / 0.8, 0, 1);
+      const u = clamp((S.t - s.at) / 1.4, 0, 1);
       const air = u < 1;
       if (o.air && !air)
         for (let i = 0; i < 8; i++)
@@ -1875,7 +1875,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       if (air && s.by) {
         o.e.setPosition(
           s.by.x + (s.x - s.by.x) * u,
-          1.5 * (1 - u) + Math.sin(u * Math.PI) * 4,
+          1.5 * (1 - u) + Math.sin(u * Math.PI) * 9,
           s.by.z + (s.z - s.by.z) * u,
         );
         o.e.setEulerAngles(calm ? -50 : u * 670, 0, 0);

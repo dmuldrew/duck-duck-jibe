@@ -93,6 +93,8 @@ export interface Boat extends Point {
   /** Speed that roll still has to give, and the most it can bring the boat back up to. */
   push: number;
   rollV: number;
+  /** Seconds of gentle steering so far in this turn through the wind. */
+  soft: number;
   skill: number;
   hold?: boolean;
 
@@ -343,7 +345,7 @@ export interface Skiff extends Point {
   /** Which way it zigzags when the committee is upwind: 1 or -1. */
   tack: number;
 }
-/** A slice of bread thrown over the back of a boat. Ducks come for it and get in everybody's way. */
+/** A slice of bread thrown in front of a boat. Ducks come for it and get in everybody's way. */
 export interface Slice extends Point {
   /** Seconds left before it is gone. Ducks make that quicker. 0 = not thrown yet, or eaten. */
   left: number;
@@ -646,16 +648,17 @@ export interface Race {
   price(b: Boat): number;
   bribe(b: Boat): boolean;
   apologise(b: Boat): void;
+  /** Has bread and is free to throw it, if somebody is ahead. */
+  armed(b: Boat): boolean;
   canToss(b: Boat): boolean;
-  /** Throws a slice of bread. */
+  /** Throws a slice of bread in front of the nearest boat ahead. */
   toss(b: Boat): boolean;
-  /** Somebody is close enough behind to be bothered by ducks. */
-  chased(b: Boat): boolean;
+  /** The nearest boat ahead that bread can reach, or null. */
+  prey(b: Boat): Boat | null;
   /** Turning through the wind, and the crew hasn't rolled the boat yet. */
   canRoll(b: Boat): boolean;
-  /** A roll right now would be perfect. */
+  /** Steering hard right now would be a perfect roll. */
   rollNow(b: Boat): boolean;
-  roll(b: Boat): boolean;
 }
 
 export interface Tuning {
@@ -689,6 +692,10 @@ export interface Tuning {
   mend: number;
   bread: number;
   crumbs: number;
+  /** Bread, in metres: how far ahead a boat can be, how far in front of it a slice lands, and how close ducks must be to swim over. */
+  throw: number;
+  lead: number;
+  swim: number;
   /** Stolen wind: the most that a boat can take, and how far downwind it reaches, in metres. */
   steal: number;
   reach: number;

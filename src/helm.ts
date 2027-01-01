@@ -34,7 +34,7 @@ export function createHelm() {
         else if (!b.sorry) act = DO.sorry;
         else if (b.beer && penance.settled()) act = DO.bribe;
       }
-      if (pad.hit.has('kite') && !b.owe) act = S.canRoll(b) ? DO.roll : b.kiteOn ? DO.drop : DO.hoist;
+      if (pad.hit.has('kite') && !b.owe) act = b.kiteOn ? DO.drop : DO.hoist;
       const three = (v: number) => Math.round(v * 1000) / 1000;
       return [0, three(rudder), three(sheet), (pad.ease ? 1 : 0) + (auto ? 2 : 0) + (S.kids && help ? 4 : 0), act];
     },
@@ -80,12 +80,12 @@ export const ROBBING = (n: string) => `You're stealing ${n}'s wind. Stay upwind 
 export const victim = (S: Race, b: Boat) =>
   S.boats.filter(o => thief(o) === b).sort((p, q) => q.shade - p.shade)[0] ?? null;
 
+/** Before a roll tack. */
+export const GENTLY = 'Steer gently, then hard as you pass through the wind.';
 /** How the last roll tack went, and what to do better. */
 export const rolled = (b: Boat) => {
-  const good = rollWorth(b.rollAt);
-  if (good === 1) return 'Perfect roll tack!';
-  const next = b.rollAt < 0 ? 'wait until you point straight into the wind' : 'roll a moment sooner';
-  return `${good ? 'Good roll' : b.rollAt < 0 ? 'Too early' : 'Too late'}. Next time, ${next}.`;
+  if (rollWorth(b.rollAt) === 1) return 'Perfect roll tack!';
+  return `Good roll. Next time, steer hard a moment ${b.rollAt < 0 ? 'later' : 'sooner'}.`;
 };
 
 /** What this player should know, and what to do about it. */
@@ -120,8 +120,7 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   if (incoming(S, b)) return say('Incoming! Turn out of the red circle.', '', true);
   if (b.strain > 0.3 && b.kite > 0.3) return say('Too close to the wind!', 'Drop spinnaker', true);
   if (near) return say('', 'Hold to ease sail');
-  if (S.canRoll(b))
-    return S.rollNow(b) ? say('', 'Top button: roll now!') : say('Turning through the wind. Get ready to roll.');
+  if (S.canRoll(b)) return S.rollNow(b) ? say('', 'Steer hard now!') : say(GENTLY);
   if (S.t < b.rollT + 2.5) return say(rolled(b));
   if (b.twa < 33)
     return say(helped(b) ? 'Turning you out of the wind.' : 'Pointing into the wind. Turn until the sail fills.');
@@ -154,7 +153,6 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   if (b.kiteOn && (!leg || (leg === 2 && Math.hypot(m.x - b.x, m.z - b.z) < 48))) return say('', 'Drop spinnaker');
   if (!b.kiteOn && !b.kite && leg && b.leg < 3 * S.T.laps && b.twa > 108 && S.canHoist(b))
     return say(air, 'Hoist spinnaker');
-  if (b.bread === S.T.bread && S.canToss(b) && S.chased(b))
-    return say(air || 'Somebody is behind you.', 'Bottom button: throw bread');
+  if (b.bread === S.T.bread && S.canToss(b)) return say(air || 'Somebody is just ahead.', 'Bottom button: throw bread');
   return say(air);
 }

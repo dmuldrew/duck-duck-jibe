@@ -88,10 +88,13 @@ const T: Tuning = {
   grab: 4.5,
   smell: 50,
   kite: 0.3,
-  roll: 1.2, // speed that a well-timed roll tack gives back, in m/s
+  roll: 2.2, // speed that a well-timed roll tack gives back, in m/s
   mend: 20,
   bread: 2, // slices for each person in a race
   crumbs: 18, // seconds it takes ducks to eat one
+  throw: 60, // how far ahead a boat can be and still get bread, in metres
+  lead: 25, // how far in front of it the bread lands
+  swim: 45, // ducks this close swim over, and others fly in
   steal: 0.4,
   reach: 42,
 };
@@ -164,8 +167,10 @@ function trimPower(boom: number, deg: number) {
   return e > 0 ? clamp(1 - (e / 32) ** 2, 0.12, 1) : clamp(1 - (e / 62) ** 2 * 0.75, 0.42, 1);
 }
 
-/** How well a roll tack goes, from 0 to 1, with the bow this many degrees past the wind. A little kinder after the wind than before, because a TV shows things late. */
-const rollWorth = (past: number) => clamp(1 - (past < 0 ? -past - 12 : past - 16) / 14, 0, 1);
+/** How long somebody has to steer gently before a hard swing of the tiller counts as a roll, in seconds. */
+const SOFT = 0.15;
+/** How well a roll tack goes, from 0 to 1, with the bow this many degrees past the wind. It starts early because a boat whose tiller is let go stops turning about 20 to 30 degrees short. */
+const rollWorth = (past: number) => clamp(1 - (past < 0 ? -past - 30 : past - 20) / 14, 0, 1);
 
 /** The most a boat can owe at once, in degrees: two spins, or one with kid help. */
 const most = (b: Boat) => (b.help ? 360 : 720);
@@ -229,6 +234,7 @@ function create(opt: RaceOptions = {}): Race {
     rollAt: 0,
     push: 0,
     rollV: 0,
+    soft: 0,
     wind: T.wind,
     shade: 0,
     thief: null,
@@ -982,23 +988,32 @@ function create(opt: RaceOptions = {}): Race {
     }
     return 1 + T.kite * b.fill - (b.twa < 94 ? 0.4 * b.kite : 0);
   }
-  // Roll tack: the crew rocks the boat as it turns through the wind, which pushes it along. Best with the bow straight into the wind.
-  const pastWind = (b: Boat) => (wrap(b.h - S.windDir) / D) * Math.sign(b.rate); // degrees the bow has turned past the wind, below zero before
-  S.canRoll = b =>
+  // Roll tack: start the turn gently, then steer hard as the bow passes through the wind. The crew rocks the boat and that pushes it along.
+  const pastWind = (b: Boat, way: number) => (wrap(b.h - S.windDir) / D) * way; // degrees the bow has turned past the wind, below zero before
+  const turning = (b: Boat, way: number) =>
     b.tackV > 1 &&
     b.twa < T.noGo &&
-    Math.abs(b.rate) > 12 * D &&
-    (pastWind(b) < 0 || S.t < b.tackEnd) &&
+    (b.side !== way || S.t < b.tackEnd) && // not one that came close to the wind and is turning back
     !(b.owe > 0 || b.finish || b.hold || b.part || b.flat > 0 || b.kite > 0 || b.wet > 0);
-  S.rollNow = b => S.canRoll(b) && rollWorth(pastWind(b)) === 1;
-  S.roll = b => {
-    if (!S.canRoll(b)) return false;
-    const at = pastWind(b);
+  /** The side it is turning onto: the other one, until the sail has crossed. */
+  const onto = (b: Boat) => (S.t < b.tackEnd ? b.side : -b.side);
+  // It still counts when the tiller has been let go and the boat has nearly stopped turning, but not when it turns back
+  S.canRoll = b => b.v > 0.7 && turning(b, onto(b)) && b.rate * onto(b) > -5 * D && pastWind(b, onto(b)) < 20;
+  S.rollNow = b => S.canRoll(b) && b.soft >= SOFT && rollWorth(pastWind(b, onto(b))) === 1;
+  function swing(b: Boat, dt: number) {
+    if (!b.human || b.robot) return;
+    if (b.twa >= T.noGo) b.soft = 0;
+    else if (Math.abs(b.rudder) < 0.6) b.soft += dt;
+    if (Math.abs(b.rudder) < 0.85 || !b.soft) return;
+    const way = Math.sign(b.rudder);
+    const at = pastWind(b, way);
     const push = rollWorth(at) * T.roll;
-    Object.assign(b, { push, rollT: S.t, rollTo: Math.sign(b.rate), rollAt: at, rollV: b.tackV, tackV: 0 }); // one go for each turn
+    const gentle = b.soft >= SOFT;
+    b.soft = 0;
+    if (!gentle || !push || !turning(b, way)) return;
+    Object.assign(b, { push, rollT: S.t, rollTo: way, rollAt: at, rollV: b.tackV, tackV: 0 }); // one roll for each turn
     emit('roll', { b });
-    return true;
-  };
+  }
   function crew(b: Boat) {
     // when the computer boats put it up and take it down
     const leg = b.leg % 3;
@@ -1254,9 +1269,10 @@ function create(opt: RaceOptions = {}): Race {
     b.h = wrap(b.h + b.rate * dt);
     b.v *= 1 - Math.min(0.9, Math.abs(b.rate) * T.turnDrag * dt);
     if (deg >= T.noGo) b.tackV = b.v;
+    swing(b, dt);
     if (b.push > 0) {
       // Real racing rules let the crew roll the boat as long as it comes out no faster than it went in, so that's the limit here
-      const k = b.side === b.rollTo ? clamp(b.rollV - b.v, 0, Math.min(b.push, 2.5 * dt)) : 0;
+      const k = b.side === b.rollTo ? clamp(b.rollV - b.v, 0, Math.min(b.push, 4 * dt)) : 0;
       b.v += k;
       b.push = S.t > b.rollT + 2.5 || b.owe > 0 ? 0 : b.push - k;
     }
@@ -2017,9 +2033,9 @@ function create(opt: RaceOptions = {}): Race {
     wing(d, 'leave', beyond(Math.atan2(d.x, 10 - d.z) + (R() - 0.5) * 1.6), 72, 21);
   };
 
-  // Bread: thrown over the back of a boat to fill the water behind it with ducks. They don't take sides, so whoever startles one owes the spins.
+  // Bread: thrown in front of the nearest boat ahead, to fill its way with ducks. They don't take sides, so whoever startles one owes the spins.
   // No dice here, so throwing some doesn't change the rest of the race.
-  S.canToss = b =>
+  S.armed = b =>
     b.bread > 0 &&
     !S.free &&
     b.started &&
@@ -2029,11 +2045,35 @@ function create(opt: RaceOptions = {}): Race {
     !b.flat &&
     !(b.cool > S.t) &&
     S.t > b.tossed + 2;
+  S.canToss = b => S.armed(b) && !!S.prey(b); // with nobody ahead, the ducks would only be in your own way
+  /** The nearest boat in front of this one that bread can reach. */
+  S.prey = b => {
+    const far = (o: Boat) => Math.hypot(o.x - b.x, o.z - b.z);
+    const front = (o: Boat) => (o.x - b.x) * Math.sin(b.h) - (o.z - b.z) * Math.cos(b.h) > 0.6 * far(o);
+    const near = S.boats.filter(o => o !== b && o.started && !o.finish && far(o) > 8 && far(o) < T.throw && front(o));
+    return near.sort((p, q) => far(p) - far(q))[0] ?? null;
+  };
+  /** Where a slice meant for this boat comes down: on the way it is going. */
+  function lob(o: Boat): Point {
+    let left = T.lead;
+    let { x, z } = o;
+    let h = o.h;
+    const m = COURSE.marks[o.leg % 3];
+    const to = Math.hypot(m.x - x, m.z - z);
+    if (o.leg < 3 * T.laps && to < left && Math.cos(Math.atan2(m.x - x, z - m.z) - h) > 0.5) {
+      // it is about to go round a buoy, so the slice lands on the next leg
+      const n = o.leg + 1 < 3 * T.laps ? COURSE.marks[(o.leg + 1) % 3] : { x: 0, z: COURSE.line.z };
+      left -= to;
+      h = Math.atan2(n.x - m.x, m.z - n.z);
+      ({ x, z } = m);
+    }
+    return { x: x + Math.sin(h) * left, z: z - Math.cos(h) * left };
+  }
   S.toss = b => {
     const s = S.slices.find(s => !s.left);
-    if (!s || !S.canToss(b)) return false;
-    let x = b.x - Math.sin(b.h) * 9;
-    let z = b.z + Math.cos(b.h) * 9;
+    const prey = S.prey(b);
+    if (!s || !prey || !S.canToss(b)) return false;
+    let { x, z } = lob(prey);
     for (const [o, r] of [[COURSE.barge, 10], ...COURSE.marks.map(m => [m, 4])] as [Point, number][]) {
       // not inside the committee boat or a buoy
       const d = Math.hypot(x - o.x, z - o.z) || 0.01;
@@ -2048,7 +2088,7 @@ function create(opt: RaceOptions = {}): Race {
     b.tossed = S.t;
     const far = (d: Duck) => Math.hypot(d.x - s.x, d.z - s.z);
     const keen = S.ducks.filter(d => !d.fly && !d.snack).sort((p, q) => far(p) - far(q));
-    const near = keen.filter(d => far(d) < 45).slice(0, 4);
+    const near = keen.filter(d => far(d) < T.swim).slice(0, 4);
     for (const d of near) d.snack = s;
     // With nobody close by, word gets round: others fly in, so a slice is never wasted
     for (const d of keen.filter(d => !d.kids && !d.snack).slice(0, Math.max(0, 3 - near.length))) {
@@ -2067,14 +2107,6 @@ function create(opt: RaceOptions = {}): Race {
     emit('bread', { b, s });
     return true;
   };
-  S.chased = b =>
-    S.boats.some(o => {
-      if (o === b || o.finish) return false;
-      const dx = o.x - b.x;
-      const dz = o.z - b.z;
-      const d = Math.hypot(dx, dz);
-      return d > 14 && d < 45 && dx * Math.sin(b.h) - dz * Math.cos(b.h) < -0.8 * d;
-    });
   const eating = (d: Duck, s: Slice) => Math.hypot(s.x - d.x, s.z - d.z) < 4;
   function forage(d: Duck, s: Slice, dt: number) {
     // hurries over, then sits beside it facing the bread, each duck on a side of its own

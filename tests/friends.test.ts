@@ -6,7 +6,7 @@ import { create, wrap } from '../src/sim.ts';
 import { createSync, dressCrew, dressPeople } from '../src/sync.ts';
 import type { Sync } from '../src/sync.ts';
 import { NIGHTS } from '../src/nights.ts';
-import type { Boat, NightId, RaceEvent } from '../src/types.ts';
+import type { Boat, NightId, RaceEvent, Race } from '../src/types.ts';
 import { DO, SEATS, WATCHERS, createWire } from '../src/wire.ts';
 import type { ToPlayer, ToRoom } from '../src/wire.ts';
 import { BEAT, createRoom } from '../worker/room.ts';
@@ -168,11 +168,17 @@ test('both devices agree with the server about the whole race', () => {
   assert.equal(a.events.length, b.events.length);
 });
 
+/** Turns the tiller the way a good sailor tacks: gently into the wind, then hard through it. */
+function tackGently(me: Boat, S: Race) {
+  if (S.rollNow(me)) me.rudder = Math.sign(me.rate);
+  else if (S.canRoll(me) && !me.owe) me.rudder = Math.sign(me.rate) * 0.45;
+}
+
 test('a roll tack timed on your own device counts as just as good on the server', () => {
   const { run, a, b } = start(80, 40);
   a.steer = (me, sync, now) => {
     helm(me, sync, now, 0);
-    if (sync.S.rollNow(me)) sync.act(DO.roll);
+    tackGently(me, sync.S);
   };
   run(90, [a, b]);
   const mine = a.events.filter(e => e.type === 'roll' && e.b.you).length;
@@ -194,8 +200,8 @@ test('bread, roll tacks and lunch deliveries all reach a friend in the same kid 
     p.steer = (me, sync, now, wobble) => {
       helm(me, sync, now, wobble);
       const { S } = sync;
-      if (S.rollNow(me)) sync.act(DO.roll);
-      if (S.canToss(me) && S.chased(me)) sync.act(DO.bread);
+      tackGently(me, S);
+      if (S.canToss(me)) sync.act(DO.bread);
     };
   run(240, [a, b]);
   assert.ok(a.sync!.S.kids && b.sync!.S.kids);

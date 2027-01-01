@@ -791,7 +791,8 @@ button:active {
   background: var(--red);
   color: #fff;
 }
-#kite.ripe {
+#tiller.ripe,
+#rsteer.ripe {
   background: #1f7a4d;
   color: #fff;
 }
@@ -812,6 +813,9 @@ button:active {
   font-size: 14px;
   min-height: 44px;
   padding: 0 13px;
+}
+#bread:disabled {
+  opacity: 0.6;
 }
 #auto {
   justify-self: end;

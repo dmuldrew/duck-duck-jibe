@@ -33,7 +33,7 @@ A race takes about five minutes, and Fowl Play takes three to ten. Your best tim
 - **Paddle boarders.** They travel with dogs, a furious cat, mischievous otter, parrot companions, and a raccoon out there just living its best life.
 - **A goose** who has taken over somebody's board.
 - **A seagull** who steals beer and facilitates the chaos.
-- **Bread.** You get two slices a race. Throw one and the ducks gather behind you, in everybody's way.
+- **Bread.** You get two slices a race. Throw one and the ducks gather in front of the boat ahead of you.
 - **A float plane.** When the lights flash, get out of the lane.
 - **The race committee.** They can be bribed.
 
@@ -66,7 +66,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
 - To go upwind, sail along the edge of the red wedge on the dial.
 - The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
-- Turning through the wind? Tap "Roll now!" as the boat points straight into it. Your crew rocks the boat and you come out faster.
+- Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
 - When a strong gust hits, hold "ease sail" until it passes.
 - Steal wind: the water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
@@ -83,7 +83,6 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 | Auto trim on or off            | T                   |
 | Ease the sail in a gust (hold) | E                   |
 | Spinnaker up or down           | K                   |
-| Roll the boat as you turn      | Space or K          |
 | Say sorry                      | Space               |
 | Bribe the committee            | B                   |
 | Throw bread                    | F                   |
@@ -106,7 +105,6 @@ Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in 
 | Go back to auto trim                          | Press the right stick          |
 | Ease the sail in a gust (hold)                | Any shoulder button or trigger |
 | Spinnaker up or down                          | Top or left button             |
-| Roll the boat as you turn through the wind    | Top or left button             |
 | Say sorry, then give a beer to skip the spins | Bottom or right button         |
 | Throw bread, when you owe nothing             | Bottom or right button         |
 | Choose in menus                               | Bottom or right button         |

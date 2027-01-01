@@ -1,4 +1,4 @@
-// Bread: throwing a slice over the back of the boat, and who comes for it.
+// Bread: throwing a slice in front of the boat ahead, and who comes for it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHelm } from '../src/helm.ts';
@@ -7,23 +7,29 @@ import type { Duck, Race } from '../src/types.ts';
 import { DO, createWire, play } from '../src/wire.ts';
 import { happened, put, quiet, run } from './helpers.ts';
 
-/** A quiet lake with one duck on it, this far behind your boat. */
+/** Somebody 25 m ahead of you, both heading east, far from the buoys. */
+function ahead(q: ReturnType<typeof quiet>) {
+  put(q.me, -60, 0, 90);
+  put(q.rival, -35, 0, 90);
+  q.rival.hold = true;
+  return q;
+}
+/** That, and one duck this far from where the bread will land. */
 function pond(away: number, kids = 0) {
-  const { S, me, rival } = quiet();
+  const { S, me, rival } = ahead(quiet());
   const d = create({ seed: 1 }).ducks.find(d => !d.kids)!;
-  Object.assign(d, { kids, x: 0, z: -20 + away, rest: 1e9, trip: 1e9, play: 1e9 } satisfies Partial<Duck>);
+  Object.assign(d, { kids, x: -10, z: away, rest: 1e9, trip: 1e9, play: 1e9 } satisfies Partial<Duck>);
   S.ducks.push(d);
-  put(me, 0, -20, 0);
   return { S, me, rival, d };
 }
 const away = (S: Race, d: Duck) => Math.hypot(d.x - S.slices[0].x, d.z - S.slices[0].z);
 
-test('a slice lands behind you, a duck swims over, stays while it lasts, then carries on', () => {
-  const { S, me, d } = pond(35);
+test('a slice lands in front of the boat ahead, a duck swims over, stays while it lasts, then carries on', () => {
+  const { S, me, rival, d } = pond(35);
   me.hold = true;
   assert.ok(S.toss(me));
   const [s] = S.slices;
-  assert.ok(s.z > me.z + 6);
+  assert.ok(s.x > rival.x + 15 && Math.abs(s.z) < 1, `it landed at ${s.x}, ${s.z}`);
   assert.equal(d.fly, 0);
   run(S, 12);
   assert.ok(away(S, d) < 3.5, `${away(S, d)} m away`);
@@ -64,7 +70,7 @@ test('ducks do not take sides: whoever startles one owes the spins, the thrower 
 });
 
 test('two slices a race, not both at once, and none while you owe a spin or in Fowl Play', () => {
-  const { S, me } = quiet();
+  const { S, me } = ahead(quiet());
   me.hold = true;
   me.owe = 360;
   assert.equal(S.toss(me), false);
@@ -76,15 +82,17 @@ test('two slices a race, not both at once, and none while you owe a spin or in F
   run(S, 3);
   assert.equal(S.toss(me), false);
   assert.equal(me.bread, 0);
-  const fowl = quiet({ free: 180 });
+  const fowl = ahead(quiet({ free: 180 }));
   assert.equal(fowl.S.toss(fowl.me), false);
 });
 
 test('bread never lands on the bank, in a buoy or in the committee boat', () => {
-  const { S, me } = quiet();
+  const { S, me, rival } = quiet();
+  rival.leg = 6; // on the last leg, so it isn't turning round a buoy
   const { barge, marks } = S.COURSE;
   for (const [x, z] of [[190, 10], [0, 250], [-200, 10], ...[barge, ...marks].map(o => [o.x, o.z + 0.1])]) {
-    put(me, x, z - 9, 0);
+    put(rival, x, z + 25, 0);
+    put(me, x, z + 50, 0);
     Object.assign(me, { bread: 1, tossed: -99 });
     for (const s of S.slices) s.left = 0;
     assert.ok(S.toss(me));
@@ -105,6 +113,9 @@ test('friends see the same bread and the same ducks after it', () => {
   run(here, 60);
   const b = here.boats[1];
   Object.assign(b, { started: true, owe: 0, cool: 0, part: null, flat: 0 });
+  put(b, -60, 0, 90);
+  put(here.boats[0], -35, 0, 90);
+  Object.assign(here.boats[0], { started: true, finish: 0 });
   play(here, b, [0, 0, 0, 2, DO.bread]);
   run(here, 2);
   other.unpack(JSON.parse(JSON.stringify(wire.pack())));
@@ -118,10 +129,37 @@ test('friends see the same bread and the same ducks after it', () => {
 });
 
 test('on a controller, the button that says sorry throws bread when nothing is owed', () => {
-  const { S, me } = quiet();
+  const { S, me } = ahead(quiet());
   const press = () =>
     createHelm().move(S, me, { steer: 0, trim: 0, ease: false, down: new Set(), hit: new Set(['sorry']) }, 1 / 60)[4];
   assert.equal(press(), DO.bread);
   Object.assign(me, { owe: 360, sorry: false });
   assert.equal(press(), DO.sorry);
+});
+
+test('bread is for the nearest boat ahead, and stays aboard when there is none', () => {
+  const { S, me, rival } = ahead(quiet());
+  assert.equal(S.prey(me), rival);
+  for (const [x, z] of [
+    [-85, 0], // behind
+    [-60, 30], // beside
+    [20, 0], // too far ahead
+  ]) {
+    put(rival, x, z, 90);
+    assert.equal(S.prey(me), null);
+    assert.equal(S.toss(me), false);
+  }
+  assert.equal(me.bread, 2);
+});
+
+test('when the boat ahead is about to round a buoy, the bread waits on its next leg', () => {
+  const { S, me, rival } = quiet();
+  const [m, next] = S.COURSE.marks;
+  put(rival, m.x, m.z + 10, 0);
+  put(me, m.x, m.z + 35, 0);
+  assert.ok(S.toss(me));
+  const [s] = S.slices;
+  const far = (p: { x: number; z: number }) => Math.hypot(p.x - next.x, p.z - next.z);
+  assert.ok(Math.hypot(s.x - m.x, s.z - m.z) < 20);
+  assert.ok(far(s) < far(m) - 10);
 });
