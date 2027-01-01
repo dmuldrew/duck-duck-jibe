@@ -23,11 +23,12 @@ export type Act = (typeof DO)[keyof typeof DO];
 
 /** From the player's device to the room. */
 export type ToRoom =
-  | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean }
+  /** back = the connection was lost, so this device may still show a race that has ended since. */
+  | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean; back?: boolean }
   /** Only wants to look on, instead of hi. make = a big screen setting up a game for others to join. */
-  | { k: 'watch'; make?: boolean }
+  | { k: 'watch'; make?: boolean; back?: boolean }
   | { k: 'name'; name: string }
-  /** Start a race, or Fowl Play. */
+  /** Start a race, or Fowl Play. A screen can do this too, in a room set up from the watch page. */
   | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
   | { k: 'in'; n: number; i: Move[] }

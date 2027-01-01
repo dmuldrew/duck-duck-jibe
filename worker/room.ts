@@ -54,7 +54,7 @@ export function createRoom(
   take: (from: string) => Promise<boolean> = async () => true,
 ) {
   let seats: Seat[] = [];
-  /** Screens that only look on. They have no seat, so they can't steer or start a race. */
+  /** Screens that only look on. They have no seat, so they can't steer, and only a screen in a hosted room can start a race. */
   let watchers: Line[] = [];
   /** Set up from the watch page. Then the room stays while someone watches, even with nobody in it. */
   let hosted = false;
@@ -237,7 +237,7 @@ export function createRoom(
               watchers = watchers.filter(w => w !== line);
               line.close();
               if (hosted) tellRoom();
-            }
+            } else if (m.k === 'go' && hosted) go(now, m.fowl === true); // somebody at the TV pressed Play again
             return;
           }
           if (m.k === 'watch') {
@@ -255,7 +255,7 @@ export function createRoom(
             if (S) {
               start(line, -1);
               for (const s of seats) if (s.boat && s.told) show(line, s.told);
-            }
+            } else if (m.back) show(line, { k: 'over' }); // it may still be showing a race that ended while it was away
             return;
           }
           if (m.k !== 'hi' || typeof m.key !== 'string' || m.key.length < 16) return;
@@ -290,6 +290,7 @@ export function createRoom(
           busy = now;
           tellRoom();
           if (S && seat.boat) startSeat(seat);
+          else if (m.back) say(seat, { k: 'over' }); // the same for a phone that was asleep
         },
         /** True once they are in, so that connections which never say hi can be dropped. */
         met: () => !!seat || watchers.includes(line),

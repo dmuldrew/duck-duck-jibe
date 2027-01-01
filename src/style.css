@@ -937,6 +937,7 @@ button:active {
 #fscan b {
   font-size: clamp(38px, 8vmin, 64px);
 }
+#again:disabled,
 #fgo:disabled,
 #ffowl:disabled {
   opacity: 0.45;
@@ -1848,6 +1849,13 @@ button:active {
 #wcrew,
 #wpair {
   order: -1;
+}
+/* after a game, playing again comes first and the code is only for newcomers */
+#watch.done #wstart {
+  order: -1;
+}
+#watch.done #wscan svg {
+  width: clamp(110px, 20vmin, 260px);
 }
 #watch #wgo {
   background: var(--duck);

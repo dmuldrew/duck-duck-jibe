@@ -334,8 +334,10 @@ function sit(pad: number) {
   seats.push(seat);
   words();
 }
-$('wgo').onclick = () => seats[0]?.link.send({ k: 'go' });
-$('wfowl').onclick = () => seats[0]?.link.send({ k: 'go', fowl: true });
+/** After a game the first button plays the same again and the second plays the other kind. Before one, they are a race and Fowl Play. */
+const again = () => !!sync && S.free > 0;
+$('wgo').onclick = () => link?.send({ k: 'go', fowl: again() });
+$('wfowl').onclick = () => link?.send({ k: 'go', fowl: !again() });
 function handlePads(dt: number) {
   const all = pads.poll(!crew?.racing);
   show('wpair', !!crew?.tv && !crew.racing && all.some(p => p.pair));
@@ -397,7 +399,10 @@ function words() {
   show('wcrew', !!crew);
   $('wcrew').replaceChildren(...places());
   show('wsound', !!crew?.tv);
-  show('wstart', !!crew?.tv && !crew.racing && seats.length > 0 && names.length > 0);
+  show('wstart', !!crew?.tv && !crew.racing && names.length > 0);
+  text('wgo', done ? 'Play again' : 'Start race');
+  text('wfowl', done && S.free ? 'Start race' : 'Fowl Play');
+  $('watch').classList.toggle('done', done);
   show('wlist', done);
   show('wclock', !!sync);
   if (!sync || done) show('wlead', false);
@@ -414,9 +419,13 @@ function words() {
     else text('wtitle', !finish ? 'The race is over' : best ? `${name} came in ${nth(best + 1)}` : `${name} won!`);
     text(
       'wsay',
-      room
-        ? `${HOW}${crew?.tv ? PLUG : ''} The next one will show up here.`
-        : 'The next one will show up here when somebody starts it.',
+      crew?.tv
+        ? names.length
+          ? `Press Play again here, or on any phone or controller. Nobody has to scan again.${room ? ' New friends can scan this to join.' : ''}`
+          : 'Nobody is here right now. Wake your phone to come back, or scan this to join.'
+        : room
+          ? `${HOW} The next one will show up here.`
+          : 'The next one will show up here when somebody starts it.',
     );
     $('wlist').replaceChildren(
       ...order.map((b, i) => {
