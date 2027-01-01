@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 
@@ -29,9 +30,19 @@ const forCloudflare: Plugin = {
     ),
 };
 
+/** The day and code of the last change, so that players can tell which version they have. */
+const version = () => {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cs (%h)'], { encoding: 'utf8' }).trim();
+  } catch {
+    return 'Unknown'; // built from a download, without its history
+  }
+};
+
 // WORKERS_CI is set while Cloudflare builds the site. `npx vite build --mode cloudflare` makes the same version anywhere else.
 const cloudflare = (mode: string) => mode === 'cloudflare' || (mode !== 'claude' && !!process.env.WORKERS_CI);
 export default defineConfig(({ mode }) => ({
+  define: { __VERSION__: JSON.stringify(version()) },
   base: './', // relative links, so the build works in any folder: itch.io, a preview or your own site
   build: {
     chunkSizeWarningLimit: 4000, // the 3D engine is one big file

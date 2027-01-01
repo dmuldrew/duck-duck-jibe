@@ -101,6 +101,8 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 The arrow keys can turn the view instead of sailing the boat. Switch them with the "Arrow keys" button on the start screen or pause menu, and sail with W, A, S and D.
 
+The pause screen shows how your race is going: your place, speed, penalties and more. "Details" shows how smoothly the game is running and which version you have, with a button to copy it all.
+
 **Play with a game controller**
 
 Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. Pair it with your phone or computer, open the game and press any button. This is new, so expect a few rough edges.

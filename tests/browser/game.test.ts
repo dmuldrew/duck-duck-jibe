@@ -271,6 +271,35 @@ test('a game controller starts a race, sails, pauses and carries on', () =>
     await page.locator('#pause').waitFor();
   }));
 
+test('the pause screen shows your race, with the details behind a button', () =>
+  open(PHONE, async page => {
+    await page.evaluate(() => {
+      const w = window as unknown as { copied: string };
+      navigator.clipboard.writeText = async t => void (w.copied = t);
+    });
+    await page.click('#start');
+    await page.waitForFunction(() => window.duck.S.t > -30);
+    await page.evaluate(() => {
+      const { S } = window.duck;
+      S.t = 65;
+      Object.assign(S.boats[0], { started: true, leg: 3 });
+    });
+    await page.waitForFunction(() => window.duck.S.t > 66);
+    await page.keyboard.press('p');
+    const mine = page.locator('#mine');
+    await mine.getByText('2 of 2').waitFor();
+    assert.match((await mine.textContent())!, /Time1:0\d.*Top speed\d+\.\d knots.*Beers won0/);
+    assert.equal(await page.locator('#tech').isVisible(), false);
+    await page.click('#more');
+    const tech = (await page.locator('#techs').textContent())!;
+    assert.match(tech, /Frames per second.*Game version\d{4}-\d\d-\d\d \(\w+\)/);
+    assert.doesNotMatch(tech, /Delay|reconnected/); // racing alone has no connection
+    await page.click('#copy');
+    await page.getByText('Copied').waitFor();
+    assert.match(await page.evaluate(() => (window as unknown as { copied: string }).copied), /\nGame version: 2/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }));
+
 test('Fowl Play takes points away for a startled duck', () =>
   open(DESK, async page => {
     await page.click('#fowl');

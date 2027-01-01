@@ -53,6 +53,8 @@ function world(delay: number, jitter = 0, n = 7) {
       asleep: false,
       steer: helm,
       bytes: 0,
+      /** What a screen knows about each player's delay. */
+      delays: [] as (number | null)[],
       sent: 0,
       send: (m: ToRoom) => {
         const text = JSON.stringify(m);
@@ -60,6 +62,7 @@ function world(delay: number, jitter = 0, n = 7) {
         later(up, () => line.hear(text, now));
       },
       drop: () => line.gone(now),
+      now: () => now,
     };
     const line = room.join({
       send: text =>
@@ -80,7 +83,10 @@ function world(delay: number, jitter = 0, n = 7) {
             else dressCrew(S.boats, m.names, m.you);
             p.sync = createSync(S, m.you, p.send);
           }
-          if (m.k === 's') p.sync?.take(m, now);
+          if (m.k === 's') {
+            p.sync?.take(m, now);
+            if (m.d) p.delays = m.d;
+          }
           if (m.k === 'over') p.sync?.over();
         }),
       close: () => {},
@@ -156,6 +162,49 @@ for (const [delay, jitter] of [
     assert.ok(mean < 0.02, `corrected by ${mean.toFixed(3)} m on average`);
     assert.ok(jerk < 0.35, `moved ${jerk.toFixed(2)} in one frame`); // a boat at full speed moves about 0.1
   });
+
+test('the delay is measured with the messages already being sent, and the TV hears it', () => {
+  const w = world(60, 0);
+  const tv = w.player('TV', true, true);
+  w.run(0.5, []);
+  const ann = w.player('Ann', false, false);
+  w.run(0.5, []);
+  ann.send({ k: 'go' });
+  w.run(1, [tv, ann]);
+  const was = ann.sent;
+  w.run(15, [tv, ann]);
+  assert.ok((ann.sent - was) / 15 <= 20); // no more than before
+  const delay = ann.sync!.meter.delay()!;
+  assert.ok(delay >= 115 && delay <= 160, `${delay} ms for two trips of 60`); // in steps of a frame
+  assert.equal(tv.sync!.S.boats.filter(b => b.human).length, 1);
+  assert.ok(Math.abs(tv.delays[0]! - delay) <= 20, String(tv.delays));
+  // a screen that comes late is told too, and somebody who left has no delay
+  const late = w.player('Late', true, false);
+  w.run(1, [tv, ann, late]);
+  assert.deepEqual(late.delays, tv.delays);
+  ann.drop();
+  w.run(1, [tv, late]);
+  assert.deepEqual(tv.delays, [null]);
+});
+
+test('a paused player can keep measuring, and the boat still sails itself', () => {
+  const { run, a, b } = start(60);
+  run(15, [a, b]);
+  const sailing = a.sync.meter.delay()!;
+  a.asleep = true;
+  run(3, [a, b]);
+  const was = a.sent;
+  run(5, [a, b]);
+  assert.equal(a.sent, was); // nobody is looking at the numbers
+  run(20, [a, b], () => a.sync.ask(a.now()));
+  assert.ok(a.sent - was >= 4 && a.sent - was <= 5, `${a.sent - was} messages in 20 seconds`);
+  assert.ok(Math.abs(a.sync.meter.delay()! - sailing) <= 20, `${a.sync.meter.delay()} and ${sailing}`);
+  assert.ok(a.sync.meter.jumps()! < 20 && a.sync.meter.jumps(true)! < 20); // this network is even, apart from the frames
+  assert.equal(b.sync.S.boats.find(q => q.name === 'Ann')!.robot, true);
+  a.asleep = false;
+  run(2, [a, b]);
+  assert.equal(b.sync.S.boats.find(q => q.name === 'Ann')!.robot, false);
+});
 
 test('both devices agree with the server about the whole race', () => {
   const { run, a, b } = start(40, 0, false, 'classic', 8); // on some lakes, these simple players get stuck behind the committee boat

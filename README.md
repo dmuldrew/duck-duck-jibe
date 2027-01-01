@@ -106,6 +106,8 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 
 The arrow keys can turn the view instead of sailing the boat. Switch them with the "Arrow keys" button on the start screen or pause menu, and sail with W, A, S and D.
 
+The pause screen shows how your race is going: your place, speed, penalties and more. "Details" shows how smoothly the game is running and which version you have, with a button to copy it all.
+
 ## Play with a game controller
 
 Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. This is new, so expect a few rough edges.
@@ -225,6 +227,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/types.ts`     | The shapes shared between files. Start here to see what a race is made of                                          |
 | `src/main.ts`      | Controls, on-screen instruments, messages, menus and the flow of a race                                            |
 | `src/pad.ts`       | Reads game controllers, in the normal game and on the TV                                                           |
+| `src/stats.ts`     | The numbers on the pause screen. `meter.ts` measures the delay in a race with friends                              |
 | `src/penance.ts`   | Times the sorry that says itself and the spins that sail themselves                                                |
 | `src/dial.ts`      | The wind dial. `leaders.ts` lists who is ahead, and `cards.ts` draws the race night cards                          |
 | `src/scene.ts`     | Draws the lake, boats, ducks and camera                                                                            |

@@ -20,6 +20,8 @@ import type { Link } from './friends.ts';
 import { advice, createHelm } from './helm.ts';
 import { three } from './leaders.ts';
 import type { Row } from './leaders.ts';
+import { createMeter, speedy } from './meter.ts';
+import type { Meter } from './meter.ts';
 import { NIGHTS } from './nights.ts';
 import { createMenuPad, createPads, isHalf, jolt, kind, silent } from './pad.ts';
 import { drawQR } from './qr.ts';
@@ -66,6 +68,8 @@ interface View {
   box: HTMLElement;
   place: Element;
   name: Element;
+  /** How long this player's messages take there and back. */
+  lag: Element;
   now: Element;
   dial: HTMLCanvasElement;
   /** The sail is badly trimmed. */
@@ -208,12 +212,12 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       const box = document.createElement('div');
       box.className = 'pane';
       box.innerHTML =
-        '<div class="tell"><p class="note" hidden></p><p class="act" hidden></p></div><div class="side"><div class="card"><span class="big"></span><section><b></b><p></p></section></div></div><canvas></canvas>';
-      const [place, name, now] = ['.big', 'b', 'section p'].map(q => box.querySelector(q)!);
+        '<div class="tell"><p class="note" hidden></p><p class="act" hidden></p></div><div class="side"><div class="card"><span class="big"></span><section><div><b></b><small></small></div><p></p></section></div></div><canvas></canvas>';
+      const [place, name, lag, now] = ['.big', 'b', 'small', 'section p'].map(q => box.querySelector(q)!);
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
       const [note, act] = ['.note', '.act'].map(q => box.querySelector<HTMLElement>(q)!);
-      return { boat, box, place, name, now, dial, off: false, swing: 0, aim: null, note, act };
+      return { boat, box, place, name, lag, now, dial, off: false, swing: 0, aim: null, note, act };
     });
   $('views').replaceChildren(...views.map(v => v.box));
   show('wclock', true);
@@ -249,7 +253,15 @@ function join(race: string, make = false) {
         history.replaceState(null, '', `${location.pathname}?race=${race}`); // so a reload comes back to it
       }
       if (m.k === 'go') begin(m);
-      if (m.k === 's') sync?.take(m, performance.now());
+      if (m.k === 's') {
+        sync?.take(m, performance.now());
+        if (m.d && crew?.tv)
+          for (const v of views) {
+            const lag = m.d[S.boats.indexOf(v.boat)] ?? null;
+            put(v.lag, lag === null ? '' : `${lag} ms`);
+            v.lag.classList.toggle('slow', lag !== null && speedy(lag) === 'Slow');
+          }
+      }
       if (m.k === 'tell') {
         const v = views.find(v => v.boat === S.boats[m.b]);
         if (!v) return;
@@ -330,6 +342,7 @@ interface Seat {
   /** The last step heard about. Moves for a step that has gone are done straight away. */
   step: number;
   sent: string;
+  meter: Meter;
   at: number;
   /** When it joined. */
   sat: number;
@@ -361,6 +374,7 @@ function sit(pad: number) {
     seed: NaN,
     step: 0,
     sent: '',
+    meter: createMeter(),
     at: 0,
     sat: performance.now(),
     told: '',
@@ -373,10 +387,15 @@ function sit(pad: number) {
       {
         hear(m) {
           if (m.k === 'go' && m.seed !== seat.seed)
-            Object.assign(seat, { you: m.you, seed: m.seed, helm: createHelm(), told: '' });
-          if (m.k === 's') seat.step = m.n;
+            Object.assign(seat, { you: m.you, seed: m.seed, helm: createHelm(), meter: createMeter(), told: '' });
+          if (m.k === 's') {
+            seat.step = m.n;
+            if (m.p) seat.meter.heard(m.p, performance.now());
+          }
         },
-        back() {},
+        back() {
+          seat.meter.fresh();
+        },
         over() {
           seats = seats.filter(s => s !== seat);
           words();
@@ -424,7 +443,8 @@ function handlePads(dt: number) {
     const m = s.helm.move(S, b, p, dt);
     const sig = String(m);
     if (m[4] || (sig !== s.sent && now - s.at > 45) || now - s.at > 250) {
-      s.link.send({ k: 'in', n: s.step, i: [[s.step, m[1], m[2], m[3], m[4]]] });
+      s.link.send({ k: 'in', n: s.step, i: [[s.step, m[1], m[2], m[3], m[4]]], d: s.meter.news(now) });
+      s.meter.sent(s.step, now);
       s.sent = sig;
       s.at = now;
     }
