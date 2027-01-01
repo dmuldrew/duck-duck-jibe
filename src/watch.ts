@@ -132,6 +132,7 @@ function arrange() {
     const [x, y, w, h] = places[i].map(v => `${v * 100}%`);
     Object.assign(box.style, { left: x, top: y, width: w, height: h });
     box.classList.toggle('short', places[i][3] < 1);
+    box.classList.toggle('top', !places[i][1]);
   });
 }
 
@@ -159,7 +160,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       const box = document.createElement('div');
       box.className = 'pane';
       box.innerHTML =
-        '<div class="side"><p class="note" hidden></p><p class="act" hidden></p><div class="card"><span class="big"></span><section><b></b><p></p></section></div></div><canvas></canvas>';
+        '<div class="tell"><p class="note" hidden></p><p class="act" hidden></p></div><div class="side"><div class="card"><span class="big"></span><section><b></b><p></p></section></div></div><canvas></canvas>';
       const [place, name, now] = ['.big', 'b', 'section p'].map(q => box.querySelector(q)!);
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
@@ -205,7 +206,7 @@ function join(race: string, make = false) {
         put(v.act, m.act);
         v.note.hidden = !m.t;
         v.act.hidden = !m.act;
-        v.note.classList.toggle('bad', m.bad);
+        v.note.classList.toggle('bad', m.bad && !!m.t); // red, and on the other side, with what to press under it
         return;
       }
       if (m.k === 'over') {

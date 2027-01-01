@@ -138,7 +138,8 @@ const PEOPLE = ['Ann', 'Bo', 'Cy', 'Di'];
 test('a TV shows every player, with a code typed in', () =>
   lake(async (site, visit, room) => {
     let names: string[] = [];
-    const [ann] = PEOPLE.map(name => crew(room, name, name === 'Ann' ? 'make' : 'join', m => (names = m)));
+    const lines = PEOPLE.map(name => crew(room, name, name === 'Ann' ? 'make' : 'join', m => (names = m)));
+    const [ann] = lines;
     assert.deepEqual(names, PEOPLE);
 
     const tv = await visit(new URL('watch', site).href);
@@ -154,6 +155,28 @@ test('a TV shows every player, with a code typed in', () =>
     await tv.waitForFunction(() => window.duck.S.t > -10);
     const now = await spot();
     for (const i of [0, 1, 2, 3]) assert.notEqual(now[i], was[i]);
+
+    // Tips show at the upper left of a player's own view, and trouble at the upper right with what to press, clear of the clock and the button
+    PEOPLE.forEach((_, b) => {
+      const words = {
+        k: 'tell',
+        t: 'You knocked a paddle boarder in',
+        act: 'Bottom button: so sorry!',
+        bad: b % 3 > 0,
+      };
+      lines[b].hear(JSON.stringify(words), Date.now());
+    });
+    await tv.locator('.pane .act:visible').nth(3).waitFor();
+    const box = async (q: string, i = 0) => (await tv.locator(q).nth(i).boundingBox())!;
+    const [clock, full] = [await box('#wclock'), await box('#wfull')];
+    for (const i of [0, 1, 2, 3]) {
+      const [pane, tell, card] = [await box('.pane', i), await box('.pane .tell', i), await box('.pane .card', i)];
+      const [left, right] = [tell.x - pane.x, pane.x + pane.width - tell.x - tell.width];
+      assert.ok(left >= 0 && right >= 0 && (i % 3 ? right : left) < 20);
+      if (pane.width > 300) assert.ok((i % 3 ? left : right) > 20);
+      assert.ok(tell.y > pane.y && tell.y + tell.height < card.y);
+      if (i < 2) assert.ok(tell.y >= Math.max(clock.y + clock.height, full.y + full.height));
+    }
 
     // Once they are off, the strip along the top lists every player, wherever they are
     await tv.waitForFunction(() => window.duck.S.t > 0.5);
