@@ -2,7 +2,7 @@
 
 A tour of the whole game, for anyone about to change it. The [README](../README.md#where-things-are) lists every file, [`AGENTS.md`](../AGENTS.md) has the design rules, and [`multiplayer.md`](multiplayer.md) covers playing with friends in detail.
 
-The one idea behind it all: **the lake doesn't know anyone is looking.** `src/sim.ts` holds the race and its rules, with no drawing, sound or web page in it. Everything else steers it, or watches it. That's why the same race can run on a phone, on a server and in a test.
+The one idea behind it all: **what happens in the race doesn't depend on the screen.** `src/sim.ts` holds the race and its rules, with no drawing, sound or web page in it. Everything else steers it, or watches it. That's why the same race can run on a phone, on a server and in a test.
 
 ## One race
 
