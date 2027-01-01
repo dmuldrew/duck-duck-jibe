@@ -17,6 +17,7 @@ import {
   readCode,
 } from './friends.ts';
 import type { Link } from './friends.ts';
+import { drawGuide, guideEnd } from './guide.ts';
 import { advice, createHelm } from './helm.ts';
 import { three } from './leaders.ts';
 import type { Row } from './leaders.ts';
@@ -78,6 +79,10 @@ interface View {
   swing: number;
   /** Where its player is aiming bread from a phone, from the boat. */
   aim: Ring | null;
+  /** Its player steers with a phone that leaves the lake to this screen. */
+  phone: boolean;
+  /** Pictures of the controls, as a game begins. */
+  guide: HTMLElement;
   /** What the player should know, and what to press on their phone. */
   note: HTMLElement;
   act: HTMLElement;
@@ -212,12 +217,27 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       const box = document.createElement('div');
       box.className = 'pane';
       box.innerHTML =
-        '<div class="tell"><p class="note" hidden></p><p class="act" hidden></p></div><div class="side"><div class="card"><span class="big"></span><section><div><b></b><small></small></div><p></p></section></div></div><canvas></canvas>';
+        '<div class="tell"><p class="note" hidden></p><p class="act" hidden></p></div><div class="guide" hidden></div><div class="side"><div class="card"><span class="big"></span><section><div><b></b><small></small></div><p></p></section></div></div><canvas></canvas>';
       const [place, name, lag, now] = ['.big', 'b', 'small', 'section p'].map(q => box.querySelector(q)!);
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
-      const [note, act] = ['.note', '.act'].map(q => box.querySelector<HTMLElement>(q)!);
-      return { boat, box, place, name, lag, now, dial, off: false, swing: 0, aim: null, note, act };
+      const [note, act, guide] = ['.note', '.act', '.guide'].map(q => box.querySelector<HTMLElement>(q)!);
+      return {
+        boat,
+        box,
+        place,
+        name,
+        lag,
+        now,
+        dial,
+        off: false,
+        swing: 0,
+        aim: null,
+        phone: false,
+        guide,
+        note,
+        act,
+      };
     });
   $('views').replaceChildren(...views.map(v => v.box));
   show('wclock', true);
@@ -266,6 +286,8 @@ function join(race: string, make = false) {
         const v = views.find(v => v.boat === S.boats[m.b]);
         if (!v) return;
         v.aim = m.aim ?? null;
+        // before the start a controller always has something to say, so silence means that the lake is on the phone now
+        if (m.t || m.act || S.t < 0) v.phone = !!(m.t || m.act);
         put(v.note, m.t);
         put(v.act, m.act);
         v.note.hidden = !m.t;
@@ -569,6 +591,13 @@ function leaders(order: Boat[]) {
     'All behaving',
   );
 }
+/** Shows a player their controls until the race is about to start. Somebody who sees the lake on their own screen has them there. */
+function pictures(v: View) {
+  const seat = seats.find(s => s.seed === sync?.seed && S.boats[s.you] === v.boat);
+  const hands = seat ? (isHalf(seat.pad) ? 'half' : 'pad') : v.phone ? 'phone' : null;
+  const trouble = !v.note.hidden && v.note.classList.contains('bad'); // it goes in the same corner
+  drawGuide(v.guide, S.t < guideEnd(S.free) && !trouble ? hands : null, S.free > 0);
+}
 function labels() {
   const order = S.order();
   show('wlead', S.t >= 0);
@@ -577,6 +606,7 @@ function labels() {
     if (S.free) put(v.place, points(pts(v.boat)).split(' ')[0]);
     else put(v.place, nth(v.boat.finish ? v.boat.place! : order.indexOf(v.boat) + 1));
     put(v.now, doing(v.boat));
+    pictures(v);
   }
   const late = sync!.quiet(performance.now()) > 1.5;
   text(

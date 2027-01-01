@@ -242,6 +242,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/deeds.ts`     | What each bad deed scores                                                                                          |
 | `src/awards.ts`    | The silly awards at the end of a Kid friendly race                                                                 |
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, `wire.ts` lists what is sent, and `qr.ts` draws the QR code |
+| `src/guide.ts`     | Pictures of the controls that show as a game begins                                                                |
 | `src/helm.ts`      | Sails a boat for each controller plugged into the TV                                                               |
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`. `speaker.ts` is its sound                      |
 | `src/school.ts`    | The How to play pages                                                                                              |

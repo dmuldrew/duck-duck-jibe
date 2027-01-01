@@ -89,6 +89,19 @@ test('the beer button counts down, then goes quiet when the spin starts but stil
     await page.waitForFunction(() => window.duck.S.boats[0].owe === 0);
   }));
 
+test('pictures of the controls show what is in your hands, until the race is about to start', () =>
+  open(DESK, async page => {
+    await fakePads(page);
+    await page.reload();
+    await page.click('#start');
+    const guide = page.locator('#guide');
+    await guide.locator('text', { hasText: 'Space' }).waitFor();
+    await setPad(page, 0, [], [1, 0, 0, 0]);
+    await guide.getByText('Sorry or bread').waitFor();
+    await page.evaluate(() => (window.duck.S.t = -5));
+    await guide.waitFor({ state: 'hidden' });
+  }));
+
 for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
   test(`the bread button throws a slice, and goes away while you owe a spin, on a ${name}`, () =>
     open(size, async page => {
