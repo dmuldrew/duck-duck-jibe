@@ -1058,7 +1058,7 @@ function tease() {
     return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
   if (left < 30)
     return `${Math.ceil(left / 5) * 5} seconds left. ${S.beers.some(m => !(m.gone > 0)) ? 'Find a beer for 30 more!' : 'Make them count.'}`;
-  if (S.t > 6 && S.t < 16) return 'Follow the orange tag to the nearest victim.';
+  if (S.t > 6 && S.t < 16) return `Follow the orange ${remote ? 'pointer' : 'tag'} to the nearest victim.`;
   if (S.t > 30 && S.t < 40 && S.free === 180) return 'Swipe a beer for 30 more seconds. Seagulls bring more.';
   if (S.t > 42 && S.t < 52) return 'Leave the ducks alone. Each one costs 3 points.';
   if (S.t > 16 && S.t < 28)
@@ -1067,6 +1067,11 @@ function tease() {
       : 'Each boat scores once, so hit it hard.';
   return '';
 }
+/** The short way out of the landing lane, as seen from the boat. A TV has no map to go by. */
+const laneWay = () => {
+  const a = wrap((me.x < LANE.x ? -Math.PI / 2 : Math.PI / 2) - me.h);
+  return Math.abs(a) < 30 * D ? 'Keep straight on' : a > 0 ? 'Turn right' : 'Turn left';
+};
 function coach() {
   // one line of help at a time, most urgent first
   if (S.free) return tease();
@@ -1074,10 +1079,12 @@ function coach() {
   if (me.finish) return 'Finished!';
   if (me.owe) return '';
   const rel = Math.abs(wrap(me.h - S.windDir)) / D;
-  if (S.plane.hot && S.laneFor(me))
+  if (S.plane.hot && S.laneFor(me)) {
+    if (remote) return `Clear the yellow landing lane. ${laneWay()}.`;
     return me.x < LANE.x
       ? 'Clear the landing lane. Head left on the map.'
       : 'Clear the landing lane. Head right on the map.';
+  }
   if (S.boarders.some(d => d.near > 0.1 && Math.abs(wrap(Math.atan2(d.x - me.x, me.z - d.z) - me.h)) < 0.9))
     return S.boarders.some(d => d.near > 0.1 && d.gang.size > 1)
       ? 'Paddle boarders ahead! Go round the whole group.'
@@ -2203,10 +2210,11 @@ function wander(dt: number) {
   scene.setLost(lost, clamp(lostOff, -4.2, 4.2));
   return lost; // once it has said left, it sticks with left
 }
+// The yellow arrow is drawn on the water in the full game. On a TV, the dial points the way.
 const wayBack = () => {
   const side = lostOff > 0 ? 'right' : 'left';
   return Math.abs(lostOff) > 120 * D
-    ? `You're heading away from the ${S.target(me).name}. Follow the yellow arrow and turn ${side}.`
+    ? `You're heading away from the ${S.target(me).name}. Follow the ${remote ? 'orange pointer' : 'yellow arrow'} and turn ${side}.`
     : `Off course for the ${S.target(me).name}. Turn ${side}.`;
 };
 // A label that floats over the next buoy, or sits at the edge of the screen pointing towards it.

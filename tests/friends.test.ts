@@ -41,6 +41,7 @@ function world(delay: number, jitter = 0) {
       events: [] as RaceEvent[],
       sync: null as Sync | null,
       asleep: false,
+      steer: helm,
       bytes: 0,
       sent: 0,
       send: (m: ToRoom) => {
@@ -90,7 +91,7 @@ function world(delay: number, jitter = 0) {
       players.forEach((p, i) => {
         if (!p.sync) return;
         const { me, S } = p.sync;
-        if (!p.asleep && S.t > -10) helm(me, p.sync, now, 0.4 * Math.sin(now / (1500 + 400 * i)));
+        if (!p.asleep && S.t > -10) p.steer(me, p.sync, now, 0.4 * Math.sin(now / (1500 + 400 * i)));
         p.events.push(...p.sync.frame(now, !p.asleep));
       });
       each?.();
@@ -168,6 +169,18 @@ test('a boat sails itself while its player is away, and comes back with them', (
   b.asleep = false;
   run(3, [a, b]);
   assert.equal(bo.robot, false);
+});
+
+test('a sail held out stays out when the phone freezes for a moment', () => {
+  const { run, a, b } = start(50);
+  a.steer = me => Object.assign(me, { rudder: 0.3, easing: true, auto: false, sheet: 0.7 });
+  const ann = b.sync.S.boats.find(q => q.name === 'Ann')!;
+  run(14, [a, b]);
+  assert.equal(ann.easing, true);
+  run(2, [b]);
+  assert.equal(ann.robot, true);
+  run(1, [a, b]); // the thumb never moved, so the phone has nothing new to say
+  assert.deepEqual([ann.robot, ann.easing, ann.auto, ann.sheet, ann.rudder], [false, true, false, 0.7, 0.3]);
 });
 
 test('a boat whose player was slow to arrive still sets off', () => {
