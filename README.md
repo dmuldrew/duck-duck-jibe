@@ -23,6 +23,8 @@ Got a game controller? Pair it and press a button. [Here's what the buttons do](
 
 ![A map of the lake: the three buoys, the start line, the float plane lane, and where you might meet paddle boarders, a seagull, Jimothy, ducks, the goose and beer](docs/pictures/lake-map.svg)
 
+![What you owe: one spin for hitting a boat, or two if it is hard; a sorry and two spins for startling a duck; a sorry and one spin for soaking a paddle boarder; two spins and a torn sail when a plane hits you. One beer skips one spin](docs/pictures/what-you-owe.svg)
+
 ![A yellow float plane about to take off across the course in front of your boat](itch/screenshot-3.png)
 
 ## Fowl Play
@@ -42,6 +44,8 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Theme nights: Classic sunset, Tropical (a giant flamingo gets loose), Pirate (dodge the cannonballs, grab the treasure) and Toga (Neptune does favors).
 - Special events: Fourth of July, Halloween (shake off the ghost boat), Holiday lights (do not knock Santa in) and New Year's Eve (midnight strikes on lap two).
 
+![A small scene for each of the eight race nights: Classic sunset, Tropical, Pirate, Toga, Fourth of July, Halloween, Holiday lights and New Year's Eve](docs/pictures/race-nights.svg)
+
 ![Pirate night: a pirate ship fires cannonballs at your boat while ducks in bandanas paddle past](itch/screenshot-4.png)
 
 ## How to play
@@ -55,6 +59,8 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 - To go upwind, sail along the edge of the red wedge on the dial.
 - When a strong gust hits, hold "ease sail" until it passes.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
+
+![How sailing works: zigzag to go upwind, because you can't sail straight at it. A sail that is too tight is slow, one that is just right is fast, and one that is too loose flaps](docs/pictures/how-sailing-works.svg)
 
 ![A boat with its spinnaker, mainsail, boom and tiller labeled, next to the wind dial and what its colors mean](docs/pictures/boat-anatomy.svg)
 
@@ -106,10 +112,14 @@ If there's no sound, tap the screen or press a key once. Browsers don't count a 
 
 Play with up to three friends, or on a TV with your phones as the controllers. This is new and still being tested, so expect a few rough edges. It's only on the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), not on itch.io. Tap "Raft up" on the start screen, then pick one:
 
+![Party mode in three steps: open the watch page on the TV and press New game, scan the code with up to four phones, then start the race and steer by phone](docs/pictures/party-steps.svg)
+
 - **Invite friends.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
 - **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry or give a beer. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here". When the game ends, press "Play again" on any phone or on the TV. Nobody has to scan the code again.
 - **Game controllers on the TV.** Pair up to four with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed. [Joy-Cons](#joy-cons-on-the-tv) join in their own way.
 - **Join with a code.** Type the six letters from a friend or a TV.
+
+![The phone as a controller: a wind dial, a pad to say sorry or give a beer, a spinnaker pad, a pad to steer, and a pad to ease or trim the sail, with auto trim on](docs/pictures/phone-controller.svg)
 
 The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. Their scores don't go on the leaderboards.
 

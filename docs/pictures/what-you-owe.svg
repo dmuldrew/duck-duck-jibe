@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 780" width="1000" height="780" role="img" aria-labelledby="title desc" font-family="'Nunito Sans', ui-rounded, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="title">What you owe</title>
+<desc id="desc">Hit a boat you should have kept clear of: one spin, or two for a hard crash. Startle a duck: say sorry, then two spins. Knock in a paddle boarder or upset the goose: say sorry, then one spin. Get hit by a float plane: two spins, a torn sail and no beer. One beer skips one spin, but can’t buy off a sorry.</desc>
+<!-- Edit this file by hand. Each thing is drawn once in defs, then placed with use. The picture has its own background, so it works in light and dark mode. -->
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08f7e"/><stop offset=".3" stop-color="#f9b47a"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39798a"/><stop offset=".25" stop-color="#1f6072"/><stop offset="1" stop-color="#174655"/></linearGradient>
+<marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#ffc933"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#8fe3f7"/></marker>
+<clipPath id="card"><rect width="1000" height="780" rx="24"/></clipPath>
+<g id="duck">
+<!-- A duck facing right, floating at 0,0 -->
+<path d="M-26 -6 L-34 -18 L-18 -14 L8 -16 L22 -8 L16 4 L-16 4Z" fill="#8d7a66"/>
+<path d="M-26 -6 L-10 -8 L10 -2 L16 4 L-16 4Z" fill="#6f5e4f"/>
+<path d="M8 -16 L8 -30 L16 -38 L27 -34 L28 -24 L20 -18 L22 -8Z" fill="#2f7d5b"/>
+<path d="M8 -18 L20 -18 L21 -13 L8 -13Z" fill="#fff4dc"/>
+<path d="M27 -31 L40 -26 L27 -23Z" fill="#f2912b"/><circle cx="21" cy="-30" r="2.2" fill="#17303a"/>
+</g>
+<g id="board">
+<!-- A paddle boarder and a dog -->
+<path d="M-52 4 L-40 -3 L42 -3 L56 2 L40 9 L-40 9Z" fill="#54b6a0"/><path d="M-52 4 L56 2 L40 9 L-40 9Z" fill="#3c8f7d"/>
+<path d="M-12 -3 L-9 -26 L3 -26 L6 -3 L0 -3 L-3 -18 L-6 -3Z" fill="#3a6ea5"/>
+<path d="M-11 -26 L-8 -48 L4 -48 L6 -26Z" fill="#f08a4b"/><circle cx="-1" cy="-56" r="8" fill="#e9b58c"/><path d="M-9 -58 L-5 -66 L5 -65 L8 -57Z" fill="#6a3f2b"/>
+<path d="M2 -44 L20 -34 M-4 -42 L18 -22" stroke="#e9b58c" stroke-width="5" stroke-linecap="round"/>
+<path d="M21 -52 L15 8" stroke="#fff4dc" stroke-width="3.5" stroke-linecap="round"/><path d="M11 4 L19 4 L16 20 L12 20Z" fill="#e4573d"/>
+<path d="M-40 -3 L-40 -12 L-24 -14 L-20 -24 L-12 -22 L-10 -17 L-17 -14 L-20 -3 L-24 -3 L-25 -8 L-35 -8 L-36 -3Z" fill="#c98a4b"/><path d="M-20 -24 L-24 -16 L-19 -16Z" fill="#8a5a2c"/>
+</g>
+<g id="plane">
+<!-- The float plane, flying left -->
+<path d="M-64 -4 L-52 -16 L-10 -20 L40 -10 L66 -26 L74 -24 L68 -2 L20 8 L-48 8Z" fill="#ffcf33"/><path d="M-64 -4 L68 -2 L20 8 L-48 8Z" fill="#d99a12"/><path d="M-40 -15 L-34 -28 L-8 -28 L0 -18Z" fill="#8fd3e6"/><path d="M-46 -30 L24 -34 L30 -28 L-44 -24Z" fill="#fff4dc"/><path d="M-30 8 L-34 20 M8 8 L10 20" stroke="#17303a" stroke-width="3"/><path d="M-58 20 L-46 18 L34 20 L26 28 L-50 28Z" fill="#fff4dc"/><path d="M-66 -24 L-66 14" stroke="#17303a" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g id="sail-plain">
+<!-- Tonight's boat, with the sail out on the right -->
+<path d="M-34 -62 L-10 12 L-6 28 L-34 -40Z" fill="#8e2f2a"/><path d="M-34 -62 L-10 12 L44 2 L10 -46Z" fill="#fff1d6"/><path d="M-18 -34 L-2 6 L32 0 L8 -38Z" fill="#a8683f"/><path d="M-10 12 L44 2 L39 18 L-6 28Z" fill="#e4573d"/><path d="M-3 -36 L8 -192" stroke="#e8dcc4" stroke-width="5" stroke-linecap="round"/><path d="M9 -188 L38 -124 L64 -40 L0 -46Z" fill="#fff4dc"/><path d="M5.500 -146 L29 -144 L38 -124 L4 -126Z" fill="#e4573d"/><path d="M-2 -43 L66 -37" stroke="#8a5230" stroke-width="5" stroke-linecap="round"/><path d="M-4 -12 L-2 -28 L8 -28 L10 -14Z" fill="#f2912b"/><circle cx="3" cy="-34" r="7" fill="#e9b58c"/>
+</g>
+<g id="beer">
+<path d="M-9 -16 H9 V12 H-9Z" fill="#f2b23a"/><path d="M9 -10 h7 v14 h-7" fill="none" stroke="#fff4dc" stroke-width="3.5"/><path d="M-11 -14 L-9 -22 L-2 -20 L4 -24 L11 -20 L11 -13Z" fill="#fff"/>
+</g>
+</defs>
+<g clip-path="url(#card)">
+<rect width="1000" height="780" fill="url(#water)"/><text x="36" y="54" font-size="34" font-weight="800" fill="#fff4dc" text-anchor="start">What you owe</text>
+<!-- You hit a boat -->
+<rect x="28" y="84" width="461" height="242" rx="18" fill="#fff4dc"/><rect x="40" y="96" width="186" height="218" rx="10" fill="#2f8aa0"/><g transform="translate(133 205)"><g transform="translate(-34 26) rotate(45) scale(1.5)"><path d="M0 -28 C13 -12 12 10 8 24 H-8 C-12 10 -13 -12 0 -28Z" fill="#e4573d" stroke="#17303a" stroke-width="2"/><path d="M0 -20 C8 -10 7 8 5 18 H-5 C-7 8 -8 -10 0 -20Z" fill="#fff1d6"/><path d="M-3.500 2 h7 v13 h-7Z" fill="#a8683f"/><g transform="translate(0 -8) rotate(-8)"><path d="M0 0 Q12 14 0 32Z" fill="#fff4dc" stroke="#17303a" stroke-width="2" stroke-linejoin="round"/></g><circle cx="0" cy="-8" r="2.5" fill="#17303a"/></g><g transform="translate(40 16) rotate(315) scale(1.5)"><path d="M0 -28 C13 -12 12 10 8 24 H-8 C-12 10 -13 -12 0 -28Z" fill="#4a9bd6" stroke="#17303a" stroke-width="2"/><path d="M0 -20 C8 -10 7 8 5 18 H-5 C-7 8 -8 -10 0 -20Z" fill="#fff1d6"/><path d="M-3.500 2 h7 v13 h-7Z" fill="#a8683f"/><g transform="translate(0 -8) rotate(8) scale(-1 1)"><path d="M0 0 Q12 14 0 32Z" fill="#fff4dc" stroke="#17303a" stroke-width="2" stroke-linejoin="round"/></g><circle cx="0" cy="-8" r="2.5" fill="#17303a"/></g><g transform="translate(2 -24) scale(.8)"><path d="M-6 -24 l7 -16 l7 16 l16 -7 l-7 16 l16 7 l-16 7 l7 16 l-16 -7 l-7 16 l-7 -16 l-16 7 l7 -16 l-16 -7 l16 -7 l-7 -16Z" fill="#ffc933"/></g></g>
+<text x="242" y="130" font-size="24" font-weight="800" fill="#17303a" text-anchor="start">You hit a boat</text><g transform="translate(242 178)"><g transform="translate(24 0)"><path d="M14 -16 A21 21 0 1 0 21 3" fill="none" stroke="#e4573d" stroke-width="7" stroke-linecap="round"/><path d="M4 -24 L26 -20 L14 -3Z" fill="#e4573d"/></g></g><text x="242" y="240" font-size="18" font-weight="800" fill="#17303a" text-anchor="start">One spin</text><text x="242" y="267" font-size="18" font-weight="600" fill="#17303a" text-anchor="start">when you should have</text><text x="242" y="294" font-size="18" font-weight="600" fill="#17303a" text-anchor="start">kept clear. Two if it’s hard</text>
+<!-- You startle a duck -->
+<rect x="511" y="84" width="461" height="242" rx="18" fill="#fff4dc"/><rect x="523" y="96" width="186" height="218" rx="10" fill="#2f8aa0"/><g transform="translate(616 205)"><circle r="76" fill="#ff5a3c" fill-opacity=".2" stroke="#ff5a3c" stroke-width="6"/><use href="#duck" transform="translate(-4 14) scale(1.7)"/><path d="M26 -62 l6 -18 M44 -52 l15 -12 M50 -34 l19 -4" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+<text x="725" y="130" font-size="24" font-weight="800" fill="#17303a" text-anchor="start">You startle a duck</text><g transform="translate(725 178)"><path d="M10 -22 h92 a10 10 0 0 1 10 10 v20 a10 10 0 0 1 -10 10 h-62 l-14 13 l1 -13 h-17 a10 10 0 0 1 -10 -10 v-20 a10 10 0 0 1 10 -10Z" fill="#ffc933"/><text x="56" y="5" font-size="21" font-weight="800" fill="#17303a" text-anchor="middle">Sorry!</text><g transform="translate(148 0)"><path d="M14 -16 A21 21 0 1 0 21 3" fill="none" stroke="#e4573d" stroke-width="7" stroke-linecap="round"/><path d="M4 -24 L26 -20 L14 -3Z" fill="#e4573d"/></g><g transform="translate(206 0)"><path d="M14 -16 A21 21 0 1 0 21 3" fill="none" stroke="#e4573d" stroke-width="7" stroke-linecap="round"/><path d="M4 -24 L26 -20 L14 -3Z" fill="#e4573d"/></g></g><text x="725" y="240" font-size="18" font-weight="800" fill="#17303a" text-anchor="start">Say sorry, then two spins</text><text x="725" y="267" font-size="18" font-weight="600" fill="#17303a" text-anchor="start">The ducks have the</text><text x="725" y="294" font-size="18" font-weight="600" fill="#17303a" text-anchor="start">moral high ground</text>
+<!-- You soak a boarder -->
+<rect x="28" y="346" width="461" height="242" rx="18" fill="#fff4dc"/><rect x="40" y="358" width="186" height="218" rx="10" fill="#2f8aa0"/><g transform="translate(133 467)"><g transform="rotate(-24 0 30)"><use href="#board" transform="translate(0 26) scale(1.1)"/></g><path d="M-62 62 q12 -26 22 0 q10 -36 22 0 q12 -28 22 0 q12 -34 24 0 q10 -22 20 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="242" y="392" font-size="24" font-weight="800" fill="#17303a" text-anchor="start">You soak a boarder</text><g transform="translate(242 440)"><path d="M10 -22 h92 a10 10 0 0 1 10 10 v20 a10 10 0 0 1 -10 10 h-62 l-14 13 l1 -13 h-17 a10 10 0 0 1 -10 -10 v-20 a10 10 0 0 1 10 -10Z" fill="#ffc933"/><text x="56" y="5" font-size="21" font-weight="800" fill="#17303a" text-anchor="middle">Sorry!</text><g transform="translate(148 0)"><path d="M14 -16 A21 21 0 1 0 21 3" fill="none" stroke="#e4573d" stroke-width="7" stroke-linecap="round"/><path d="M4 -24 L26 -20 L14 -3Z" fill="#e4573d"/></g></g><text x="242" y="502" font-size="18" font-weight="800" fill="#17303a" text-anchor="start">Say sorry, then one spin</text><text x="242" y="529" font-size="18" font-weight="600" fill="#17303a" text-anchor="start">It’s the same if you</text><text x="242" y="556" font-size="18" font-weight="600" fill="#17303a" text-anchor="start">upset the goose</text>
+<!-- A plane hits you -->
+<rect x="511" y="346" width="461" height="242" rx="18" fill="#fff4dc"/><rect x="523" y="358" width="186" height="218" rx="10" fill="#2f8aa0"/><g transform="translate(616 467)"><use href="#plane" transform="translate(6 -44) scale(0.98)"/><g transform="rotate(66 -20 50)"><use href="#sail-plain" transform="translate(-20 60) scale(0.5)"/></g><path d="M-66 78 q12 -12 24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+<text x="725" y="392" font-size="24" font-weight="800" fill="#17303a" text-anchor="start">A plane hits you</text><g transform="translate(725 440)"><g transform="translate(24 0)"><path d="M14 -16 A21 21 0 1 0 21 3" fill="none" stroke="#e4573d" stroke-width="7" stroke-linecap="round"/><path d="M4 -24 L26 -20 L14 -3Z" fill="#e4573d"/></g><g transform="translate(82 0)"><path d="M14 -16 A21 21 0 1 0 21 3" fill="none" stroke="#e4573d" stroke-width="7" stroke-linecap="round"/><path d="M4 -24 L26 -20 L14 -3Z" fill="#e4573d"/></g></g><text x="725" y="502" font-size="18" font-weight="800" fill="#17303a" text-anchor="start">Two spins</text><text x="725" y="529" font-size="18" font-weight="600" fill="#17303a" text-anchor="start">and a torn sail, and your</text><text x="725" y="556" font-size="18" font-weight="600" fill="#17303a" text-anchor="start">beer floats away</text>
+<!-- The way out -->
+<rect x="28" y="610" width="944" height="142" rx="18" fill="#17303a"/><use href="#beer" transform="translate(78 690) scale(2.3)"/><path d="M130 684 H176" fill="none" stroke="#ffc933" stroke-width="6" stroke-linecap="round" marker-end="url(#arrow)"/><g transform="translate(218 684)"><path d="M14 -16 A21 21 0 1 0 21 3" fill="none" stroke="#e4573d" stroke-width="7" stroke-linecap="round"/><path d="M4 -24 L26 -20 L14 -3Z" fill="#e4573d"/></g><path d="M192 710 L246 658" stroke="#fff4dc" stroke-width="7" stroke-linecap="round"/>
+<text x="280" y="656" font-size="26" font-weight="800" fill="#ffc933" text-anchor="start">Or bribe the committee</text><text x="280" y="690" font-size="21" font-weight="600" fill="#fff4dc" text-anchor="start">One beer skips one spin, and you can carry three.</text><text x="280" y="720" font-size="21" font-weight="600" fill="#fff4dc" text-anchor="start">Beer can’t buy off a sorry. Fowl Play has no spins at all.</text>
+
+</g>
+</svg>
