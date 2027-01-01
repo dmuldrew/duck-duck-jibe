@@ -147,6 +147,57 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
       assert.ok(Math.abs(at) <= 34, `rolled ${at} degrees past the wind`);
     }));
 
+for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
+  test(`holding the bread button aims, and going back to it calls it off, on a ${name}`, () =>
+    open(size, async page => {
+      await page.click('#start');
+      await page.locator('#hud').waitFor();
+      await page.evaluate(() => {
+        const { S } = window.duck;
+        for (const b of S.boats.slice(1)) b.finish = 1;
+        for (const p of S.boarders) p.cool = 1e9;
+        S.t = 30;
+        S.plane.t = S.puff.next = 1e9;
+        Object.assign(S.boats[0], { started: true, x: -40, z: 20, h: 1.5, hold: true });
+      });
+      const button = page.locator('#bread', { hasText: '2' });
+      await button.click(); // nobody to throw at, so it stays aboard
+      await page.locator('#say', { hasText: 'Hold the button' }).waitFor();
+      const r = (await button.boundingBox())!;
+      const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+      const bread = () => page.evaluate(() => window.duck.S.boats[0].bread);
+      const hold = async () => {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.locator('#bread', { hasText: 'Let go to throw' }).waitFor();
+        await page.mouse.move(x - 90, y - 40, { steps: 5 });
+        await page.locator('#bread', { hasText: 'Back here' }).waitFor();
+      };
+      await hold();
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.locator('#bread', { hasText: 'Let go to cancel' }).waitFor();
+      await page.mouse.up();
+      assert.equal(await bread(), 2);
+      await hold();
+      await page.mouse.up();
+      await page.waitForFunction(() => window.duck.S.slices[0].left > 0);
+      const at = await page.evaluate(() => [window.duck.S.slices[0].x + 40, window.duck.S.slices[0].z - 20]);
+      assert.ok(Math.hypot(...at) < 61 && at[1] < -5, `it went to ${at}`); // left of a boat heading east
+
+      // With the keys: hold F, push the ring, and Escape calls it off without pausing
+      await page.waitForFunction(() => window.duck.S.armed(window.duck.S.boats[0]));
+      await page.keyboard.down('f');
+      await page.locator('#bread', { hasText: 'Let go to throw' }).waitFor();
+      await page.keyboard.press('Escape');
+      await page.keyboard.up('f');
+      assert.equal(await bread(), 1);
+      assert.equal(await page.locator('#pause').isVisible(), false);
+      await page.keyboard.down('f');
+      await page.locator('#bread', { hasText: 'Let go to throw' }).waitFor();
+      await page.keyboard.up('f');
+      await page.waitForFunction(() => window.duck.S.boats[0].bread === 0);
+    }));
+
 test('in the kid friendly version, lunch sets off by itself and nothing mentions beer', () =>
   open(DESK, async page => {
     await page.click('[data-level="kids"]');

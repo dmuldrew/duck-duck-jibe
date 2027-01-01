@@ -437,6 +437,22 @@ const pages: Page[] = [
       label(44, 104, 'You') +
       label(270, 104, 'Oh no'),
   },
+  {
+    h: 'Hold it to aim your bread',
+    p: 'Hold the bread button, drag the ring over a boat and let go. If it lands on deck, ducks crowd round and slow that boat down. Go back to the button to call it off. With keys, hold F and move the ring with W, S, Z and X or the mouse, or press Esc to call it off. If bread is coming at you, turn hard to dodge it.',
+    q: 'I have been delivered to a moving boat before. Nobody tipped.',
+    a:
+      boat(56, 104, 60, 14, R) +
+      line('M84 88C124 30 176 28 206 62', C, 4, '2 10') +
+      tip(212, 69, 150) +
+      `<circle cx="224" cy="92" r="40" fill="#ffd1401f" stroke="${Y}" stroke-width="6" stroke-dasharray="20 11"/>` +
+      boat(224, 92, 60, 14, G) +
+      duck(190, 118, 0.34) +
+      duck(246, 62, 0.34, Y, '#f0702c', -1) +
+      duck(254, 120, 0.34, Y, '#f0702c', -1) +
+      label(56, 148, 'You') +
+      label(224, 156, 'Snack time'),
+  },
 ];
 
 /** level says what to teach: the kid friendly one has fish and chips, and the advanced one goes on from the basics to the advanced lessons. */

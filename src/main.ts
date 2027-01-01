@@ -1,4 +1,5 @@
 // Controls, on-screen instruments, sound and the race flow.
+import { createAim } from './aim.ts';
 import { createAmbience } from './ambience.ts';
 import { createBoard } from './board.ts';
 import type { BoardKind, Run } from './board.ts';
@@ -28,7 +29,7 @@ import {
   watchPage,
 } from './friends.ts';
 import type { Link } from './friends.ts';
-import { GENTLY, rolled } from './helm.ts';
+import { DODGE, GENTLY, HOLD, MOBBED, aimWords, rolled } from './helm.ts';
 import { three } from './leaders.ts';
 import { LEVELS } from './levels.ts';
 import type { Level } from './levels.ts';
@@ -46,8 +47,8 @@ import { createSchool } from './school.ts';
 import { COURSE, D, LANE, bestBoom, clamp, create, helped, polar, shore, wrap } from './sim.ts';
 import { createSync, dressCrew } from './sync.ts';
 import type { Sync } from './sync.ts';
-import { DO, SEATS } from './wire.ts';
-import type { Act, No, ToPlayer } from './wire.ts';
+import { DO, SEATS, throwAt } from './wire.ts';
+import type { Act, No, Ring, ToPlayer } from './wire.ts';
 import type { Bank, Boarder, Boat, Duck, NightId, PlaneTrouble, Race, RaceEvent, Rule } from './types.ts';
 
 /** Sets a button's on or off state. */
@@ -397,6 +398,14 @@ function report(e: RaceEvent) {
             'One spin. The paddle boarder gave it a low score.',
           ]),
         );
+  if (e.type === 'crumbs' && e.s.by === me) {
+    quack(4);
+    return say(`Right on ${n}'s deck! The ducks are slowing them down.`, 4);
+  }
+  if (e.type === 'bread' && e.s.to === me) {
+    tone(620, 260, 0.35, 'square', 0.3);
+    return say(DODGE, 2, true);
+  }
   if (e.type === 'bread' && Math.hypot(b.x - me.x, b.z - me.z) < 70) {
     quack(1);
     if (!(note && note.bad && performance.now() < note.until)) say(`${n} threw some bread. Watch out for ducks.`, 4);
@@ -1014,6 +1023,10 @@ function deal(e: RaceEvent) {
     tone(700, 60, 0.7, 'sawtooth', 0.35, 0, 700);
     return say('Knocked flat! Next time, ease the sail as the gust arrives.', 5, true);
   }
+  if (e.type === 'crumbs') {
+    quack(4);
+    return say(MOBBED, 5);
+  }
   if (e.type === 'bread') {
     tone(260, 620, 0.25, 'sine', 0.35);
     quack(2);
@@ -1282,6 +1295,7 @@ function coach() {
   if (S.t < -4) return 'Get moving below the line, then cross it when the clock runs out. Ignore their flag.';
   if (me.finish) return 'Finished!';
   if (me.owe) return '';
+  if (aim.on) return aimWords(aim);
   const rel = Math.abs(wrap(me.h - S.windDir)) / D;
   if (S.plane.hot && S.laneFor(me)) {
     if (remote) return `Clear the yellow landing lane. ${laneWay()}.`;
@@ -1302,6 +1316,7 @@ function coach() {
     if (me.kiteOn && ((me.leg % 3 === 2 && far < 48) || me.leg % 3 === 0))
       return me.leg % 3 ? 'Drop the spinnaker before the bottom buoy.' : 'Upwind leg next. Drop the spinnaker.';
   }
+  if (me.mob > 0.3) return MOBBED;
   if (lost) return wayBack();
   if (S.canRoll(me)) return S.rollNow(me) ? 'Steer hard now!' : GENTLY;
   if (rel < 33)
@@ -1407,6 +1422,84 @@ const sorry = () => act(DO.sorry, () => S.apologise(me));
 const bribe = () => act(DO.bribe, () => S.bribe(me));
 const hoist = () => act(me.kiteOn ? DO.drop : DO.hoist, () => S.hoist(me, !me.kiteOn));
 const toss = () => act(DO.bread, () => S.toss(me));
+// Bread: a tap throws it in front of the boat ahead. Holding the button puts a ring on the water to aim with, and letting go throws.
+// It never steers, so a thumb, the keys or the left stick can go on doing that.
+const aim = createAim();
+type Hold = {
+  how: 'touch' | 'key' | 'pad';
+  at: number;
+  /** Aiming has started, so letting go is not a tap any more. */
+  tried: boolean;
+  /** How far a finger has gone from where it started, in pixels, and whether it has been well away. */
+  x: number;
+  y: number;
+  out: boolean;
+};
+let hold: Hold | null = null;
+const grip = (how: Hold['how']) => {
+  if (mode === 'race' && !hold && S.armed(me))
+    hold = { how, at: performance.now(), tried: false, x: 0, y: 0, out: false };
+};
+const startAim = () => {
+  if (!hold || hold.tried) return;
+  hold.tried = true;
+  aim.start(S, me);
+  if (remote) buzz(20);
+};
+/** The finger is back where it started, which calls it off. */
+const returned = () => !!hold?.out && Math.hypot(hold.x, hold.y) < 30;
+const nudgeAim = (dx: number, dy: number) => {
+  if (!hold) return;
+  hold.x += dx;
+  hold.y += dy;
+  if (Math.hypot(hold.x, hold.y) > 12) startAim();
+  hold.out ||= Math.hypot(hold.x, hold.y) > 55;
+  aim.move(S, me, dx * 0.3, -dy * 0.3, remote ? me.h : scene.look);
+};
+const dropBread = () => {
+  hold = null;
+  aim.cancel();
+};
+const letFly = () => {
+  if (!hold) return;
+  const { tried } = hold;
+  const off = returned();
+  hold = null;
+  if (off) return aim.cancel();
+  const at = aim.release(S, me);
+  if (at) act(throwAt(at), () => S.toss(me, at));
+  else if (!tried) tapBread();
+};
+const tapBread = () => {
+  if (S.canToss(me)) toss();
+  else if (S.armed(me)) say('Nobody is close ahead. Hold the button to aim your bread.', 3);
+};
+/** Lets a button throw on a tap and aim while it is held. ready = it is for bread at the moment. */
+function breadButton(el: HTMLElement, ready: () => boolean) {
+  let id = -1;
+  let was = { x: 0, y: 0 };
+  el.addEventListener('pointerdown', e => {
+    if (hold || !ready()) return;
+    grip('touch');
+    if (!hold) return;
+    id = e.pointerId;
+    was = { x: e.clientX, y: e.clientY };
+    el.setPointerCapture(id);
+  });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    nudgeAim(e.clientX - was.x, e.clientY - was.y);
+    was = { x: e.clientX, y: e.clientY };
+  });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+    el.addEventListener(k, e => {
+      if (e.pointerId !== id) return;
+      id = -1;
+      if (k === 'pointerup') letFly();
+      else dropBread();
+    });
+  el.addEventListener('contextmenu', e => e.preventDefault()); // a long press on a phone
+}
 let autoSpin = store.get('duck-spin') !== '0';
 const setSpin = (v: boolean) => {
   autoSpin = v;
@@ -1458,7 +1551,7 @@ let gamepad: Pad | null = null;
 /** The last thing touched was a controller, so the words should be about that. */
 let padded = false;
 const padHow = () =>
-  `Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry${level === 'kids' ? '' : ', gives a beer'} or throws bread. The top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim.`;
+  `Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry${level === 'kids' ? '' : ', gives a beer'} or throws bread. The top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim. Hold the bottom button to aim bread with the right stick.`;
 const padSay = (t: string) => {
   for (const id of ['padsay1', 'padsay2']) {
     text(id, t);
@@ -1509,6 +1602,11 @@ function handlePads(dt: number) {
     return;
   }
   if (hit.has('pause')) return pause(true);
+  if (aim.on && hold?.how === 'pad') {
+    if (hit.has('view')) aim.cancel();
+    if (hit.has('kite')) aim.next(S, me);
+    return void (gamepad.down.has('sorry') || letFly());
+  }
   if (hit.has('view')) scene.setView(scene.view + 1);
   if (hit.has('auto')) setAuto(!me.auto);
   if (hit.has('kite') && canKite()) hoist();
@@ -1516,8 +1614,9 @@ function handlePads(dt: number) {
     const j = amends();
     if (j === 'sorry') sorry();
     if (j === 'bribe' && penance.settled()) bribe();
-    if (!j && S.canToss(me)) toss();
+    if (!j) grip('pad');
   }
+  if (hold?.how === 'pad' && !gamepad.down.has('sorry')) letFly();
 }
 
 // Tilt steering: lean the device like a steering wheel. Works in a web browser; the Claude app doesn't pass the sensor to pages.
@@ -1772,6 +1871,8 @@ let trimming = false; // or sliding on it
 type Job = '' | 'sorry' | 'bribe' | 'bread' | 'ease' | 'kite';
 let job: Job = ''; // the button of the full game that matters most now
 let told = '';
+let aimed: Ring | null = null; // what the TV was last told about the ring
+let aimedAt = 0;
 let awake: WakeLockSentinel | null = null;
 const buzz = (...ms: number[]) => navigator.vibrate?.(ms); // iPhones can't
 const setRemote = (on: boolean) => {
@@ -1815,8 +1916,7 @@ const seen = (id: string) => !$(id).hidden;
 const amends = (): Job => (me.finish || !seen('debt') ? '' : seen('sorry') ? 'sorry' : seen('bribe') ? 'bribe' : '');
 const canKite = () => !me.finish && seen('kite') && !$<HTMLButtonElement>('kite').disabled;
 /** What the top left pad does now. With nothing to make up for, it throws bread. */
-const topLeft = (): Job =>
-  amends() || (!me.finish && seen('bread') && !$<HTMLButtonElement>('bread').disabled ? 'bread' : '');
+const topLeft = (): Job => amends() || (!me.finish && seen('bread') ? 'bread' : '');
 /** What matters most now, for the TV to show. */
 const chore = (): Job => {
   const owed = amends();
@@ -1879,11 +1979,18 @@ function relay() {
       me.beer ? `Lunch for ${me.beer === 1 ? 'one spin' : `${me.beer} spins`}` : 'No lunch aboard',
     ),
   );
-  const now = JSON.stringify([words, face(job), bad]);
+  const ring = aim.ring(S, me);
+  const clock = performance.now();
+  if (!ring !== !aimed || clock - aimedAt > 120) {
+    // a few times a second is plenty, because the TV keeps it beside the boat
+    aimed = ring && [Math.round((ring.x - me.x) * 2) / 2, Math.round((ring.z - me.z) * 2) / 2];
+    aimedAt = clock;
+  }
+  const now = JSON.stringify([words, face(job), bad, aimed]);
   if (now === told) return;
   if (bad && !told.includes(JSON.stringify(words))) buzz(90, 60, 90);
   told = now;
-  link?.send({ k: 'tell', t: words, act: face(job), bad });
+  link?.send({ k: 'tell', t: words, act: face(job), bad, aim: aimed });
 }
 {
   const el = $('rsteer');
@@ -1930,7 +2037,11 @@ function relay() {
       if (!e.detail) press(); // from a keyboard or a screen reader
     });
   };
-  tap('rsorry', topLeft);
+  tap('rsorry', () => (topLeft() === 'bread' ? '' : topLeft()));
+  breadButton($('rsorry'), () => topLeft() === 'bread' && performance.now() - (changed.rsorry ?? 0) > 350);
+  $('rsorry').addEventListener('click', e => {
+    if (!e.detail && topLeft() === 'bread') tapBread();
+  });
   tap('rkite', () => (canKite() ? 'kite' : ''));
   const ease = $('rease');
   const HAUL = 170; // pixels from all the way in to all the way out
@@ -1993,6 +2104,7 @@ $('sorry').onclick = apologise;
 const pause = (on: boolean) => {
   if (mode !== 'race' && mode !== 'pause') return;
   mode = on ? 'pause' : 'race';
+  dropBread();
   text('sound', soundState());
   if (music) {
     if (on) music.stop();
@@ -2096,7 +2208,7 @@ addEventListener('keydown', e => {
   if (mode === 'race' && !e.repeat) {
     if (k === 'b') bribe();
     if (k === 'k') hoist();
-    if (k === 'f') toss();
+    if (k === 'f') grip('key');
   }
   if (/^arrow| /.test(k)) e.preventDefault();
   if (e.repeat) return;
@@ -2105,13 +2217,21 @@ addEventListener('keydown', e => {
   if (k === 'r') scene.ahead();
   if (k === 'm') $('hush').click();
   if (k === 't' && mode === 'race') setAuto(!me.auto);
+  if (k === 'escape' && aim.on) return aim.cancel();
   if (k === 'p' || k === 'escape') pause(mode === 'race');
   if (k === 'enter' && mode === 'menu' && $('friends').hidden && $('raft').hidden) race();
 });
 addEventListener('keyup', e => {
   input.keys[e.key.toLowerCase()] = false;
+  if (e.key.toLowerCase() === 'f' && hold?.how === 'key') letFly();
+});
+// While F is held, the mouse can move the ring too
+addEventListener('pointermove', e => {
+  if (hold?.how === 'key' && e.pointerType === 'mouse' && !e.buttons)
+    aim.move(S, me, e.movementX * 0.2, -e.movementY * 0.2, scene.look);
 });
 addEventListener('blur', () => {
+  dropBread();
   input.keys = {};
   input.held = input.ease = false;
 });
@@ -2252,7 +2372,10 @@ let flapAt = 0;
 let wasRipe = false;
 $('bribe').onclick = bribe;
 $('kite').onclick = hoist;
-$('bread').onclick = toss;
+breadButton($('bread'), () => true);
+$('bread').addEventListener('click', e => {
+  if (!e.detail) tapBread(); // from a keyboard or a screen reader
+});
 
 function map() {
   const [g, w, h] = pen($<HTMLCanvasElement>('map'));
@@ -2551,7 +2674,7 @@ function pin(dt: number) {
     const a = arrowsLook;
     const x = (k.x || (a && k.arrowright) ? 1 : 0) - (k.z || (a && k.arrowleft) ? 1 : 0);
     const y = a ? (k.arrowup ? 1 : 0) - (k.arrowdown ? 1 : 0) : 0;
-    if (x || y) scene.turn(x * 1.8 * dt, y * 1.1 * dt * (scene.view === 2 ? -1 : 1));
+    if ((x || y) && !aim.on) scene.turn(x * 1.8 * dt, y * 1.1 * dt * (scene.view === 2 ? -1 : 1));
   } // when the arrow keys look around: up lifts the camera, or your eyes when on board
   const s = scene.screen(m.x, m.out ? 6 : 2, m.z);
   const W = innerWidth;
@@ -2682,9 +2805,19 @@ function hud(dt: number) {
     [...$('beer').children].forEach((c, i) => c.classList.toggle('full', i < me.beer));
   }
   show('bread', S.armed(me));
-  const reach = S.canToss(me);
-  $<HTMLButtonElement>('bread').disabled = !reach;
-  text('bread', reach ? `Throw bread, ${me.bread}\u00a0left` : 'Bread: nobody near ahead');
+  const ring = mode === 'race' ? aim.ring(S, me) : null;
+  scene.aim(ring ? [ring] : []);
+  text(
+    'bread',
+    !ring
+      ? `Throw bread, ${me.bread}\u00a0left`
+      : returned()
+        ? 'Let go to cancel'
+        : hold?.out
+          ? 'Back here to cancel'
+          : 'Let go to throw',
+  );
+  $('bread').classList.toggle('aiming', !!ring);
   show('debt', me.owe > 0 || me.held > 0);
   if (me.held && !me.owe) {
     // the penalty waits while lunch is on its way
@@ -3550,8 +3683,14 @@ scene.app.on('update', (raw: number) => {
     const s =
       (key('w') || (!arrowsLook && key('arrowup')) ? 1 : 0) - (key('s') || (!arrowsLook && key('arrowdown')) ? 1 : 0) ||
       (gamepad?.trim ?? 0);
-    if (s && me.auto) setAuto(false);
-    if (s) me.sheet = clamp(me.sheet + s * dt * 0.7, 0, 1);
+    if (aim.on && hold) {
+      // the keys and the stick that trim the sail push the ring instead, and so do the ones that look left and right
+      const side = (key('x') ? 1 : 0) - (key('z') ? 1 : 0) || (gamepad?.slide ?? 0);
+      aim.move(S, me, side * dt * 35, s * dt * 35, scene.look);
+    } else if (hold && !hold.tried && performance.now() - hold.at > HOLD * 1000) startAim();
+    const s2 = aim.on ? 0 : s;
+    if (s2 && me.auto) setAuto(false);
+    if (s2) me.sheet = clamp(me.sheet + s2 * dt * 0.7, 0, 1);
     if (raw < 1) {
       heavy += (raw - heavy) * 0.02;
       if ((settle -= raw) < 0 && heavy > 0.027) {

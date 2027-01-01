@@ -92,7 +92,7 @@ On a TV, the snow and the ghost look different from each view, so `look` in `src
 
 In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has four big pads that never move, so nobody has to look at it: steer and ease the sail at the bottom, where thumbs rest, and sorry (or a beer, or bread when nothing is owed) and the spinnaker above them. In a turn through the wind, the steering pad turns green when it is time to steer hard, and the phone buzzes if it can. In the kid friendly version lunch sends itself, so the sorry pad only says sorry or throws bread.
 
-The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. The TV makes the sound and the phone stays quiet.
+The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. While somebody aims bread, the same message says where, so the TV can draw the ring. The TV makes the sound and the phone stays quiet.
 
 ## Controllers plugged into the TV
 

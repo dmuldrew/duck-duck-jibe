@@ -8,7 +8,7 @@ import { isNight } from '../src/nights.ts';
 import { create } from '../src/sim.ts';
 import type { Boat, NightId, Race } from '../src/types.ts';
 import { DO, SEATS, WATCHERS, createWire, letGo, play } from '../src/wire.ts';
-import type { Move, No, ToPlayer, ToRoom, Wire } from '../src/wire.ts';
+import type { Move, No, Ring, ToPlayer, ToRoom, Wire } from '../src/wire.ts';
 import { BLOCK } from './door.ts';
 
 /** One connection, from a player or a screen that watches. */
@@ -52,6 +52,8 @@ const plain = (words: unknown, most: number) =>
     .replace(/[\p{C}\p{Zl}\p{Zp}<>&]/gu, '')
     .trim()
     .slice(0, most);
+const ringOf = (v: unknown): Ring | null =>
+  Array.isArray(v) && v.length === 2 && v.every(q => Number.isFinite(q) && Math.abs(q) < 100) ? [v[0], v[1]] : null;
 const clean = (name: unknown) => plain(String(name ?? '').replaceAll('"', ''), 16) || 'Sailor';
 
 /** take pays for the next BLOCK of time, for the network that opened the room. It answers false when that network has used up its day. */
@@ -213,6 +215,7 @@ export function createRoom(
         t: plain(m.t, 160),
         act: plain(m.act, 40),
         bad: m.bad === true,
+        aim: ringOf(m.aim),
       };
       for (const w of watchers) show(w, s.told);
     } else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {

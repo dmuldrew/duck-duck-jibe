@@ -896,6 +896,23 @@ export function createScene(canvas: HTMLCanvasElement) {
   const warn = add(new pc.MeshInstance(ws.mesh(dev), warnMat));
   warn.enabled = false;
 
+  // Where bread is being aimed, and where a slice in the air will come down
+  const aimMat = glow(
+    'duck-aim',
+    `precision highp float; varying vec3 vP; uniform vec4 uAim; uniform float uTime; void main() { vec2 p = vP.xz - uAim.xy; float r = length(p), out1 = smoothstep(.55, .35, abs(r - 4.0)) * step(.3, fract(atan(p.y, p.x) * 1.2732 + uTime * .4));
+      float in1 = smoothstep(.9, .7, r) + .18 * step(r, 4.0); gl_FragColor = vec4(mix(vec3(1.0, .82, .25), vec3(1.0, .36, .2), uAim.w), clamp(out1 + in1, 0.0, 1.0) * uAim.z); }`,
+  );
+  const aq = Solid();
+  aq.quad([-5, 0.14, 5], [5, 0.14, 5], [5, 0.14, -5], [-5, 0.14, -5], [255, 255, 255]);
+  const aimMesh = aq.mesh(dev);
+  // up to four people aiming, and the eight slices of a full race
+  const aims = Array.from({ length: 12 }, () => {
+    const e = add(new pc.MeshInstance(aimMesh, aimMat));
+    e.enabled = false;
+    return e;
+  });
+  let aiming: Point[] = [];
+
   // Duck families: mother turns in the middle, ducklings sweep round her like a radar arm. The arm stays inside the 4.2 m that startles them.
   const sweepMat = glow(
     'duck-sweep',
@@ -1857,9 +1874,9 @@ export function createScene(canvas: HTMLCanvasElement) {
       const s = S.slices[i];
       o.e.enabled = !!s?.left;
       if (!s?.left) return;
-      const u = clamp((S.t - s.at) / 1.4, 0, 1);
+      const u = clamp((S.t - s.at) / S.T.toss, 0, 1);
       const air = u < 1;
-      if (o.air && !air)
+      if (o.air && !air && !s.on)
         for (let i = 0; i < 8; i++)
           wake.list.push({
             x: s.x + Math.sin(i * 0.785) * 1.2,
@@ -1880,9 +1897,18 @@ export function createScene(canvas: HTMLCanvasElement) {
         );
         o.e.setEulerAngles(calm ? -50 : u * 670, 0, 0);
       } else {
-        o.e.setPosition(s.x, 0.75 * k + Math.sin(q * 1.9 + i) * 0.1, s.z);
+        o.e.setPosition(s.x, (s.on ? 2.2 : 0.75) * k + Math.sin(q * 1.9 + i) * 0.1, s.z);
         o.e.setEulerAngles(-38 + Math.sin(q * 1.4 + i) * 5, i * 50 + q * 14, 0); // turns slowly, so it shows from every side
       }
+    });
+    aimMat.setParameter('uTime', calm ? 0 : time);
+    const falling = S.slices.filter(s => s.left && !s.down);
+    aims.forEach((e, i) => {
+      const p = i < 4 ? aiming[i] : falling[i - 4];
+      e.enabled = !!p;
+      if (!p) return;
+      e.setPosition(p.x, 0, p.z);
+      e.render.meshInstances[0].setParameter('uAim', [p.x, p.z, 0.95, i < 4 ? 0 : 1]);
     });
     party.draw(dt, time);
     for (const o of boarders) {
@@ -2251,6 +2277,10 @@ export function createScene(canvas: HTMLCanvasElement) {
     onBoom: (f: (distance: number) => void) => {
       boom = f;
     },
+    /** Shows a ring at each place where somebody is aiming bread. */
+    aim(list: Point[]) {
+      aiming = list;
+    },
     soften() {
       if (dev.maxPixelRatio > 1) {
         dev.maxPixelRatio = Math.max(1, dev.maxPixelRatio - 0.25);
@@ -2276,6 +2306,11 @@ export function createScene(canvas: HTMLCanvasElement) {
     right(x: number, z: number) {
       const f = cam.right;
       return (x - at.x) * f.x + (z - at.z) * f.z > 0;
+    },
+    /** Which way the camera looks, as a heading. */
+    get look() {
+      const f = cam.forward;
+      return Math.atan2(f.x, -f.z);
     },
     get yaw() {
       return pan.yaw;

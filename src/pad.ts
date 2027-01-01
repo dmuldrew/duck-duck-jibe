@@ -10,6 +10,8 @@ export interface Grip {
   steer: number;
   /** 1 lets the sail out, -1 pulls it in. */
   trim: number;
+  /** The right stick, -1 left to 1 right. It only aims bread. */
+  slide: number;
   ease: boolean;
   down: Set<Press>;
 }
@@ -41,6 +43,7 @@ export function read(g: Raw): Grip {
   return {
     steer: cross || Math.sign(stick) * Math.abs(stick) ** 1.3,
     trim: rise || (known && -past(g.axes[3] ?? 0, 0.3)) || 0,
+    slide: (known && past(g.axes[2] ?? 0, 0.3)) || 0,
     // the shoulder buttons, the triggers, and the two on the rail of a sideways Joy-Con
     ease: [4, 5, 6, 7].some(on),
     down,
@@ -103,7 +106,13 @@ export function createPads(swap?: (was: number[], now: number) => void) {
         const grip = read(g);
         if (join) grip.down.add('join');
         const hit = new Set([...grip.down].filter(p => !was.get(index)?.has(p)));
-        return { ...grip, index, hit, busy: !!(grip.steer || grip.trim || grip.ease || grip.down.size), pair };
+        return {
+          ...grip,
+          index,
+          hit,
+          busy: !!(grip.steer || grip.trim || grip.slide || grip.ease || grip.down.size),
+          pair,
+        };
       };
       const pads = list().flatMap(g => {
         const i = g.index;

@@ -479,9 +479,9 @@ test('one person can play on a TV, and the TV hears what their phone has to say'
   assert.ok(b.sync && tv.sync);
   assert.equal(b.sync.S.boats.filter(q => q.human).length, 1);
   assert.equal(b.sync.S.boats.length, 6);
-  b.send({ k: 'tell', t: 'Turn left.', act: 'x'.repeat(99), bad: true });
+  b.send({ k: 'tell', t: 'Turn left.', act: 'x'.repeat(99), bad: true, aim: [12, -30] });
   v.run(1, [tv, b]);
-  const told = { k: 'tell', b: 0, t: 'Turn left.', act: 'x'.repeat(40), bad: true };
+  const told = { k: 'tell', b: 0, t: 'Turn left.', act: 'x'.repeat(40), bad: true, aim: [12, -30] };
   assert.deepEqual(tv.got.at(-1), told);
   tv.drop();
   v.run(1, [b]);

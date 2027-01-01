@@ -814,8 +814,12 @@ button:active {
   min-height: 44px;
   padding: 0 13px;
 }
-#bread:disabled {
-  opacity: 0.6;
+#bread,
+#rsorry {
+  touch-action: none;
+}
+#bread.aiming {
+  background: var(--duck);
 }
 #auto {
   justify-self: end;

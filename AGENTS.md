@@ -29,6 +29,12 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - Only Advanced has wind shifts on the dial, roll tacks, stolen wind and room at the buoys. Their lessons have a section of their own in "How to sail". Bread is on every level.
 - All levels share the same leaderboards.
 
+### Bread
+
+- A tap lands it in front of the nearest boat ahead. Holding the button aims instead, up to 60 m away in any direction (`src/aim.ts`). Aiming never takes over steering.
+- It is in the air for 2.5 seconds, so a boat that turns hard can dodge it. Computer boats neither throw nor dodge.
+- On the water, the ducks are in everyone's way as usual. On a deck, they slow that boat by 40% until the slice is gone, about 8 seconds, and nobody can startle them.
+
 ### Kid friendly
 
 - One of the levels. It changes beer to fish and chips everywhere, so nothing it shows or says may mention beer. In code, `S.kids` is on and food still counts as `beer`.

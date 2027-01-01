@@ -330,6 +330,28 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await tv.waitForFunction(() => window.duck.S.boats[0].rollT > -50);
     await bo.mouse.up();
 
+    // Holding the top left pad aims bread, and the TV shows the ring. The race hasn't started, so pretend it has
+    await bo.evaluate(() => (window.duck.S.armed = () => true));
+    await tv.evaluate(() => {
+      const { scene } = window.duck;
+      const { aim } = scene;
+      scene.aim = list => {
+        document.body.dataset.rings = String(list.length);
+        aim(list);
+      };
+    });
+    await bo.locator('#rsorry', { hasText: 'Throw bread' }).waitFor();
+    await bo.waitForTimeout(400); // a pad that has just changed ignores presses
+    const top = (await bo.locator('#rsorry').boundingBox())!;
+    await bo.mouse.move(top.x + 60, top.y + 40);
+    await bo.mouse.down();
+    await tv.locator('body[data-rings="1"]').waitFor();
+    await bo.mouse.move(top.x + 160, top.y + 40, { steps: 4 });
+    await bo.locator('#rsorry', { hasText: 'Back here' }).waitFor();
+    await bo.mouse.move(top.x + 60, top.y + 40, { steps: 4 });
+    await bo.mouse.up();
+    await tv.locator('body[data-rings="0"]').waitFor();
+
     // The lake can come back to the phone
     await bo.click('#rpause');
     await bo.click('#pad2');

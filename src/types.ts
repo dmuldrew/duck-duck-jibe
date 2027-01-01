@@ -131,6 +131,8 @@ export interface Boat extends Point {
   /** Who was on the paddle board you hit. */
   pals?: string;
   beer: number;
+  /** How many ducks are crowding it, for the bread on its deck, from 0 to 1. */
+  mob: number;
   /** Slices of bread left to throw. */
   bread: number;
   /** When it last threw one. */
@@ -346,13 +348,18 @@ export interface Skiff extends Point {
   /** Which way it zigzags when the committee is upwind: 1 or -1. */
   tack: number;
 }
-/** A slice of bread thrown in front of a boat. Ducks come for it and get in everybody's way. */
+/** A slice of bread. Ducks come for it: on the water they get in everybody's way, and on a boat they slow it down. */
 export interface Slice extends Point {
   /** Seconds left before it is gone. Ducks make that quicker. 0 = not thrown yet, or eaten. */
   left: number;
   /** Who threw it, and when. */
   by: Boat | null;
   at: number;
+  /** It has come down. */
+  down: boolean;
+  /** The boat it will land on, unless that boat turns away, and the one it did land on. */
+  to: Boat | null;
+  on: Boat | null;
 }
 export interface Courier extends Point {
   on: boolean;
@@ -507,6 +514,8 @@ export type RaceEvent =
   /** by = whose bread it was after, if any. */
   | { type: 'duck'; b: Boat; d: Duck; by: Boat | null }
   | { type: 'bread'; b: Boat; s: Slice }
+  /** Bread landed on boat b. */
+  | { type: 'crumbs'; b: Boat; s: Slice }
   /** rollAt on the boat says how well it went. */
   | { type: 'roll'; b: Boat }
   | { type: 'splash'; b: Boat; p: Boarder; more: boolean }
@@ -654,8 +663,10 @@ export interface Race {
   /** Has bread and is free to throw it, if somebody is ahead. */
   armed(b: Boat): boolean;
   canToss(b: Boat): boolean;
-  /** Throws a slice of bread in front of the nearest boat ahead. */
-  toss(b: Boat): boolean;
+  /** Throws a slice of bread at a point on the lake, or in front of the nearest boat ahead. */
+  toss(b: Boat, at?: Point): boolean;
+  /** Where a boat will be when bread thrown now comes down, if it holds its course. */
+  meets(b: Boat): Point;
   /** The nearest boat ahead that bread can reach, or null. */
   prey(b: Boat): Boat | null;
   /** Turning through the wind, and the crew hasn't rolled the boat yet. */
@@ -693,6 +704,16 @@ export interface Tuning {
   kite: number;
   roll: number;
   mend: number;
+  /** The nearest to yourself that bread can be thrown, in metres. */
+  near: number;
+  /** Seconds that bread is in the air. */
+  toss: number;
+  /** How near a boat it has to land to end up on deck, in metres. */
+  deck: number;
+  /** Seconds it takes ducks to eat a slice on a deck. */
+  munch: number;
+  /** The share of its speed that a boat loses to a crowd of ducks. */
+  mob: number;
   bread: number;
   crumbs: number;
   /** Bread, in metres: how far ahead a boat can be, how far in front of it a slice lands, and how close ducks must be to swim over. */

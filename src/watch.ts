@@ -30,7 +30,7 @@ import { createSync, dressPeople } from './sync.ts';
 import type { Sync } from './sync.ts';
 import type { Boat, NightId, Race } from './types.ts';
 import { SEATS } from './wire.ts';
-import type { No, ToPlayer } from './wire.ts';
+import type { No, Ring, ToPlayer } from './wire.ts';
 
 const show = (id: string, on: boolean) => {
   if ($(id).hidden === on) $(id).hidden = !on;
@@ -72,6 +72,8 @@ interface View {
   off: boolean;
   /** The wind is helping (1) or hurting (-1). */
   swing: number;
+  /** Where its player is aiming bread from a phone, from the boat. */
+  aim: Ring | null;
   /** What the player should know, and what to press on their phone. */
   note: HTMLElement;
   act: HTMLElement;
@@ -211,7 +213,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
       const [note, act] = ['.note', '.act'].map(q => box.querySelector<HTMLElement>(q)!);
-      return { boat, box, place, name, now, dial, off: false, swing: 0, note, act };
+      return { boat, box, place, name, now, dial, off: false, swing: 0, aim: null, note, act };
     });
   $('views').replaceChildren(...views.map(v => v.box));
   show('wclock', true);
@@ -251,6 +253,7 @@ function join(race: string, make = false) {
       if (m.k === 'tell') {
         const v = views.find(v => v.boat === S.boats[m.b]);
         if (!v) return;
+        v.aim = m.aim ?? null;
         put(v.note, m.t);
         put(v.act, m.act);
         v.note.hidden = !m.t;
@@ -425,7 +428,7 @@ function handlePads(dt: number) {
       s.sent = sig;
       s.at = now;
     }
-    const words = advice(S, b, isHalf(s.pad));
+    const words = advice(S, b, isHalf(s.pad), s.helm.aim);
     const told = JSON.stringify(words);
     if (told !== s.told) {
       s.link.send({ k: 'tell', ...words });
@@ -607,6 +610,13 @@ scene.app.on('update', (raw: number) => {
     S.events.length = 0;
     if (S.boats[0].finish) idle();
   }
+  scene.aim(
+    views.flatMap(v => {
+      const p = seats.find(s => s.seed === sync?.seed && S.boats[s.you] === v.boat)?.helm.aim.ring(S, v.boat);
+      if (p) return [p];
+      return v.aim && !v.boat.finish ? [{ x: v.boat.x + v.aim[0], z: v.boat.z + v.aim[1] }] : [];
+    }),
+  );
   scene.draw(dt);
   for (const v of views) {
     v.dial.hidden = !crew?.tv || !!v.boat.finish;
