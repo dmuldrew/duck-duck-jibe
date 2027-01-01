@@ -258,8 +258,32 @@ const sections = {
         label(118, 110, 'Not here', '#ffb3a8'),
     },
     {
-      h: 'Trim: let it flap, then pull it in',
-      p: 'Auto trim pulls the sail in near the wind and lets it out as you turn away. To go slightly faster, do it yourself. Let the sail out with W, up or the slider until it flaps, then pull it in with S or down just until it stops. The yellow mark shows the best spot.',
+      h: 'Trim: sail in or sail out',
+      p: 'Pull the sail in when you sail near the wind, and let it out as you turn away. Auto trim does this for you.',
+      q: 'Auto trim is for sailors holding a sandwich. I respect that.',
+      a:
+        wind(16, 12) +
+        (
+          [
+            [90, 45, 12, 'Sail in'],
+            [168, 92, 44, 'Halfway'],
+            [252, 180, 80, 'Sail out'],
+          ] as const
+        )
+          .map(
+            ([x, h, t, n]) =>
+              `<g transform="translate(${x} 62) rotate(${h}) scale(1.35)"><path d="M0-22C10-9 10 7 7 20H-7C-10 7-10-9 0-22z" fill="${C}" stroke="${K}" stroke-width="1.6"/><g transform="translate(0 -7) rotate(${-t})"><path d="M0 0Q8 13 0 27z" fill="${Y}" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 0V28" stroke="#7a5c46" stroke-width="2.6" stroke-linecap="round"/></g><circle cy="-7" r="2.2" fill="${K}"/></g>` +
+              label(x, 116, n),
+          )
+          .join('') +
+        `<rect x="52" y="128" width="216" height="32" rx="11" fill="${K}"/>` +
+        label(78, 149, 'In') +
+        label(238, 149, 'Out') +
+        `<rect x="139" y="133" width="42" height="22" rx="7" fill="${C}"/><rect x="157" y="128" width="6" height="32" rx="2" fill="${Y}"/>`,
+    },
+    {
+      h: 'Let it flap, then pull it in',
+      p: 'To go slightly faster than auto trim, do it yourself. Let the sail out with W, up or the slider until it flaps, then pull it in with S or down just until it stops. The yellow mark shows the best spot.',
       q: 'A flapping sail is just a flag. Nobody has ever won a race with a flag.',
       a:
         wind(16, 12) +

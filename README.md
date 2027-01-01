@@ -59,7 +59,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
 
-**New to sailing?** Tap "How to sail" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
+**New to sailing?** Tap "How to play" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
 
 - Drag the tiller to steer, and drag the water to look around.
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
@@ -75,7 +75,7 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 
 ### Advanced
 
-"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to sail".
+"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to play".
 
 - **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
 - **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
@@ -244,7 +244,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, `wire.ts` lists what is sent, and `qr.ts` draws the QR code |
 | `src/helm.ts`      | Sails a boat for each controller plugged into the TV                                                               |
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`. `speaker.ts` is its sound                      |
-| `src/school.ts`    | The How to sail pages                                                                                              |
+| `src/school.ts`    | The How to play pages                                                                                              |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks                                         |
 | `worker/`          | The Cloudflare site. `room.ts` runs races with friends, `scores.ts` the leaderboards and `door.ts` the daily limit |
 

@@ -25,7 +25,7 @@ Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced s
 
 A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
 
-**New to sailing?** Tap "How to sail" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
+**New to sailing?** Tap "How to play" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
 
 **On the water**
 
@@ -70,7 +70,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 **Advanced**
 
-"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to sail".
+"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to play".
 
 - **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
 - **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
