@@ -4,7 +4,7 @@ import { credit, deedOf } from '../src/deeds.ts';
 import { isNight } from '../src/nights.ts';
 import { create } from '../src/sim.ts';
 import type { Boat, NightId, Race } from '../src/types.ts';
-import { SEATS, WATCHERS, createWire, letGo, play } from '../src/wire.ts';
+import { DO, SEATS, WATCHERS, createWire, letGo, play } from '../src/wire.ts';
 import type { Move, No, ToPlayer, ToRoom, Wire } from '../src/wire.ts';
 import { BLOCK } from './door.ts';
 
@@ -24,6 +24,8 @@ interface Seat {
   left: number;
   boat: Boat | null;
   moves: Move[];
+  /** What the hands last did. */
+  last: Move | null;
   /** Fewest steps to spare on moves since the last update, or null when none came. */
   spare: number | null;
   heard: number;
@@ -148,7 +150,7 @@ export function createRoom(
     S.boats[0].you = false; // nobody plays on this device
     names = seats.map(s => s.name);
     seats.forEach((s, i) => {
-      Object.assign(s, { boat: S!.boats[i], moves: [], spare: null, heard: now, regret: 0, told: null });
+      Object.assign(s, { boat: S!.boats[i], moves: [], last: null, spare: null, heard: now, regret: 0, told: null });
       s.boat!.name = s.name;
     });
     wire = createWire(S);
@@ -173,7 +175,7 @@ export function createRoom(
       const b = s.boat;
       if (!b) continue;
       if (now - s.heard > LET_GO) letGo(S, b);
-      while (s.moves.length && s.moves[0][0] <= tick) play(S, b, s.moves.shift()!);
+      while (s.moves.length && s.moves[0][0] <= tick) play(S, b, (s.last = s.moves.shift()!));
       s.regret = b.robot && !b.sorry ? s.regret + 1 : 0;
       if (s.regret > 180) S.apologise(b);
     }
@@ -202,7 +204,9 @@ export function createRoom(
       for (const w of watchers) show(w, s.told);
     } else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {
       s.heard = now;
-      if (s.boat.robot) Object.assign(s.boat, { robot: false, hold: false });
+      // Only changes are sent, so a thumb that held still while the phone froze has to be remembered
+      if (s.boat.robot && s.last) play(S, s.boat, [s.last[0], s.last[1], s.last[2], s.last[3], DO.none]);
+      else if (s.boat.robot) Object.assign(s.boat, { robot: false, hold: false });
       const ok = m.i
         .slice(0, 60)
         .filter(q => Array.isArray(q) && q.length === 5 && q.every(Number.isFinite) && q[0] <= tick + 240);
@@ -294,6 +298,7 @@ export function createRoom(
               left: 0,
               boat: null,
               moves: [],
+              last: null,
               spare: null,
               heard: now,
               regret: 0,
