@@ -349,7 +349,7 @@ const sections = {
   advanced: [
     {
       h: 'Turn when the wind turns on you',
-      p: 'The wind slowly swings from side to side. As you zigzag upwind, your dial says "Helps" when it swings your way, so keep going. When it says "Hurts", make your next turn, because the same wind helps on the other side. Turning slows you down, so don\'t turn for every swing.',
+      p: 'The wind swings from side to side, so one side of your zigzag gets you up the course faster. When your dial says "Helps", you are on that side, so keep going. When it says "Hurts", the other side is better, so turn soon. Turning slows you down, so don\'t turn for every swing.',
       q: 'Bad wind is just good wind seen from the wrong side. Bread has no wrong side.',
       a:
         dial(78, 76, 58, -45, -57, 12, 'Hurts') +
