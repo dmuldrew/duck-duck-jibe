@@ -11,7 +11,7 @@ export function createPenance() {
   let owed = 0;
   let sorryFor = 0;
   const thinking = (b: Boat, auto: boolean) =>
-    auto && b.owe > 0 && b.sorry && !b.part && b.beer > 0 && think > 0 && !b.finish;
+    auto && b.owe > 0 && !b.held && !b.unfed && b.sorry && !b.part && b.beer > 0 && think > 0 && !b.finish;
   return {
     thinking,
     /** The boat is working the penalty off, by itself or by hand. */

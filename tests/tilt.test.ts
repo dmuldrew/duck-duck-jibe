@@ -1,8 +1,11 @@
 // Tilt steering: holding a phone every which way.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { rolled } from '../src/helm.ts';
+import { D, clamp } from '../src/sim.ts';
 import { FEEL, FULL, createTilt, leanOf } from '../src/tilt.ts';
 import type { Feel } from '../src/tilt.ts';
+import { happened, put, quiet } from './helpers.ts';
 
 /** A tilt that has been held at `at` degrees long enough to count as straight. Lying flat, gamma is the lean. */
 function held(at = 0, change: Partial<Feel> = {}) {
@@ -83,5 +86,27 @@ test('shaky hands are averaged out, but a quick lean gets through at any frame r
   for (const hz of [30, 60, 120]) {
     hold(0, 1, hz);
     assert.ok(hold(20, 0.1, hz) > 0.6, `slow at ${hz} frames a second`);
+  }
+});
+
+test('a roll tack works by leaning a little, then a lot, at every sensitivity', () => {
+  for (const full of Object.values(FULL)) {
+    const { S, me } = quiet({ level: 'advanced' });
+    for (const g of S.gusts) g.k = 0;
+    put(me, 0, 20, S.windDir / D - 45, 4);
+    const { aim } = held(0, { full });
+    let hand = 0;
+    let cue = 0;
+    for (let i = 0; i < 400 && !happened(S, 'roll'); i++) {
+      if (!cue && S.rollNow(me)) cue = S.t;
+      const want = cue && S.t > cue + 0.3 ? full + 3 : full * 0.6; // it takes a moment to see the tiller turn green
+      hand += clamp(want - hand, -1.5, 1.5); // wrists turn about 90 degrees a second
+      aim.read(0, hand, 0);
+      aim.step(1 / 60);
+      me.rudder += clamp(aim.rudder() - me.rudder, -0.1, 0.1); // as main.ts does
+      S.step(1 / 60);
+    }
+    assert.equal(happened(S, 'roll'), 1, `no roll with full rudder at ${full} degrees`);
+    assert.equal(rolled(me), 'Perfect roll tack!');
   }
 });

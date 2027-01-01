@@ -1,7 +1,7 @@
 // The page for a TV or laptop that everyone looks at: each player's view of the race, all at once. It only watches, so nothing here steers.
 import { points, pts } from './deeds.ts';
-import { createNightCards } from './cards.ts';
-import { badTrim, drawDial } from './dial.ts';
+import { createLevelButtons, createNightCards } from './cards.ts';
+import { badTrim, drawDial, shift } from './dial.ts';
 import { $ } from './dom.ts';
 import {
   PARTY,
@@ -12,6 +12,7 @@ import {
   newCode,
   openLink,
   openWatch,
+  ownLevel,
   ownNight,
   readCode,
 } from './friends.ts';
@@ -29,7 +30,7 @@ import { createSync, dressPeople } from './sync.ts';
 import type { Sync } from './sync.ts';
 import type { Boat, NightId, Race } from './types.ts';
 import { SEATS } from './wire.ts';
-import type { No, ToPlayer } from './wire.ts';
+import type { No, Ring, ToPlayer } from './wire.ts';
 
 const show = (id: string, on: boolean) => {
   if ($(id).hidden === on) $(id).hidden = !on;
@@ -69,6 +70,10 @@ interface View {
   dial: HTMLCanvasElement;
   /** The sail is badly trimmed. */
   off: boolean;
+  /** The wind is helping (1) or hurting (-1). */
+  swing: number;
+  /** Where its player is aiming bread from a phone, from the boat. */
+  aim: Ring | null;
   /** What the player should know, and what to press on their phone. */
   note: HTMLElement;
   act: HTMLElement;
@@ -173,6 +178,7 @@ $('wnight').onclick = () => {
   openNights(true);
   $('nights').scrollTop = 0;
 };
+const markLevel = createLevelButtons('wlevel', level => link?.send({ k: 'level', level }));
 $('nback').onclick = () => openNights(false);
 
 /** Computer boats, for something to look at until the race starts. */
@@ -182,7 +188,7 @@ function idle() {
   views = [];
   $('views').replaceChildren();
   dress(crew?.night ?? ownNight());
-  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: night.id });
+  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: night.id, level: crew?.level ?? ownLevel() });
   Object.assign(S.boats[0], { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
   scene.load(S);
   window.duck = { S, scene };
@@ -191,7 +197,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
   if (sync?.seed === m.seed) return sync.fresh(); // the same race, after the connection came back
   dress(m.night);
   show('nights', false);
-  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: m.night, friends: m.names.length - 1 });
+  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: m.night, level: m.level, friends: m.names.length - 1 });
   dressPeople(S.boats, m.names);
   ended = false;
   sync = createSync(S, m.you, () => {}, m.seed);
@@ -207,7 +213,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
       const [note, act] = ['.note', '.act'].map(q => box.querySelector<HTMLElement>(q)!);
-      return { boat, box, place, name, now, dial, off: false, note, act };
+      return { boat, box, place, name, now, dial, off: false, swing: 0, aim: null, note, act };
     });
   $('views').replaceChildren(...views.map(v => v.box));
   show('wclock', true);
@@ -237,7 +243,7 @@ function join(race: string, make = false) {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
-        if (!sync && night.id !== m.night) idle();
+        if (!sync && (night.id !== m.night || S.level !== m.level)) idle();
         if (eager !== null && m.tv) sit(eager);
         eager = null;
         history.replaceState(null, '', `${location.pathname}?race=${race}`); // so a reload comes back to it
@@ -247,6 +253,7 @@ function join(race: string, make = false) {
       if (m.k === 'tell') {
         const v = views.find(v => v.boat === S.boats[m.b]);
         if (!v) return;
+        v.aim = m.aim ?? null;
         put(v.note, m.t);
         put(v.act, m.act);
         v.note.hidden = !m.t;
@@ -269,7 +276,7 @@ function join(race: string, make = false) {
       link = crew = null;
       snag = APART[why];
       show('nights', false);
-      if (sync || night.id !== ownNight()) idle();
+      if (sync || night.id !== ownNight() || S.level !== ownLevel()) idle();
       history.replaceState(null, '', location.pathname);
       words();
     },
@@ -421,7 +428,7 @@ function handlePads(dt: number) {
       s.sent = sig;
       s.at = now;
     }
-    const words = advice(S, b, isHalf(s.pad));
+    const words = advice(S, b, isHalf(s.pad), s.helm.aim);
     const told = JSON.stringify(words);
     if (told !== s.told) {
       s.link.send({ k: 'tell', ...words });
@@ -448,7 +455,10 @@ function words() {
   show('wsound', !!crew?.tv);
   show('wstart', !!crew?.tv && !crew.racing && names.length > 0);
   show('wrow', !!crew?.tv && !crew.racing);
-  if (crew) text('wnight0', NIGHTS[crew.night].name);
+  if (crew) {
+    text('wnight0', NIGHTS[crew.night].name);
+    markLevel(crew.level);
+  }
   text('wgo', done ? 'Play again' : 'Start race');
   text('wfowl', done && S.free ? 'Start race' : 'Fowl Play');
   $('watch').classList.toggle('done', done);
@@ -482,6 +492,11 @@ function words() {
         const who = document.createElement('span');
         if (b.human) li.className = 'you';
         who.textContent = b.name;
+        if (b.award) {
+          const prize = document.createElement('small');
+          prize.textContent = b.award;
+          who.append(' ', prize);
+        }
         li.append(S.free ? '' : nth(i + 1), who, S.free ? points(pts(b)) : b.finish ? mmss(b.finish) : 'Still sailing');
         return li;
       }),
@@ -509,6 +524,7 @@ function doing(b: Boat) {
   if (b.finish) return `Finished in ${mmss(b.finish)}`;
   if (S.t < 0) return knots;
   if (b.owe) return b.sorry ? (b.owe > 400 ? 'Owes two spins' : 'Owes a spin') : 'Owes an apology';
+  if (b.held) return 'Lunch is on its way';
   const lap = `Lap ${Math.min(S.T.laps, Math.floor(b.leg / 3) + 1)} of ${S.T.laps}`;
   if (crew?.tv && !b.robot) {
     const m = S.target(b);
@@ -594,10 +610,20 @@ scene.app.on('update', (raw: number) => {
     S.events.length = 0;
     if (S.boats[0].finish) idle();
   }
+  scene.aim(
+    views.flatMap(v => {
+      const p = seats.find(s => s.seed === sync?.seed && S.boats[s.you] === v.boat)?.helm.aim.ring(S, v.boat);
+      if (p) return [p];
+      return v.aim && !v.boat.finish ? [{ x: v.boat.x + v.aim[0], z: v.boat.z + v.aim[1] }] : [];
+    }),
+  );
   scene.draw(dt);
   for (const v of views) {
     v.dial.hidden = !crew?.tv || !!v.boat.finish;
-    if (!v.dial.hidden) drawDial(v.dial, S, v.boat, (v.off = badTrim(v.boat, v.off)));
+    if (v.dial.hidden) continue;
+    v.off = badTrim(v.boat, v.off);
+    v.swing = shift(S, v.boat, v.swing);
+    drawDial(v.dial, S, v.boat, v.off, v.swing);
   }
   if (sync && (slow -= dt) <= 0) {
     slow = 0.1;

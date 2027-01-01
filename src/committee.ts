@@ -51,6 +51,8 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
   const L = looks;
   const root = new pc.Entity();
   let night: NightId | null = null;
+  /** Fish and chips instead of beer. Then the barge is a chip shop. */
+  let kids = false;
   const vec = (x: number, y: number, z: number) => new pc.Vec3(x, y, z);
   const part = (f: (s: Solid) => void, to: pc.Entity, m: pc.Material = paint) => {
     const s = Solid();
@@ -120,6 +122,10 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
     s.cone(x, y, z, 0.1 * k, 0.1 * k, 0.28 * k, 9, GOLD);
     s.cone(x, y + 0.07 * k, z, 0.104 * k, 0.104 * k, 0.14 * k, 9, RED);
   };
+
+  /** What they are paid in. */
+  const treat = (s: Solid, x: number, y: number, z: number, k = 1) =>
+    kids ? L.basket(s, x, y, z, 0.34 * k) : can(s, x, y, z, k);
 
   // ---- The barge. Bow towards -z; the start line is on its left, -x. ----
   const hull = (s: Solid) => {
@@ -210,10 +216,31 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
         5,
         INK,
       );
-    s.ball(1.35, DECK + 0.82, 2.7, 0.46, 0.3, 0.46, RED, 12);
-    s.cone(1.35, DECK + 0.84, 2.7, 0.47, 0.47, 0.05, 14, INK);
-    for (let i = 0; i < 4; i++)
-      s.box(1.12 + i * 0.15, DECK + 0.89, 2.7, 0.08, 0.07, 0.44, 0, i % 2 ? [150, 66, 40] : [186, 88, 50]);
+    if (kids) {
+      // a deep fryer, with the next basket ready
+      s.box(1.35, DECK + 0.45, 2.7, 1.0, 0.45, 0.8, 0, METAL);
+      s.box(1.35, DECK + 0.9, 2.7, 0.84, 0.03, 0.64, 0, [240, 180, 50]);
+      L.basket(s, 1.35, DECK + 0.88, 2.7, 0.5);
+      // the counter, and a striped awning over it
+      s.box(-1.5, DECK + 0.62, -2.95, 0.5, 0.08, 2.5, 0, WOOD);
+      L.basket(s, -1.52, DECK + 0.7, -2.1, 0.32);
+      for (let i = 0; i < 8; i++) {
+        const z = -4.25 + i * 0.325;
+        const col = i % 2 ? WHITE : RED;
+        const [a, b] = [z, z + 0.325];
+        const [top, low] = [DECK + 1.86, DECK + 1.5];
+        for (const y of [0, -0.02])
+          y
+            ? s.quad([-1.25, top + y, a], [-1.25, top + y, b], [-2.3, low + y, b], [-2.3, low + y, a], col)
+            : s.quad([-1.25, top, b], [-1.25, top, a], [-2.3, low, a], [-2.3, low, b], col);
+        s.box(-2.3, low - 0.2, z + 0.1625, 0.03, 0.2, 0.325, 0, col);
+      }
+    } else {
+      s.ball(1.35, DECK + 0.82, 2.7, 0.46, 0.3, 0.46, RED, 12);
+      s.cone(1.35, DECK + 0.84, 2.7, 0.47, 0.47, 0.05, 14, INK);
+      for (let i = 0; i < 4; i++)
+        s.box(1.12 + i * 0.15, DECK + 0.89, 2.7, 0.08, 0.07, 0.44, 0, i % 2 ? [150, 66, 40] : [186, 88, 50]);
+    }
     s.box(1.5, DECK, 0.7, 1.05, 0.55, 0.66, 0.12, [52, 120, 190]);
     s.box(1.5, DECK + 0.55, 0.7, 1.1, 0.12, 0.7, 0.12, WHITE);
     s.box(-1.35, DECK, -0.72, 1.0, 0.5, 0.62, 0, RED);
@@ -302,20 +329,31 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
     ban.setLocalPosition(-2.66, DECK - 0.28, 1.1);
     ban.setLocalEulerAngles(0, -90, 0);
     ban.rotateLocal(0, 0, -4);
-    const chalk = words(1.25, 1.0, ['DAYS SINCE', 'A SOBER RACE', '0'], '#25443c', '#f6f3e6', body, {
-      edge: '#a06a3c',
-      wonky: 0.02,
-    });
-    chalk.setLocalPosition(-1.3, DECK + 1.05, -3.4);
+    const chalk = words(
+      1.25,
+      1.0,
+      ['DAYS SINCE', kids ? 'A QUIET LUNCH' : 'A SOBER RACE', '0'],
+      '#25443c',
+      '#f6f3e6',
+      body,
+      {
+        edge: '#a06a3c',
+        wonky: 0.02,
+      },
+    );
+    chalk.setLocalPosition(kids ? -1.85 : -1.3, DECK + (kids ? 0.5 : 1.05), -3.4); // the awning would hide it
     chalk.setLocalEulerAngles(0, -90, 0);
-    const name = words(3.4, 0.5, ['S.S. LAST CALL'], '#fff4dc', '#24304e', body);
+    const name = words(3.4, 0.5, [kids ? 'S.S. SMALL FRY' : 'S.S. LAST CALL'], '#fff4dc', '#24304e', body);
     name.setLocalPosition(0, 0.55, 5.44);
     smoke = [0, 1, 2, 3].map(() => part((s: Solid) => s.ball(0, 0, 0, 0.2, 0.2, 0.2, [214, 206, 204], 7), body));
     crew = group(body);
     away = group(body);
 
     // ---- Gone home, for Fowl Play ----
-    const sign = words(2.5, 1.35, ['GONE TO', 'THE PUB'], '#fff4dc', '#24304e', away, { edge: '#a06a3c', wonky: 0.03 });
+    const sign = words(2.5, 1.35, ['GONE TO', kids ? 'LUNCH' : 'THE PUB'], '#fff4dc', '#24304e', away, {
+      edge: '#a06a3c',
+      wonky: 0.03,
+    });
     sign.setLocalPosition(-1.5, DECK + 1.15, 1.6);
     sign.setLocalEulerAngles(0, -78, 0);
     sign.rotateLocal(0, 0, 5);
@@ -416,7 +454,7 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
       com,
       bright,
     ); // a finish flag, for the start
-    prize = part((s: Solid) => can(s, 0, -0.12, 0, 1.25), com);
+    prize = part((s: Solid) => treat(s, 0, -0.12, 0, 1.25), com);
 
     // ---- The timekeeper, asleep in a lawn chair ----
     tk = group(crew);
@@ -510,7 +548,7 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
         s.cone(0, 0.08, 0, 0.183, 0.18, 0.04, 12, RED);
       }
     }, nod);
-    beer = part((s: Solid) => can(s, 0, -0.1, 0, 1.15), tk);
+    beer = part((s: Solid) => treat(s, 0, -0.1, 0, 1.15), tk);
     beer.setLocalPosition(0.37, 0.84, -0.2);
     zs = [0, 1, 2].map(() =>
       part(
@@ -526,7 +564,10 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
     zs.forEach(z => z.setLocalEulerAngles(0, -45, 0));
     drops = Array.from({ length: 12 }, (_, i) =>
       part(
-        (s: Solid) => s.ball(0, 0, 0, 0.055 + (i % 3) * 0.015, 0.07, 0.055, i % 3 ? [255, 190, 50] : WHITE, 5),
+        (s: Solid) =>
+          kids
+            ? s.box(0, 0, 0, 0.06, 0.06, 0.34, i, [255, 206, 74])
+            : s.ball(0, 0, 0, 0.055 + (i % 3) * 0.015, 0.07, 0.055, i % 3 ? [255, 190, 50] : WHITE, 5),
         crew,
         bright,
       ),
@@ -572,7 +613,7 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
     });
 
     tins = PILE.map(p => {
-      const e = part((s: Solid) => can(s, 0, 0, 0, 1), crew);
+      const e = part((s: Solid) => treat(s, 0, 0, 0, 1), crew);
       e.setLocalPosition(-1.75 + p[0], DECK + p[1], 2.35 + p[2]);
       e.setLocalEulerAngles(0, p[0] * 900, 0);
       return { e };
@@ -618,7 +659,10 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
     },
     load(sim: Race, id: NightId | null) {
       S = sim;
-      if (!body || id !== night) build(id);
+      if (!body || id !== night || sim.kids !== kids) {
+        kids = sim.kids;
+        build(id);
+      }
       thrown.forEach(t => t.e.destroy());
       thrown = [];
       shown = START;
@@ -644,17 +688,18 @@ export function createCommittee({ dev, add, Solid, paint, bright, duckMesh, calm
       hands[1].set(0.4, 1, -0.1);
       yaw = 0;
     },
-    // Somebody pays with n beers: they fly over from their boat, wherever that is
+    // Somebody pays with n beers: they fly over from their boat, wherever that is. Lunch only comes from the delivery boat, which is alongside by now.
     bribe(b: Boat, n: number) {
       if (!S || S.free) return;
+      const from = S.skiffs.find(s => s.by === b) ?? b;
       for (let i = 0; i < n; i++) {
-        const e = part((s: Solid) => can(s, 0, -0.14, 0, 1.6), root);
+        const e = part((s: Solid) => treat(s, 0, -0.14, 0, 1.6), root);
         thrown.push({
           e,
           t: -i * 0.45,
-          x: b.x,
-          z: b.z,
-          T: clamp(Math.hypot(b.x - BARGE.x, b.z - BARGE.z) / 45, 1.5, 2.6),
+          x: from.x,
+          z: from.z,
+          T: clamp(Math.hypot(from.x - BARGE.x, from.z - BARGE.z) / 45, 1.5, 2.6),
           you: b.you,
         });
       }

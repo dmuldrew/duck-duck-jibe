@@ -96,3 +96,49 @@ test('every boat stays on the lake for a whole race', () => {
     }
   }
 });
+
+test('a boat just upwind takes some of your wind, and turning out of its shadow gets it back', () => {
+  const { S, me, rival } = quiet({ level: 'advanced' });
+  S.gusts.length = 0;
+  /** Your wind after three seconds with the other boat held in one place, measured downwind and sideways from it. */
+  const after = (down: number, side: number) => {
+    Object.assign(me, { shade: 0, thief: null });
+    for (let i = 0; i < 180; i++) {
+      const ux = Math.sin(S.windDir);
+      const uz = -Math.cos(S.windDir);
+      put(me, 0, 20, 90, 3);
+      put(rival, ux * down - uz * side, 20 + uz * down + ux * side, 90, 3);
+      S.step(1 / 60);
+    }
+    return me.wind;
+  };
+  const close = after(10, 0);
+  assert.ok(close < S.T.wind * 0.75, `only down to ${close} knots`);
+  assert.equal(me.thief, rival);
+  assert.ok(after(30, 0) > close, 'it should fade with distance');
+  for (const [down, side] of [
+    [10, 14],
+    [60, 0],
+    [-10, 0],
+  ]) {
+    assert.equal(after(down, side), S.T.wind, `${down} m downwind, ${side} m to the side`);
+    assert.equal(me.thief, null);
+  }
+  rival.finish = 1;
+  assert.equal(after(10, 0), S.T.wind, 'a boat that is done racing should not hold anyone up');
+});
+
+test('a boat in a wind shadow sails slower', () => {
+  const speed = (near: boolean) => {
+    const { S, me, rival } = quiet({ level: 'advanced' });
+    S.gusts.length = 0;
+    put(me, -60, 20, 90, 4);
+    for (let i = 0; i < 300; i++) {
+      put(rival, me.x + Math.sin(S.windDir) * 10, near ? me.z - Math.cos(S.windDir) * 10 : 200, 90, 4);
+      S.step(1 / 60);
+    }
+    return me.v;
+  };
+  const [free, robbed] = [speed(false), speed(true)];
+  assert.ok(robbed < free * 0.85, `${robbed} against ${free}`);
+});

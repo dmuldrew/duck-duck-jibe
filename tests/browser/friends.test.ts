@@ -280,6 +280,8 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await bo.evaluate(() => localStorage.setItem('duck-pad', '1'));
     await bo.fill('#fname', 'Bo');
     await bo.click('#fgo');
+    await bo.click('#flevel [data-level="advanced"]');
+    await tv.locator('[data-level="advanced"][aria-pressed="true"]').waitFor();
     await bo.locator('#fgo:enabled', { hasText: 'Start race' }).click();
     await bo.locator('#remote').waitFor();
     assert.equal(await bo.locator('#hud').isVisible(), false);
@@ -314,13 +316,48 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await says('Auto trim on');
     await bo.mouse.move(px, py);
     await bo.mouse.down();
-    await bo.mouse.move(px, py - 70, { steps: 5 });
+    await bo.mouse.move(px, py - 20); // a slow browser merges moves, so wait until the pad has seen this one
+    await bo.locator('#rease span', { hasText: 'Up lets out' }).waitFor();
+    await bo.mouse.move(px, py - 90);
     await bo.mouse.up();
     await tv.waitForFunction(was => !window.duck.S.boats[0].auto && window.duck.S.boats[0].sheet > was + 0.2, was);
     await says('Auto trim off');
     await bo.mouse.dblclick(px, py);
     await tv.waitForFunction(() => window.duck.S.boats[0].auto);
     await says('Auto trim on');
+
+    // Steering gently into the wind and then hard rolls the boat. The pad turns green when it's time
+    await bo.mouse.move(x, y);
+    await bo.mouse.down();
+    await bo.mouse.move(x - 40, y, { steps: 4 });
+    await bo.waitForFunction(() => window.duck.S.boats[0].twa > 55 && window.duck.S.boats[0].v > 2.5);
+    await bo.mouse.move(x + 38, y, { steps: 4 });
+    await bo.locator('#rsteer.ripe').waitFor();
+    await bo.mouse.move(x + 100, y);
+    await tv.waitForFunction(() => window.duck.S.boats[0].rollT > -50);
+    await bo.mouse.up();
+
+    // Holding the top left pad aims bread, and the TV shows the ring. The race hasn't started, so pretend it has
+    await bo.evaluate(() => (window.duck.S.armed = () => true));
+    await tv.evaluate(() => {
+      const { scene } = window.duck;
+      const { aim } = scene;
+      scene.aim = list => {
+        document.body.dataset.rings = String(list.length);
+        aim(list);
+      };
+    });
+    await bo.locator('#rsorry', { hasText: 'Throw bread' }).waitFor();
+    await bo.waitForTimeout(400); // a pad that has just changed ignores presses
+    const top = (await bo.locator('#rsorry').boundingBox())!;
+    await bo.mouse.move(top.x + 60, top.y + 40);
+    await bo.mouse.down();
+    await tv.locator('body[data-rings="1"]').waitFor();
+    await bo.mouse.move(top.x + 160, top.y + 40, { steps: 4 });
+    await bo.locator('#rsorry', { hasText: 'Back here' }).waitFor();
+    await bo.mouse.move(top.x + 60, top.y + 40, { steps: 4 });
+    await bo.mouse.up();
+    await tv.locator('body[data-rings="0"]').waitFor();
 
     // The lake can come back to the phone
     await bo.click('#rpause');
@@ -555,6 +592,11 @@ test('friends pick a race night together, and each gets their own back afterward
     await bo.click('.night[data-id="pirate"]');
     await bo.locator('#friends').waitFor();
     await ann.locator('#fnight0', { hasText: 'Pirate night' }).waitFor();
+    await bo.click('#flevel [data-level="kids"]');
+    await ann.locator('#flevel [data-level="kids"][aria-pressed="true"]').waitFor();
+    await ann.click('#fkidhelp'); // only for the one who pressed it
+    assert.equal(await ann.innerText('#fkidhelp'), 'Kid help off');
+    assert.equal(await bo.innerText('#fkidhelp'), 'Kid help on');
     await ann.locator('#fgo:enabled').click();
     const night = (page: Page) =>
       page.evaluate(() => [window.duck.S.night, window.duck.S.guest?.kind, window.duck.S.boats.length]);
@@ -565,6 +607,7 @@ test('friends pick a race night together, and each gets their own back afterward
       await page.click('#quit');
       await page.locator('#menu').waitFor();
     }
+    assert.equal(await ann.evaluate(() => window.duck.S.kids), false);
     assert.equal((await night(ann))[0], 'tropical');
     assert.equal(await ann.textContent('#night0'), 'Tropical night');
     assert.equal((await night(bo))[0], 'classic');
@@ -580,6 +623,8 @@ test('a TV picks a race night, shows it in every view, and keeps it when they pl
     await tv.click('#wnight');
     await tv.click('.night[data-id="holiday"]');
     await tv.locator('#wnight0', { hasText: 'Holiday lights' }).waitFor();
+    await tv.click('[data-level="kids"]');
+    await tv.locator('[data-level="kids"][aria-pressed="true"]').waitFor();
     crew(room, 'Ann', 'join');
     crew(room, 'Bo', 'join');
     for (const words of ['Fowl Play', 'Play again']) {
@@ -587,6 +632,7 @@ test('a TV picks a race night, shows it in every view, and keeps it when they pl
       await tv.locator('#watch').waitFor({ state: 'hidden' });
       assert.equal(await tv.locator('.pane').count(), 2);
       assert.deepEqual(await tv.evaluate(() => [window.duck.S.night, window.duck.S.guest?.kind]), ['holiday', 'santa']);
+      assert.equal(await tv.evaluate(() => window.duck.S.kids), true);
       await frames(tv);
       line.skip(200);
       await tv.locator('#watch').waitFor();

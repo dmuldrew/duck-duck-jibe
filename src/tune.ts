@@ -13,7 +13,7 @@ export const tuning = () =>
   location.hash === '#tune' || /^[^.]+-duck-duck-jibe\.[^.]+\.workers\.dev$/.test(location.hostname);
 
 /** Fills the box with sliders that change `feel` as they move. */
-export function createTuner(box: HTMLElement, feel: Feel, aim: Tilt, changed: () => void) {
+export function createTuner(box: HTMLElement, feel: Feel, wheel: Tilt, changed: () => void) {
   const add = <K extends keyof HTMLElementTagNameMap>(k: K, into: HTMLElement, t = '') => {
     const e = document.createElement(k);
     e.textContent = t;
@@ -55,7 +55,7 @@ export function createTuner(box: HTMLElement, feel: Feel, aim: Tilt, changed: ()
   draws.push(() => {
     flip.textContent = `Left and right: ${feel.flip ? 'swapped' : 'normal'}`;
   });
-  button('Set straight', () => aim.straight());
+  button('Set straight', () => wheel.straight());
   button('Start over', () => {
     Object.assign(feel, FEEL);
     draw();
@@ -79,8 +79,8 @@ export function createTuner(box: HTMLElement, feel: Feel, aim: Tilt, changed: ()
     draw,
     /** Shows what the sensor says right now. */
     show() {
-      const r = aim.rudder();
-      now.textContent = `Lean ${Math.round(aim.lean)}°, rudder ${Math.round(r * 100)}%`;
+      const r = wheel.rudder();
+      now.textContent = `Lean ${Math.round(wheel.lean)}°, rudder ${Math.round(r * 100)}%`;
       mark.style.left = 50 + r * 45 + '%';
     },
   };

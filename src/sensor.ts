@@ -8,8 +8,8 @@ let stop = () => {};
 /** Stops listening to the sensor. */
 export const unhear = () => stop();
 
-/** Starts feeding the sensor to `aim`. Call it from a tap, because iPhones and iPads ask the player first. */
-export async function hear(aim: Tilt): Promise<Heard> {
+/** Starts feeding the sensor to `wheel`. Call it from a tap, because iPhones and iPads ask the player first. */
+export async function hear(wheel: Tilt): Promise<Heard> {
   const E = [window.DeviceOrientationEvent, window.DeviceMotionEvent].find(e => e?.requestPermission);
   try {
     if (E && (await E.requestPermission!()) !== 'granted') return 'refused';
@@ -17,11 +17,11 @@ export async function hear(aim: Tilt): Promise<Heard> {
     return 'untapped';
   }
   stop();
-  aim.reset();
+  wheel.reset();
   return new Promise(done => {
     const heed = (e: DeviceOrientationEvent) => {
       if (e.beta == null || e.gamma == null) return;
-      aim.read(e.beta, e.gamma, window.orientation ?? screen.orientation?.angle ?? 0);
+      wheel.read(e.beta, e.gamma, window.orientation ?? screen.orientation?.angle ?? 0);
       done('on');
     };
     stop = () => {
@@ -30,7 +30,7 @@ export async function hear(aim: Tilt): Promise<Heard> {
     };
     addEventListener('deviceorientation', heed);
     setTimeout(() => {
-      if (!aim.seen) stop();
+      if (!wheel.seen) stop();
     }, 1500);
   });
 }

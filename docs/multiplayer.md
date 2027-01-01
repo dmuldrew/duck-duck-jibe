@@ -78,6 +78,10 @@ Phones ask to stay awake for as long as they are in a room on a TV. One that loc
 
 The room keeps the night for its next race (`night` in `worker/room.ts`). It starts with the one picked on the start screen of whoever set the room up. Anyone who can start a race can change it (`night` in `src/wire.ts`), and it stays until somebody does. One picked during a race counts for the next.
 
+The level (`level`: kid friendly, normal or advanced, see `src/levels.ts`) works the same way. It is for the whole room, because everyone has to race by the same rules.
+
+Kid help (`help`, steering help and one-spin penalties) comes on with the kid friendly level, but each player can turn off their own. It travels with their moves, as flag 4, so the server and every phone agree about it. The silly awards (`src/awards.ts`) are handed out by the room, like the score.
+
 Each device builds the night's scenery itself, so only the visitor has to be sent: where it is, what it has dropped, and whose turn it is (`GUEST` in `src/wire.ts`). That adds less than 2% to an update. A device moves the visitor along between updates but never decides when it comes or where a cannonball goes, because that takes the server's dice (`calm` in `src/sync.ts`).
 
 The flamingo, Neptune and the ghost boat each come to one person, and take turns (`turn` in `src/nights.ts`). On New Year's Eve, midnight strikes when the first person starts lap two.
@@ -86,9 +90,9 @@ On a TV, the snow and the ghost look different from each view, so `look` in `src
 
 ## A phone as the controller
 
-In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has four big pads that never move, so nobody has to look at it: steer and ease the sail at the bottom, where thumbs rest, and sorry (or a beer) and the spinnaker above them.
+In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has four big pads that never move, so nobody has to look at it: steer and ease the sail at the bottom, where thumbs rest, and sorry (or a beer, or bread when nothing is owed) and the spinnaker above them. In a turn through the wind, the steering pad turns green when it is time to steer hard, and the phone buzzes if it can. In the kid friendly version lunch sends itself, so the sorry pad only says sorry or throws bread.
 
-The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. The TV makes the sound and the phone stays quiet.
+The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. While somebody aims bread, the same message says where, so the TV can draw the ring. The TV makes the sound and the phone stays quiet.
 
 With tilt steering on, leaning the phone steers, and holding a thumb still on the steering pad sets straight. Sliding the thumb still wins.
 

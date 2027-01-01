@@ -1,5 +1,7 @@
 // The little pictures on the race night cards.
 import { $ } from './dom.ts';
+import { LEVELS } from './levels.ts';
+import type { Level } from './levels.ts';
 import { NIGHTS, onNow } from './nights.ts';
 import type { Night, NightId, Tint } from './types.ts';
 
@@ -93,5 +95,22 @@ export function createNightCards(pick: (id: NightId) => void) {
   });
   return (id: NightId) => {
     for (const { b, n } of cards) b.setAttribute('aria-pressed', String(n.id === id));
+  };
+}
+
+/** Fills a row of buttons that picks the level. Returns what marks the one that is picked now. */
+export function createLevelButtons(id: string, pick: (level: Level) => void) {
+  const all = Object.entries(LEVELS).map(([k, { name, about }]) => {
+    const b = document.createElement('button');
+    const level = k as Level;
+    b.dataset.level = level;
+    b.textContent = name;
+    b.title = about;
+    b.onclick = () => pick(level);
+    return b;
+  });
+  $(id).append(...all);
+  return (level: Level) => {
+    for (const b of all) b.setAttribute('aria-pressed', String(b.dataset.level === level));
   };
 }

@@ -33,8 +33,15 @@ A race takes about five minutes, and Fowl Play takes three to ten. Your best tim
 - **Paddle boarders.** They travel with dogs, a furious cat, mischievous otter, parrot companions, and a raccoon out there just living its best life.
 - **A goose** who has taken over somebody's board.
 - **A seagull** who steals beer and facilitates the chaos.
+- **Bread.** You get two slices a race. Throw one and the ducks gather in front of the boat ahead of you. Or hold the button to aim. Land it on a boat and they crowd round and slow it down.
 - **A float plane.** When the lights flash, get out of the lane.
 - **The race committee.** They can be bribed.
+
+**Kid friendly**
+
+Playing with kids? Pick "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
+
+The boat also turns itself out of the wind when a young sailor gets stuck, a penalty is never more than one spin, and everybody wins a silly award at the end. Want to race without the help? Turn off "Kid help".
 
 **Fowl Play**
 
@@ -61,24 +68,35 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - When a strong gust hits, hold "ease sail" until it passes.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
 
+**Advanced**
+
+"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to sail".
+
+- **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
+- **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
+- **Stealing wind.** The water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
+- **Room at the buoy.** At a buoy, leave room for a boat on the inside, between you and the buoy. Get the inside first and the others leave room for you.
+
 **Keyboard**
 
-| What it does                   | Key                 |
-| ------------------------------ | ------------------- |
-| Start the race                 | Enter               |
-| Steer                          | A and D, or ← and → |
-| Let the sail out               | W or ↑              |
-| Pull the sail in               | S or ↓              |
-| Auto trim on or off            | T                   |
-| Ease the sail in a gust (hold) | E                   |
-| Spinnaker up or down           | K                   |
-| Say sorry                      | Space               |
-| Bribe the committee            | B                   |
-| Look left and right            | Z and X             |
-| Look straight ahead again      | R                   |
-| Change the view                | C                   |
-| Sound on or off                | M                   |
-| Pause or carry on              | P or Esc            |
+| What it does                   | Key                                |
+| ------------------------------ | ---------------------------------- |
+| Start the race                 | Enter                              |
+| Steer                          | A and D, or ← and →                |
+| Let the sail out               | W or ↑                             |
+| Pull the sail in               | S or ↓                             |
+| Auto trim on or off            | T                                  |
+| Ease the sail in a gust (hold) | E                                  |
+| Spinnaker up or down           | K                                  |
+| Say sorry                      | Space                              |
+| Bribe the committee            | B                                  |
+| Throw bread                    | F                                  |
+| Aim bread (hold)               | F, then W, S, Z and X or the mouse |
+| Look left and right            | Z and X                            |
+| Look straight ahead again      | R                                  |
+| Change the view                | C                                  |
+| Sound on or off                | M                                  |
+| Pause or carry on              | P or Esc                           |
 
 The arrow keys can turn the view instead of sailing the boat. Switch them with the "Arrow keys" button on the start screen or pause menu, and sail with W, A, S and D.
 
@@ -86,17 +104,21 @@ The arrow keys can turn the view instead of sailing the boat. Switch them with t
 
 Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. Pair it with your phone or computer, open the game and press any button. This is new, so expect a few rough edges.
 
-| What it does                                  | Button                         |
-| --------------------------------------------- | ------------------------------ |
-| Steer                                         | Left stick                     |
-| Trim the sail yourself                        | Right stick, up or down        |
-| Go back to auto trim                          | Press the right stick          |
-| Ease the sail in a gust (hold)                | Any shoulder button or trigger |
-| Spinnaker up or down                          | Top or left button             |
-| Say sorry, then give a beer to skip the spins | Bottom or right button         |
-| Choose in menus                               | Bottom or right button         |
-| Change the view                               | View or −                      |
-| Pause                                         | Menu or +                      |
+| What it does                                  | Button                            |
+| --------------------------------------------- | --------------------------------- |
+| Steer                                         | Left stick                        |
+| Trim the sail yourself                        | Right stick, up or down           |
+| Go back to auto trim                          | Press the right stick             |
+| Ease the sail in a gust (hold)                | Any shoulder button or trigger    |
+| Spinnaker up or down                          | Top or left button                |
+| Say sorry, then give a beer to skip the spins | Bottom or right button            |
+| Throw bread, when you owe nothing             | Bottom or right button            |
+| Aim bread                                     | Hold it, then use the right stick |
+| Aim at the next boat, while you hold it       | Top or left button                |
+| Call off your aim                             | View or −                         |
+| Choose in menus                               | Bottom or right button            |
+| Change the view                               | View or −                         |
+| Pause                                         | Menu or +                         |
 
 If there's no sound, tap the screen or press a key once. Browsers don't count a controller button.
 
