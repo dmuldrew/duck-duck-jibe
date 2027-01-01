@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { reward, witness } from '../src/awards.ts';
+import { advice } from '../src/helm.ts';
 import { create } from '../src/sim.ts';
 import type { RaceOptions } from '../src/types.ts';
 import { happened, put, quiet, run } from './helpers.ts';
@@ -127,6 +128,9 @@ function stuck(opt: RaceOptions = { level: 'kids' }, off = 5) {
 test('kid help turns a stuck boat out of the wind, whichever side it is on', () => {
   for (const off of [5, -5]) {
     const { S, me } = stuck({ level: 'kids' }, off);
+    S.t = Math.max(S.t, 1);
+    run(S, 1 / 60);
+    assert.equal(advice(S, me).t, 'Turning you out of the wind.');
     run(S, 6);
     assert.ok(me.twa > 38, `still at ${me.twa}`);
     assert.equal(Math.sign(Math.sin(me.h - S.windDir)), Math.sign(off));
