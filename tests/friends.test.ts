@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { create, wrap } from '../src/sim.ts';
 import { createSync, dressCrew, dressPeople } from '../src/sync.ts';
 import type { Sync } from '../src/sync.ts';
-import type { Boat, RaceEvent } from '../src/types.ts';
+import { NIGHTS } from '../src/nights.ts';
+import type { Boat, NightId, RaceEvent } from '../src/types.ts';
 import { DO, SEATS, WATCHERS, createWire } from '../src/wire.ts';
 import type { ToPlayer, ToRoom } from '../src/wire.ts';
 import { BEAT, createRoom } from '../worker/room.ts';
@@ -59,7 +60,7 @@ function world(delay: number, jitter = 0) {
             const S = create({
               seed: m.seed,
               easy: m.easy,
-              night: 'classic',
+              night: m.night,
               free: m.free,
               friends: m.names.length - 1,
             });
@@ -97,12 +98,13 @@ function world(delay: number, jitter = 0) {
   };
   return { run, player };
 }
-function start(delay: number, jitter = 0, fowl = false) {
+function start(delay: number, jitter = 0, fowl = false, night: NightId = 'classic') {
   const w = world(delay, jitter);
   const a = w.player('Ann');
   w.run(0.5, []);
   const b = w.player('Bo');
   w.run(1, []);
+  if (night !== 'classic') b.send({ k: 'night', night });
   a.send({ k: 'go', fowl });
   w.run(1, [a, b]);
   assert.ok(a.sync && b.sync);
@@ -296,7 +298,7 @@ test('a big screen can set up the game, and is still there for the next players'
   const tv = w.player('TV', true, true);
   tv.asleep = true;
   w.run(30, [tv]);
-  assert.deepEqual(tv.got, [{ k: 'room', crew: [], you: -1, racing: false, tv: true }]);
+  assert.deepEqual(tv.got, [{ k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic' }]);
   const again = w.player('TV2', true, true);
   w.run(1, [tv]);
   assert.deepEqual(again.got, [{ k: 'no', why: 'taken' }]);
@@ -312,7 +314,7 @@ test('a big screen can set up the game, and is still there for the next players'
     w.run(1, [tv]);
     assert.ok(tv.got.some(m => m.k === 'over'));
     const last = tv.got.at(-1)!;
-    assert.deepEqual(last, { k: 'room', crew: [], you: -1, racing: false, tv: true });
+    assert.deepEqual(last, { k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic' });
     tv.got.length = 0;
   };
   play();
@@ -477,3 +479,97 @@ for (const free of [0, 180])
       );
     }
   });
+
+const PARTIES = Object.values(NIGHTS).map(n => n.id);
+for (const night of PARTIES.filter(n => n !== 'classic'))
+  test(`${NIGHTS[night].name}: friends and the server agree about the visitor`, () => {
+    const { run, a, b } = start(50, 20, true, night);
+    const [p, q] = [a.sync.S, b.sync.S];
+    assert.equal(p.night, night);
+    assert.equal(q.night, night);
+    let met = 0;
+    let apart = 0;
+    let jumps = 0;
+    let was = { on: false, x: 0, z: 0 };
+    a.bytes = 0;
+    run(150, [a, b], () => {
+      const [g, h] = [p.guest!, q.guest!];
+      if (g.on && h.on && g.kind !== 'show') {
+        met++;
+        apart = Math.max(apart, Math.hypot(g.x - h.x, g.z - h.z));
+        if (was.on && Math.hypot(g.x - was.x, g.z - was.z) > 1) jumps++;
+      }
+      was = { on: g.on, x: g.x, z: g.z };
+      for (const list of [g.gifts, ...(g.kind === 'galleon' ? [g.shots] : [])])
+        for (const o of list) assert.ok(Number.isFinite(o.x + o.z));
+    });
+    if (p.guest!.kind !== 'show') assert.ok(met > 100, 'it never came');
+    assert.ok(apart < 3, `drawn ${apart.toFixed(1)} m apart`);
+    assert.ok(jumps < 3, `it jumped ${jumps} times`);
+    const kinds = (list: RaceEvent[]) => list.map(e => e.type).filter(t => t !== 'cannon');
+    assert.deepEqual(kinds(a.events).slice(0, 20), kinds(b.events).slice(0, 20));
+    assert.ok(a.bytes / 150 / 15 < 2200, `${(a.bytes / 150 / 15) | 0} bytes an update`);
+  });
+
+test('everything about a visitor is sent', () => {
+  for (const night of PARTIES.filter(n => n !== 'classic')) {
+    const opt = { seed: 3, easy: true, night, free: 180, friends: 1 } as const;
+    const here = create(opt);
+    const there = create(opt);
+    for (const b of here.boats) if (b.human) b.robot = true;
+    const [wire, other] = [createWire(here), createWire(there)];
+    /** What both ends should agree on. The server alone decides when a visitor comes next. */
+    const alike = (a: unknown, b: unknown, what: string): void => {
+      if (typeof a === 'number' && typeof b === 'number') {
+        const low = what.endsWith('.t') ? 0 : -Infinity; // a timer that has run out stops at zero
+        assert.ok(Math.abs(Math.max(a, low) - Math.max(b, low)) < 0.01, what);
+      } else if (!a || !b || typeof a !== 'object') assert.equal(a ?? null, b ?? null, what);
+      else if ('name' in a) assert.equal(a.name, (b as Boat).name, what);
+      else
+        for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
+          if (!/^(next|fire|step|near)$/.test(k))
+            alike((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${what}.${k}`);
+    };
+    for (let i = 0; i < 40; i++) {
+      for (let k = 0; k < 60 * 4; k++) here.step(1 / 60);
+      const all = JSON.parse(JSON.stringify(wire.pack()));
+      const text = JSON.stringify(all);
+      other.unpack(all);
+      alike(there.guest, here.guest, night);
+      for (let k = 0; k < 20; k++) there.step(1 / 60);
+      assert.equal(JSON.stringify(all), text, 'guessing ahead changed what the server said');
+    }
+  }
+});
+
+test('anyone in the race can pick the night, and the next race keeps it', () => {
+  const { run, player, a, b } = start(20, 0, false, 'pirate');
+  const go = (p: typeof a) => p.got.filter(m => m.k === 'go').at(-1)!.night;
+  const room = (p: typeof a) => p.got.filter(m => m.k === 'room').at(-1)!.night;
+  assert.deepEqual([go(a), go(b)], ['pirate', 'pirate']);
+
+  // One picked during a race is for the next, and somebody who comes back still gets this one
+  b.send({ k: 'night', night: 'toga' });
+  b.send({ k: 'night', night: 'constructor' as NightId });
+  const bo = player('Bo');
+  const tv = player('TV', true);
+  tv.send({ k: 'night', night: 'holiday' }); // only a screen that set the room up can pick
+  run(1, [a]);
+  assert.deepEqual([room(a), go(bo as typeof a), go(tv as typeof a)], ['toga', 'pirate', 'pirate']);
+});
+
+test('a TV sets up a game on its own night, picks another, and plays again on it', () => {
+  const { run, player } = world(20);
+  const tv = player('TV', true, true);
+  run(1, []);
+  const ann = player('Ann', false, false);
+  run(1, []);
+  tv.send({ k: 'night', night: 'tropical' });
+  const nights = () => ann.got.filter(m => m.k === 'go').map(m => m.night);
+  for (const n of [1, 2]) {
+    tv.send({ k: 'go', fowl: true });
+    run(1, []);
+    assert.deepEqual(nights(), Array(n).fill('tropical'));
+    for (let i = 0; i < 20 && ann.got.filter(m => m.k === 'room').at(-1)!.racing; i++) run(20, []);
+  }
+});

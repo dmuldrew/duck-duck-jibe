@@ -3,13 +3,14 @@ import { createAmbience } from './ambience.ts';
 import { createBoard } from './board.ts';
 import type { BoardKind, Run } from './board.ts';
 import { findCloud } from './cloud.ts';
-import { cardPicture } from './cards.ts';
+import { createNightCards } from './cards.ts';
 import { LATE } from './committee.ts';
 import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
 import { CREAM, DUCK, INK, WIND, badTrim, drawDial, pen } from './dial.ts';
 import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
 import {
+  NIGHT,
   PARTY,
   list,
   findRooms,
@@ -17,6 +18,7 @@ import {
   linkTo,
   newCode,
   openLink,
+  ownNight,
   readCode,
   remember,
   wasIn,
@@ -81,7 +83,9 @@ const start = () => {
 const scene = start();
 
 // Tonight's race: a theme night or a special event, kept between visits
-let night = NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic;
+let picked = NIGHTS[ownNight()];
+/** What the lake is dressed for. With friends it's the night they picked together. */
+let night = picked;
 let raceEasy = true;
 let S: Race;
 let me: Boat;
@@ -228,7 +232,9 @@ const master = () => {
   wake(false);
   return ac;
 };
-const { tone, glug, wham, quack, honk, horn } = createEffects(() => (ac ? { ac, out, birds } : null));
+const { tone, glug, wham, quack, honk, horn, firework, surprise } = createEffects(() =>
+  ac ? { ac, out, birds } : null,
+);
 const setMusic = (v: boolean) => {
   musicOn = v;
   store.set('duck-music', v ? '1' : '0');
@@ -584,169 +590,59 @@ const deeds = (b: Boat) =>
     .slice(0, 3)
     .map(([k, n]) => `${n} ${DEEDS[k][n === 1 ? 1 : 2]}`)
     .join(', ');
-const thud = (d: number, k = 1) => {
-  if (!ac) return;
-  const at = Math.min(1.2, d / 340);
-  const v = k * clamp(150 / (d + 90), 0.15, 1);
-  tone(95, 30, 0.9, 'triangle', 0.9 * v, at);
-  tone(420, 60, 0.35, 'sawtooth', 0.22 * v, at, 600);
-};
 scene.onBoom(d => {
-  if (mode === 'race' || mode === 'end') {
-    thud(d, 0.7);
-    tone(2600, 900, 0.5, 'sawtooth', 0.05, Math.min(1.2, d / 340) + 0.12, 2400);
-  }
+  if (mode === 'race' || mode === 'end') firework(d);
 });
 function visitor(e: RaceEvent) {
   // news about whoever is visiting tonight. True when it has been dealt with.
-  const mine = 'b' in e && e.b.you;
+  if ('b' in e && !e.b.you) return false;
+  const g = S.guest;
   const way = (a: number) => {
     a /= D;
     return Math.abs(a) < 30 ? 'ahead' : Math.abs(a) > 150 ? 'behind you' : a > 0 ? 'your right' : 'your left';
   };
-  if (e.type === 'flamingo') {
-    tone(200, 520, 0.5, 'sine', 0.3);
-    const w = way(e.from);
+  surprise(e, g ? Math.hypot(g.x - me.x, g.z - me.z) : 0);
+  const words: Partial<Record<RaceEvent['type'], [t: string, secs: number, bad?: boolean]>> = {
+    pirates: ['Pirates! Turn away from the red circles before the cannonballs land.', 6, true],
+    missed: ['Missed! Nice sailing.', 2],
+    chest: ['The pirates dropped their treasure! Look for the golden light.', 5],
+    neptune: ['Neptune has risen! Reach his golden ring first for a favor.', 5],
+    sank: ['Neptune got bored and went home.', 3],
+    ghost: ['A ghost boat is right behind you! Turn sharply to shake it off.', 5, true],
+    show: ['Fireworks! The ducks have left until it is over.', 5],
+    eve: ['Nearly midnight! All penalties are about to be forgiven.', 6],
+    soaked: ['Direct hit! Everyone is soaked and you have lost your speed.', 4, true],
+    boarded: ['You ran into a pirate ship. They seem more surprised than you are.', 4, true],
+    treasure: ['Treasure! The chest was full of beer. Your cooler is full.', 5],
+    spooked: ['Boo! You sailed through a ghost and your crew froze.', 4, true],
+    gift: [`A present from Santa. It's beer! That makes ${me.beer}.`, 3],
+    naughty: ['You knocked Santa in! You owe one spin, and you can forget about a present.', 6, true],
+  };
+  const told = words[e.type];
+  if (told) say(...told);
+  else if (e.type === 'flamingo') {
+    const w = way(g ? wrap(Math.atan2(g.x - me.x, -(g.z - me.z)) - me.h) : 0);
     say(`A giant flamingo has broken loose! It's ${w[0] === 'y' ? 'on ' + w : w}. Stay clear.`, 5);
-    return true;
-  }
-  if (e.type === 'pirates') {
-    horn();
-    tone(98, 96, 1.2, 'sawtooth', 0.3, 0.1, 500);
-    say('Pirates! Turn away from the red circles before the cannonballs land.', 6, true);
-    return true;
-  }
-  if (e.type === 'cannon') {
-    const g = S.guest;
-    if (g) thud(Math.hypot(g.x - me.x, g.z - me.z));
+  } else if (e.type === 'cannon') {
     if (e.at === me) say('Incoming! Turn out of the red circle.', 2.4, true);
-    return true;
-  }
-  if (e.type === 'missed') {
-    tone(900, 200, 0.5, 'sine', 0.3);
-    say('Missed! Nice sailing.', 2);
-    return true;
-  }
-  if (e.type === 'chest') {
-    say('The pirates dropped their treasure! Look for the golden light.', 5);
-    return true;
-  }
-  if (e.type === 'neptune') {
-    for (const [f, at] of [
-      [196, 0],
-      [262, 0.18],
-      [330, 0.36],
-      [392, 0.54],
-    ])
-      tone(f, f, 0.5, 'triangle', 0.3, at);
-    say('Neptune has risen! Reach his golden ring first for a favor.', 5);
-    return true;
-  }
-  if (e.type === 'sank') {
-    say('Neptune got bored and went home.', 3);
-    return true;
-  }
-  if (e.type === 'ghost') {
-    tone(320, 210, 1.6, 'sine', 0.35);
-    tone(480, 330, 1.8, 'sine', 0.22, 0.15);
-    say('A ghost boat is right behind you! Turn sharply to shake it off.', 5, true);
-    return true;
-  }
-  if (e.type === 'present') {
-    for (const k of [0, 0.12, 0.24]) tone(1560, 1540, 0.12, 'triangle', 0.16, k);
-    return true;
-  }
-  if (e.type === 'show') {
-    say('Fireworks! The ducks have left until it is over.', 5);
-    return true;
-  }
-  if (e.type === 'eve') {
-    say('Nearly midnight! All penalties are about to be forgiven.', 6);
-    return true;
-  }
-  if (e.type === 'tock') {
-    tone(660, 650, 0.1, 'sine', 0.35);
-    return true;
-  }
-  if (e.type === 'midnight') {
-    horn();
-    quack(5);
+  } else if (e.type === 'midnight')
     say(
       e.n ? 'Happy New Year! Everyone who owed a spin is forgiven.' : 'Happy New Year! Nobody owed a spin. Remarkable.',
       6,
     );
-    return true;
-  }
-  if (!mine) return false;
-  if (e.type === 'boing') {
-    tone(140, 620, 0.28, 'sine', 0.7);
-    tone(620, 240, 0.3, 'sine', 0.4, 0.24);
+  else if (e.type === 'boing')
     say(pick('boing2', ['Boing! You bounced off the flamingo.', 'Boing! The flamingo barely noticed.']), 4);
-    return true;
-  }
-  if (e.type === 'soaked') {
-    wham();
-    tone(900, 90, 0.6, 'sine', 0.5, 0.1);
-    say('Direct hit! Everyone is soaked and you have lost your speed.', 4, true);
-    return true;
-  }
-  if (e.type === 'boarded') {
-    tone(110, 60, 0.3, 'triangle', 0.9);
-    say('You ran into a pirate ship. They seem more surprised than you are.', 4, true);
-    return true;
-  }
-  if (e.type === 'treasure') {
-    glug();
-    for (const [f, at] of [
-      [523, 0.1],
-      [659, 0.22],
-      [784, 0.34],
-      [1047, 0.46],
-    ])
-      tone(f, f, 0.25, 'triangle', 0.35, at);
-    say('Treasure! The chest was full of beer. Your cooler is full.', 5);
-    return true;
-  }
-  if (e.type === 'blessed') {
-    for (const [f, at] of [
-      [392, 0],
-      [523, 0.14],
-      [659, 0.28],
-      [784, 0.42],
-    ])
-      tone(f, f, 0.5, 'triangle', 0.35, at);
+  else if (e.type === 'blessed')
     say(e.owed ? 'Neptune has washed away your penalty.' : 'Neptune approves. He filled your cooler with beer.', 5);
-    return true;
-  }
-  if (e.type === 'spooked') {
-    tone(520, 90, 1.1, 'sawtooth', 0.3, 0, 700);
-    tone(300, 120, 1.4, 'sine', 0.4);
-    say('Boo! You sailed through a ghost and your crew froze.', 4, true);
-    return true;
-  }
-  if (e.type === 'shaken') {
-    tone(500, 800, 0.25, 'triangle', 0.4);
-    if (!e.full) glug();
+  else if (e.type === 'shaken')
     say(
       e.full
         ? 'You shook off the ghost. It tips its hat to you.'
         : 'You shook off the ghost. It left you a beer out of respect.',
       4,
     );
-    return true;
-  }
-  if (e.type === 'gift') {
-    glug();
-    say(`A present from Santa. It's beer! That makes ${me.beer}.`, 3);
-    return true;
-  }
-  if (e.type === 'naughty') {
-    quack(3);
-    tone(900, 90, 0.5, 'sine', 0.5);
-    say('You knocked Santa in! You owe one spin, and you can forget about a present.', 6, true);
-    return true;
-  }
-  return false;
+  else return e.type === 'present' || e.type === 'tock';
+  return true;
 }
 /** The other people in a game with friends. */
 const pals = () => S.boats.filter(b => b.human && b !== me);
@@ -2633,6 +2529,7 @@ function drawRules() {
 const seed = () => (Math.random() * 1e9) | 0;
 function begin(robot: boolean, free = false, shared?: Go) {
   raceEasy = shared ? shared.easy : easy;
+  wear(NIGHTS[shared?.night ?? (link && crew ? crew.night : picked.id)]);
   S = create({
     seed: shared ? shared.seed : seed(),
     easy: raceEasy,
@@ -2661,10 +2558,17 @@ function begin(robot: boolean, free = false, shared?: Go) {
   window.duck = { S, scene };
 }
 // ---- Race nights ----
+/** Dresses the lake for a night, ready for the next race that is loaded. */
+function wear(n: typeof night) {
+  if (n === night) return;
+  night = n;
+  if (music) music.setNight(n.id);
+  scene.setNight(n);
+}
 const drawNight = () => {
-  text('night0', night.name);
-  text('pitch', night.pitch);
-  const hot = Object.values(NIGHTS).find(n => onNow(n) && n !== night);
+  text('night0', picked.name);
+  text('pitch', picked.pitch);
+  const hot = Object.values(NIGHTS).find(n => onNow(n) && n !== picked);
   show('hot1', !!hot);
   if (hot) {
     text('hot2', hot.hint!);
@@ -2674,63 +2578,49 @@ const drawNight = () => {
       $('night1').focus(); // this button has just gone, so the keyboard needs somewhere to be
     };
   }
-  for (const b of document.querySelectorAll<HTMLElement>('.night'))
-    b.setAttribute('aria-pressed', String(b.dataset.id === night.id));
 };
 function choose(id: NightId) {
-  if (NIGHTS[id] !== night) {
-    night = NIGHTS[id];
-    store.set('duck-night', id);
-    if (music) music.setNight(id);
-    scene.setNight(night);
+  if (NIGHTS[id] !== picked) {
+    picked = NIGHTS[id];
+    store.set(NIGHT, id);
     menu();
   }
   drawNight();
 }
-for (const n of Object.values(NIGHTS)) {
-  const b = document.createElement('button');
-  const s = document.createElement('span');
-  const h = document.createElement('b');
-  const p = document.createElement('small');
-  b.className = 'night';
-  b.dataset.id = n.id;
-  b.innerHTML = cardPicture(n);
-  h.textContent = n.name;
-  p.textContent = n.line;
-  s.append(h, p);
-  if (onNow(n)) {
-    const i = document.createElement('i');
-    i.textContent = 'On now';
-    b.append(i);
-  }
-  b.append(s);
-  b.onclick = () => {
-    choose(n.id);
-    show('nights', false);
-    show('menu', true);
-  };
-  $(n.group === 'theme' ? 'themes' : 'events').append(b);
-}
-$('night1').onclick = () => {
-  drawNight();
-  show('menu', false);
-  show('nights', true);
+/** The sheet with the nights opens from the start screen, and from a game with friends. */
+const openNights = (on: boolean) => {
+  show(link ? 'friends' : 'menu', !on);
+  show('nights', on);
   $('nights').scrollTop = 0;
 };
-$('nback').onclick = () => {
-  show('nights', false);
-  show('menu', true);
+const markNight = createNightCards(id => {
+  if (link) link.send({ k: 'night', night: id });
+  else choose(id);
+  openNights(false);
+});
+$('night1').onclick = () => {
+  markNight(picked.id);
+  openNights(true);
 };
+$('fnight').onclick = () => {
+  markNight(crew!.night);
+  openNights(true);
+};
+$('nback').onclick = () => openNights(false);
 window.duckNight = choose;
+/** Computer boats already under way, to sail behind the words. */
+function backdrop() {
+  begin(true);
+  for (let i = 0; i < 60 * 24; i++) S.step(1 / 60);
+  S.events.length = 0;
+  scene.setView(0);
+}
 function menu() {
   mode = 'menu';
   setRemote(false);
   quiet();
   if (music) music.stop();
-  begin(true);
-  for (let i = 0; i < 60 * 24; i++) S.step(1 / 60);
-  S.events.length = 0;
-  scene.setView(0);
+  backdrop();
   show('hud', false);
   show('end', false);
   show('menu', true);
@@ -2753,7 +2643,7 @@ function race(free = false, shared?: Go) {
   }
   scene.setView(0);
   setAuto(true);
-  for (const i of ['menu', 'end', 'pause', 'friends', 'board']) show(i, false);
+  for (const i of ['menu', 'end', 'pause', 'friends', 'nights', 'board']) show(i, false);
   for (const i of ['who', 'board2']) show(i, !sync); // a friend's race has no score to save
   setRemote(!!shared && wantsRemote());
 }
@@ -3070,13 +2960,6 @@ let gone = false; // the room has stopped the race
 let ended = 0; // when the results came up
 const rooms = findRooms();
 const fname = $<HTMLInputElement>('fname');
-/** Puts on a night's costumes without changing the one that was picked. */
-const wear = (n: typeof night) => {
-  if (n === night) return;
-  night = n;
-  if (music) music.setNight(n.id);
-  scene.setNight(n);
-};
 const leave = () => {
   link?.leave();
   link = crew = null;
@@ -3084,7 +2967,6 @@ const leave = () => {
   cut = false;
   stayOn();
   remember(null);
-  wear(NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic);
 };
 const APART: Record<Exclude<No, 'cap' | 'much'> | 'lost', string> = {
   gone: 'That race is over. Start a new one and send the link again.',
@@ -3143,6 +3025,8 @@ function drawFriends() {
   text('fgo', link ? 'Start race' : invite || typing ? 'Join the race' : 'New race');
   $<HTMLButtonElement>('fgo').disabled = !!link && (cut || here < (tv ? 1 : 2) || !!crew?.racing);
   show('ffowl', !!link);
+  show('fnight', !!crew);
+  if (crew) text('fnight0', NIGHTS[crew.night].name);
   $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
   text('fback', link ? 'Leave' : 'Back');
 }
@@ -3155,11 +3039,11 @@ $('fwatch').addEventListener('click', e => {
 });
 function connect(code: string, make: boolean) {
   snag = '';
-  wear(NIGHTS.classic);
-  link = openLink(rooms!, code, make, () => fname.value.trim() || 'Sailor', easy, {
+  link = openLink(rooms!, code, make ? picked.id : null, () => fname.value.trim() || 'Sailor', easy, {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
+        if (mode === 'menu' && night.id !== m.night) backdrop();
         typing = false;
         remember(code);
         stayOn();
@@ -3200,9 +3084,11 @@ function connect(code: string, make: boolean) {
       if (sailing) menu();
       if (mode === 'end') sync?.over();
       else {
+        if (night !== picked) backdrop(); // the room was dressed for another one
         show('menu', false);
         show('friends', true);
       }
+      show('nights', false);
       drawFriends();
     },
   });

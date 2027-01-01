@@ -1144,6 +1144,7 @@ export function createScene(canvas: HTMLCanvasElement) {
         : (({ x, y, z }): Vec3 => [x, y, z])(cam.getPosition());
     skyMat.setParameter('uEye', p);
     waterMat.setParameter('uEye', p);
+    if (world) world.look(p);
   }); // sky and water are worked out from where the eye is
   const peek = (r: DOMRect | null) => {
     cam2.enabled = !!r;
@@ -1208,7 +1209,6 @@ export function createScene(canvas: HTMLCanvasElement) {
             ringMat: warnMat,
             gleam,
             haloMat,
-            eye: () => cam.getPosition(),
             boom: d => boom(d),
             flash: (c, k) => {
               const f = c.map(v => v * k);
@@ -1498,6 +1498,10 @@ export function createScene(canvas: HTMLCanvasElement) {
       }
     }
     sky.setPosition(0, 0, 0);
+    if (world) {
+      const { at, look } = panes[Math.floor(Math.random() * panes.length)]; // fireworks go off in front of everyone in turn
+      world.draw(dt, time, S, at, Math.atan2(look.x - at.x, -(look.z - at.z)));
+    }
     weather(S);
   }
   function draw(dt: number) {

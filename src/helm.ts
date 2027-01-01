@@ -37,6 +37,37 @@ export function createHelm() {
   };
 }
 
+/** Rings of red on the water show where a cannonball will land. True when this boat is in or near one. */
+const incoming = (S: Race, b: Boat) =>
+  S.guest?.kind === 'galleon' && S.guest.shots.some(s => s.t < s.len && Math.hypot(s.x - b.x, s.z - b.z) < 10);
+/** News of whoever is visiting tonight, shown for a few seconds. The words are the ones main.ts says. */
+function news(S: Race, b: Boat): string {
+  const g = S.guest;
+  if (!g) return '';
+  const just = (until: number, lasts: number) => until > S.t + lasts - 3; // these keep the time until it can happen again
+  if (just(b.soaked, 12)) return 'Direct hit! Everyone is soaked and you have lost your speed.';
+  if (just(b.rammed, 9)) return 'You ran into a pirate ship. They seem more surprised than you are.';
+  if (just(b.spooked, 10)) return 'Boo! You sailed through a ghost and your crew froze.';
+  if (just(b.bounced, 5)) return 'Boing! You bounced off the flamingo.';
+  if (g.kind === 'flamingo') return g.on && g.t < 5 ? 'A giant flamingo has broken loose! Stay clear.' : '';
+  if (g.kind === 'neptune')
+    return g.on && g.t > 27 ? 'Neptune has risen! Reach his golden ring first for a favor.' : '';
+  if (g.kind === 'ghost')
+    return g.on && g.who === b ? 'A ghost boat is right behind you! Turn sharply to shake it off.' : '';
+  if (g.kind === 'galleon') {
+    const gone = g.way * g.z; // how far it is across the lake
+    if (g.sail && gone < -175) return 'Pirates! Turn away from the red circles before the cannonballs land.';
+    if (g.sail && g.dropped && gone < 70) return 'The pirates dropped their treasure! Look for the golden light.';
+  }
+  if (g.kind === 'show') {
+    if (g.count && g.count > 4)
+      return S.free ? 'Nearly midnight!' : 'Nearly midnight! All penalties are about to be forgiven.';
+    if (g.year) return g.show > 40 ? 'Happy New Year!' : '';
+    return g.show > 19 ? 'Fireworks! The ducks have left until it is over.' : '';
+  }
+  return '';
+}
+
 /** What this player should know, and what to do about it. */
 export function advice(S: Race, b: Boat, sideways = false): { t: string; act: string; bad: boolean } {
   const say = (t: string, act = '', bad = false) => ({ t, act, bad });
@@ -65,12 +96,14 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   const near = S.puff.on && !b.dry && Math.hypot(b.x - S.puff.x, b.z - S.puff.z) < 55;
   if (b.load > 2.2 || (b.tip > 0.25 && b.ease < 0.5))
     return say('Gust! Ease the sail until it passes.', sideways ? 'Hold SL or SR' : 'Hold a shoulder button', true);
+  if (incoming(S, b)) return say('Incoming! Turn out of the red circle.', '', true);
   if (b.strain > 0.3 && b.kite > 0.3) return say('Too close to the wind!', 'Drop spinnaker', true);
   if (near) return say('', 'Hold to ease sail');
   if (b.twa < 33) return say('Pointing into the wind. Turn until the sail fills.');
   if (!b.auto && b.power < 0.72)
     return say(b.boom > bestBoom(b.twa) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.');
-  if (S.free) return say('');
+  const t = news(S, b);
+  if (t || S.free) return say(t);
   if (!b.started && S.t > 0)
     return say(b.z < COURSE.line.z ? 'Go back below the line, then cross it.' : 'Cross the start line.');
   const leg = b.leg % 3;

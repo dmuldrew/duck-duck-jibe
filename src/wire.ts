@@ -8,8 +8,10 @@ import type {
   Duck,
   Gang,
   Goose,
+  Guest,
   Gull,
   Gust,
+  NightId,
   Plane,
   Puff,
   Race,
@@ -23,11 +25,13 @@ export type Act = (typeof DO)[keyof typeof DO];
 
 /** From the player's device to the room. */
 export type ToRoom =
-  /** back = the connection was lost, so this device may still show a race that has ended since. */
-  | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean; back?: boolean }
+  /** night = the one that a new room starts with. back = the connection was lost, so this device may still show a race that has ended since. */
+  | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean; back?: boolean; night?: NightId }
   /** Only wants to look on, instead of hi. make = a big screen setting up a game for others to join. */
-  | { k: 'watch'; make?: boolean; back?: boolean }
+  | { k: 'watch'; make?: boolean; back?: boolean; night?: NightId }
   | { k: 'name'; name: string }
+  /** Pick the night for the next race. Whoever can start one can do this. */
+  | { k: 'night'; night: NightId }
   /** Start a race, or Fowl Play. A screen can do this too, in a room set up from the watch page. */
   | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
@@ -40,10 +44,17 @@ export type No = 'gone' | 'full' | 'taken' | 'idle' | 'cap' | 'down' | 'much';
 /** From the room to the player's device, or to one that only watches, which gets you = -1. */
 export type ToPlayer =
   | { k: 'no'; why: No }
-  /** tv = set up from the watch page, and still on it. Then one player is enough. */
-  | { k: 'room'; crew: { name: string; here: boolean }[]; you: number; racing: boolean; tv: boolean }
+  /** tv = set up from the watch page, and still on it. Then one player is enough. night = the one picked for the next race. */
+  | {
+      k: 'room';
+      crew: { name: string; here: boolean }[];
+      you: number;
+      racing: boolean;
+      tv: boolean;
+      night: NightId;
+    }
   /** free = seconds of Fowl Play, or 0 for a race. */
-  | { k: 'go'; seed: number; easy: boolean; free: number; names: string[]; you: number }
+  | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; names: string[]; you: number }
   /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
   | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
   /** What the player of boat b should know, for a screen that watches. */
@@ -76,7 +87,7 @@ const BOAT = [
   ...(['tip', 'flat', 'dry', 'clumsy', 'kiteOn', 'kite', 'fill', 'jib', 'strain', 'wet', 'kiteT', 'flew'] as const),
   ...(['broke', 'struck', 'flung', 'twirl', 'part', 'partEnd', 'partH', 'partRest', 'tack', 'lastTack'] as const),
   ...(['stage', 'back', 'asked', 'wasLeg', 'legT', 'slow', 'bail', 'round', 'roundT', 'kiteLeg', 'keenKite'] as const),
-  ...(['oops', 'got', 'pts', 'did'] as const),
+  ...(['oops', 'got', 'pts', 'did', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
 ] as const satisfies (keyof Boat)[];
 const DUCK = [
   ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'to', 'radar', 'till'] as const),
@@ -95,6 +106,15 @@ const GOOSE = ['mode', 'x', 'y', 'z', 'h', 't', 'climb', 'honk', 'p'] as const s
 const PLANE = [
   ...(['mode', 't', 'x', 'y', 'z', 'h', 'v', 'held', 'hot', 'hurt', 'ok', 'told'] as const),
 ] as const satisfies (keyof Plane)[];
+/** What changes about each night's visitor. When it comes next is up to the server, so that isn't sent (see calm in sync.ts). */
+const GUEST: { [K in Guest['kind']]: readonly (keyof Extract<Guest, { kind: K }>)[] } = {
+  flamingo: ['on', 'who', 'x', 'z', 'h', 'spin', 'sx', 'sz', 't'],
+  galleon: ['x', 'z', 'h', 'v', 'way', 'sail', 'dropped', 'shots', 'gifts'],
+  neptune: ['on', 'who', 'x', 'z', 'h', 'up', 't'],
+  ghost: ['on', 'who', 'x', 'z', 'h', 'v', 'fade', 't'],
+  santa: ['x', 'z', 'h', 'v', 'i', 'cool', 'wet', 'gifts'],
+  show: ['show', 'count', 'done', 'year'],
+};
 
 /** Timers that run on below zero without meaning anything. Stopping them at zero saves sending them. */
 const IDLE = new Set(['rest', 't']);
@@ -118,6 +138,7 @@ export function createWire(S: Race) {
   add(S.gull, GULL);
   add(S.goose, GOOSE);
   add(S.plane, PLANE);
+  if (S.guest) add(S.guest, GUEST[S.guest.kind]);
 
   // Things that values and events point at travel as a letter and a number
   const things: Record<string, object[]> = {
@@ -139,9 +160,9 @@ export function createWire(S: Race) {
   };
   const back = (v: unknown): unknown => {
     if (!v || typeof v !== 'object') return v;
-    if (Array.isArray(v)) return [...v];
+    if (Array.isArray(v)) return v.map(back);
     for (const k in things) if (k in v) return things[k][(v as Record<string, number>)[k]];
-    return { ...v };
+    return Object.fromEntries(Object.entries(v).map(([k, q]) => [k, back(q)]));
   };
   const same = (a: unknown, b: unknown) =>
     a === b || (!!a && !!b && typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b));

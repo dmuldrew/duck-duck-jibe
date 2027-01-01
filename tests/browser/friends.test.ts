@@ -450,3 +450,55 @@ test('friends can play Fowl Play, with both scores on show', () =>
     assert.deepEqual((await bo.locator('#l1 li span').allTextContents()).sort(), ['Ann', 'You']);
     assert.equal(await bo.textContent('#next'), 'Fowl Play');
   }));
+
+test('friends pick a race night together, and each gets their own back afterwards', () =>
+  lake(async (site, visit) => {
+    const ann = await visit(site);
+    await ann.click('#night1');
+    await ann.click('.night[data-id="tropical"]');
+    await ann.click('#raft1');
+    await ann.click('#friend1');
+    await ann.locator('#fnight0', { hasText: 'Tropical night' }).waitFor();
+    const bo = await visit((await ann.getAttribute('#fqr', 'data-link'))!);
+    await bo.click('#fgo');
+    await bo.click('#fnight');
+    await bo.click('.night[data-id="pirate"]');
+    await bo.locator('#friends').waitFor();
+    await ann.locator('#fnight0', { hasText: 'Pirate night' }).waitFor();
+    await ann.locator('#fgo:enabled').click();
+    const night = (page: Page) =>
+      page.evaluate(() => [window.duck.S.night, window.duck.S.guest?.kind, window.duck.S.boats.length]);
+    for (const page of [ann, bo]) {
+      await page.locator('#hud').waitFor();
+      assert.deepEqual(await night(page), ['pirate', 'galleon', 6]);
+      await page.click('#stop');
+      await page.click('#quit');
+      await page.locator('#menu').waitFor();
+    }
+    assert.equal((await night(ann))[0], 'tropical');
+    assert.equal(await ann.textContent('#night0'), 'Tropical night');
+    assert.equal((await night(bo))[0], 'classic');
+  }));
+
+test('a TV picks a race night, shows it in every view, and keeps it when they play again', () =>
+  lake(async (site, visit, room, line) => {
+    const tv = await visit(new URL('watch', site).href);
+    await tv.click('#wnew');
+    await tv.click('#wnight');
+    await tv.click('#nback');
+    await tv.locator('#watch').waitFor();
+    await tv.click('#wnight');
+    await tv.click('.night[data-id="holiday"]');
+    await tv.locator('#wnight0', { hasText: 'Holiday lights' }).waitFor();
+    crew(room, 'Ann', 'join');
+    crew(room, 'Bo', 'join');
+    for (const words of ['Fowl Play', 'Play again']) {
+      await tv.locator('#wstart button', { hasText: words }).click();
+      await tv.locator('#watch').waitFor({ state: 'hidden' });
+      assert.equal(await tv.locator('.pane').count(), 2);
+      assert.deepEqual(await tv.evaluate(() => [window.duck.S.night, window.duck.S.guest?.kind]), ['holiday', 'santa']);
+      await frames(tv);
+      line.skip(200);
+      await tv.locator('#watch').waitFor();
+    }
+  }));

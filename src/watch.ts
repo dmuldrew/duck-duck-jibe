@@ -1,8 +1,20 @@
 // The page for a TV or laptop that everyone looks at: each player's view of the race, side by side. It only watches, so nothing here steers.
 import { points, pts } from './deeds.ts';
+import { createNightCards } from './cards.ts';
 import { badTrim, drawDial } from './dial.ts';
 import { $ } from './dom.ts';
-import { PARTY, findRooms, invited, linkTo, list, newCode, openLink, openWatch, readCode } from './friends.ts';
+import {
+  PARTY,
+  findRooms,
+  invited,
+  linkTo,
+  list,
+  newCode,
+  openLink,
+  openWatch,
+  ownNight,
+  readCode,
+} from './friends.ts';
 import type { Link } from './friends.ts';
 import { advice, createHelm } from './helm.ts';
 import { three } from './leaders.ts';
@@ -15,7 +27,7 @@ import { create } from './sim.ts';
 import { createSpeaker } from './speaker.ts';
 import { createSync, dressPeople } from './sync.ts';
 import type { Sync } from './sync.ts';
-import type { Boat, Race } from './types.ts';
+import type { Boat, NightId, Race } from './types.ts';
 import { SEATS } from './wire.ts';
 import type { No, ToPlayer } from './wire.ts';
 
@@ -136,20 +148,50 @@ function arrange() {
   });
 }
 
+let night = NIGHTS.classic;
+/** Scenery and music for a night. The boats change when the next race is loaded. */
+function dress(id: NightId) {
+  if (NIGHTS[id] === night) return;
+  night = NIGHTS[id];
+  scene.setNight(night);
+  speaker.setNight(id);
+}
+scene.onBoom(d => {
+  if (crew?.tv) speaker.boom(d);
+});
+/** Opens or closes the sheet with the race nights. */
+const openNights = (on: boolean) => {
+  show('nights', on);
+  words();
+};
+const markNight = createNightCards(id => {
+  link?.send({ k: 'night', night: id });
+  openNights(false);
+});
+$('wnight').onclick = () => {
+  markNight(crew!.night);
+  openNights(true);
+  $('nights').scrollTop = 0;
+};
+$('nback').onclick = () => openNights(false);
+
 /** Computer boats, for something to look at until the race starts. */
 function idle() {
   sync = null;
   speaker.stop();
   views = [];
   $('views').replaceChildren();
-  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: 'classic' });
+  dress(crew?.night ?? ownNight());
+  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: night.id });
   Object.assign(S.boats[0], { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
   scene.load(S);
   window.duck = { S, scene };
 }
 function begin(m: Extract<ToPlayer, { k: 'go' }>) {
   if (sync?.seed === m.seed) return sync.fresh(); // the same race, after the connection came back
-  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: 'classic', friends: m.names.length - 1 });
+  dress(m.night);
+  show('nights', false);
+  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: m.night, friends: m.names.length - 1 });
   dressPeople(S.boats, m.names);
   ended = false;
   sync = createSync(S, m.you, () => {}, m.seed);
@@ -189,10 +231,11 @@ function join(race: string, make = false) {
   snag = '';
   stand();
   link?.leave();
-  link = openWatch(rooms!, race, make, {
+  link = openWatch(rooms!, race, make ? ownNight() : null, {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
+        if (!sync && night.id !== m.night) idle();
         if (eager !== null && m.tv) sit(eager);
         eager = null;
         history.replaceState(null, '', `${location.pathname}?race=${race}`); // so a reload comes back to it
@@ -223,7 +266,8 @@ function join(race: string, make = false) {
       stand();
       link = crew = null;
       snag = APART[why];
-      if (sync) idle();
+      show('nights', false);
+      if (sync || night.id !== ownNight()) idle();
       history.replaceState(null, '', location.pathname);
       words();
     },
@@ -314,7 +358,7 @@ function sit(pad: number) {
     link: openLink(
       rooms!,
       link.code,
-      false,
+      null,
       () => `Player ${slot}`,
       true,
       {
@@ -387,7 +431,7 @@ function handlePads(dt: number) {
 /** The panel in the middle: a code to type in, who is here, or who won. Away while they race. */
 function words() {
   const done = !!sync && (ended || views.every(v => v.boat.finish));
-  show('watch', !sync || done);
+  show('watch', (!sync || done) && !!$('nights').hidden);
   const names = crew?.crew.filter(q => q.here).map(q => q.name) ?? [];
   const room = !!crew && names.length < SEATS; // somebody can still join
   show('wform', !link && !!rooms);
@@ -401,6 +445,8 @@ function words() {
   $('wcrew').replaceChildren(...places());
   show('wsound', !!crew?.tv);
   show('wstart', !!crew?.tv && !crew.racing && names.length > 0);
+  show('wrow', !!crew?.tv && !crew.racing);
+  if (crew) text('wnight0', NIGHTS[crew.night].name);
   text('wgo', done ? 'Play again' : 'Start race');
   text('wfowl', done && S.free ? 'Start race' : 'Fowl Play');
   $('watch').classList.toggle('done', done);
@@ -503,8 +549,21 @@ function labels() {
         ? `Starts in ${mmss(0.99 - S.t)}`
         : mmss(S.free ? Math.max(0, S.free - S.t + 0.99) : S.t),
   );
-  text('wcount', S.t < 0 && S.t > -5 ? String(Math.ceil(-S.t)) : S.t >= 0 && S.t < 1.2 ? 'Go!' : '');
+  text(
+    'wcount',
+    S.t < 0 && S.t > -5
+      ? String(Math.ceil(-S.t))
+      : S.t >= 0 && S.t < 1.2
+        ? 'Go!'
+        : S.guest?.count && S.guest.count > 0
+          ? String(Math.ceil(S.guest.count))
+          : '',
+  );
 }
+
+/** How far tonight's visitor is from the closest player. */
+const away = () =>
+  Math.min(...views.map(({ boat: b }) => (S.guest ? Math.hypot(S.guest.x - b.x, S.guest.z - b.z) : 0)));
 
 let slow = 0;
 let heavy = 0.016;
@@ -523,7 +582,7 @@ scene.app.on('update', (raw: number) => {
     for (const e of sync.frame(performance.now(), false)) {
       if (e.type === 'bribe') scene.party.bribe(e.b, e.n);
       if (e.type === 'finish') words();
-      if (crew?.tv) speaker.hear(e);
+      if (crew?.tv) speaker.hear(e, away());
       for (const s of seats) if (s.seed === sync.seed && S.boats[s.you]) pads.rumble(s.pad, jolt(e, S.boats[s.you]));
     }
     // everyone's boat makes the same sounds, so listen from the first one still sailing
@@ -553,7 +612,7 @@ document.addEventListener('visibilitychange', stayOn);
 stayOn();
 
 scene.size();
-scene.setNight(NIGHTS.classic);
+scene.setNight(night);
 idle();
 words();
 const race = invited();

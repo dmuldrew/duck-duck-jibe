@@ -74,6 +74,16 @@ When a game on a TV ends, Play again on any phone, on a controller or on the TV 
 
 Phones ask to stay awake for as long as they are in a room on a TV. One that locks anyway keeps its place in the page's address, stops trying to connect once it has failed for a while, and tries again when somebody looks at it (`look` in `src/friends.ts`). When a device that lost its connection comes back (`back`) and has no boat in the race, the room tells it that its last one is `over`.
 
+## Race nights
+
+The room keeps the night for its next race (`night` in `worker/room.ts`). It starts with the one picked on the start screen of whoever set the room up. Anyone who can start a race can change it (`night` in `src/wire.ts`), and it stays until somebody does. One picked during a race counts for the next.
+
+Each device builds the night's scenery itself, so only the visitor has to be sent: where it is, what it has dropped, and whose turn it is (`GUEST` in `src/wire.ts`). That adds less than 2% to an update. A device moves the visitor along between updates but never decides when it comes or where a cannonball goes, because that takes the server's dice (`calm` in `src/sync.ts`).
+
+The flamingo, Neptune and the ghost boat each come to one person, and take turns (`turn` in `src/nights.ts`). On New Year's Eve, midnight strikes when the first person starts lap two.
+
+On a TV, the snow and the ghost look different from each view, so `look` in `src/dress.ts` is called before each one is drawn.
+
 ## A phone as the controller
 
 In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has four big pads that never move, so nobody has to look at it: steer and ease the sail at the bottom, where thumbs rest, and sorry (or a beer) and the spinnaker above them.
