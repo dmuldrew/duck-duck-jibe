@@ -61,6 +61,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - To go upwind, sail along the edge of the red wedge on the dial.
 - The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
 - When a strong gust hits, hold "ease sail" until it passes.
+- Steal wind: the water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
 
 **Keyboard**

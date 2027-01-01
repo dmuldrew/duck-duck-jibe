@@ -70,6 +70,14 @@ function news(S: Race, b: Boat): string {
   return '';
 }
 
+/** Whoever is taking enough of this boat's wind to matter. */
+export const thief = (b: Boat) => (b.shade > 0.12 && !b.finish ? b.thief : null);
+export const ROBBED = (n: string) => `${n} is stealing your wind. Turn out of the calm water.`;
+export const ROBBING = (n: string) => `You're stealing ${n}'s wind. Stay upwind to slow them down.`;
+/** The boat that this one is slowing down most, if any. */
+export const victim = (S: Race, b: Boat) =>
+  S.boats.filter(o => thief(o) === b).sort((p, q) => q.shade - p.shade)[0] ?? null;
+
 /** What this player should know, and what to do about it. */
 export function advice(S: Race, b: Boat, sideways = false): { t: string; act: string; bad: boolean } {
   const say = (t: string, act = '', bad = false) => ({ t, act, bad });
@@ -105,7 +113,10 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   if (!b.auto && b.power < 0.72)
     return say(b.boom > bestBoom(b.twa) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.');
   const t = news(S, b);
-  if (t || S.free) return say(t);
+  const o = S.t > 0 ? thief(b) : null;
+  const v = S.t > 0 ? victim(S, b) : null;
+  const air = o ? ROBBED(o.name) : v ? ROBBING(v.name) : '';
+  if (t || S.free) return say(t || air);
   const thrown = S.slices.find(s => s.left && s.by && S.t < s.at + 4 && Math.hypot(s.x - b.x, s.z - b.z) < 70);
   if (thrown)
     return say(
@@ -120,8 +131,8 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   const m = COURSE.marks[2];
   if (b.kiteOn && (!leg || (leg === 2 && Math.hypot(m.x - b.x, m.z - b.z) < 48))) return say('', 'Drop spinnaker');
   if (!b.kiteOn && !b.kite && leg && b.leg < 3 * S.T.laps && b.twa > 108 && S.canHoist(b))
-    return say('', 'Hoist spinnaker');
+    return say(air, 'Hoist spinnaker');
   if (b.bread === S.T.bread && S.canToss(b) && S.chased(b))
-    return say('Somebody is behind you.', 'Bottom button: throw bread');
-  return say('');
+    return say(air || 'Somebody is behind you.', 'Bottom button: throw bread');
+  return say(air);
 }

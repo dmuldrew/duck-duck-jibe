@@ -203,6 +203,19 @@ const pages = [
       label(222, 28, 'Whoops'),
   },
   {
+    h: 'Steal their wind',
+    p: 'Your sails use up the wind, so the water just downwind of you goes calm. Put that pale patch over another boat and it slows down. If someone does it to you, turn until you are out of it.',
+    q: 'It is completely legal. That is the part I respect.',
+    a:
+      wind(16, 12) +
+      `<defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dff6fb" stop-opacity=".6"/><stop offset="1" stop-color="#dff6fb" stop-opacity=".05"/></linearGradient></defs><path d="M114 46H166L180 166H100z" fill="url(#lg)"/>` +
+      boat(140, 42, 90, 17, G) +
+      boat(140, 112, 90, 17, R) +
+      label(184, 38, 'You', C, 'start') +
+      label(190, 108, 'Slow, and', C, 'start') +
+      label(190, 125, 'wondering why', C, 'start'),
+  },
+  {
     h: 'Hoist the spinnaker downwind',
     p: 'With the wind behind you, tap "Hoist spinnaker" for a lot more speed. Drop it before the bottom buoy. Turn towards the wind with it up and it lands in the lake.',
     q: 'It has my face on it. Please keep my face out of the water.',

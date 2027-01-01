@@ -89,6 +89,8 @@ const T: Tuning = {
   mend: 20,
   bread: 2, // slices for each person in a race
   crumbs: 18, // seconds it takes ducks to eat one
+  steal: 0.4,
+  reach: 42,
 };
 const COURSE: Course = {
   line: { z: 70, x0: -28, x1: 28 },
@@ -206,6 +208,8 @@ function create(opt: RaceOptions = {}): Race {
     aground: 0,
     tackEnd: -99,
     wind: T.wind,
+    shade: 0,
+    thief: null,
     twa: 44,
     skill: 1,
     gun: 0,
@@ -461,6 +465,34 @@ function create(opt: RaceOptions = {}): Race {
       }
     return T.wind * k;
   };
+  // Stolen wind: sails leave a patch of weak wind straight downwind of them. It is strongest close behind, and widens and fades with distance.
+  // A boat that is parked before the start, lying flat or done racing has no sail working, so it takes none.
+  S.cover = (o, b) => {
+    if (o.hold || o.flat > 0 || o.finish) return 0;
+    const ux = Math.sin(S.windDir);
+    const uz = -Math.cos(S.windDir); // u points upwind
+    const dx = b.x - o.x;
+    const dz = b.z - o.z;
+    const down = -(dx * ux + dz * uz);
+    if (down <= 0 || down >= T.reach) return 0;
+    const side = Math.abs(dx * uz - dz * ux) / (4 + down * 0.1);
+    if (side >= 1) return 0;
+    return T.steal * clamp(down / 3, 0, 1) * (1 - (down / T.reach) ** 2) * (1 - side ** 4);
+  };
+  function robbed(b: Boat, dt: number) {
+    let most = 0;
+    for (const o of S.boats) {
+      const k = o === b || b.finish ? 0 : S.cover(o, b);
+      if (k <= most) continue;
+      most = k;
+      b.thief = o;
+    } // the worst one counts, so a crowd upwind can't stop you dead
+    b.shade += (most - b.shade) * Math.min(1, dt * 2.5);
+    if (b.shade < 0.005 && !most) {
+      b.shade = 0;
+      b.thief = null;
+    }
+  }
   // Where a boat should aim next: two points that swing it around the mark, then the finish line.
   function aim(b: Boat) {
     if (b.crossed) return { x: 20, z: 10 };
@@ -955,7 +987,8 @@ function create(opt: RaceOptions = {}): Race {
   }
 
   function move(b: Boat, dt: number) {
-    b.wind = S.windAt(b.x, b.z);
+    robbed(b, dt);
+    b.wind = S.windAt(b.x, b.z) * (1 - b.shade);
     let jibed = false;
     const rel = wrap(b.h - S.windDir);
     const deg = Math.abs(rel) / D;
