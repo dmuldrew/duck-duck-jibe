@@ -1,4 +1,4 @@
-// The how-to page: fifteen short lessons, taught by a duck with opinions.
+// The how-to page: sixteen short lessons, taught by a duck with opinions.
 import { $ } from './dom.ts';
 
 const C = '#fff4dc';
@@ -157,6 +157,26 @@ const pages = [
       label(78, 149, 'In') +
       label(238, 149, 'Out') +
       `<rect x="139" y="133" width="42" height="22" rx="7" fill="${C}"/><rect x="157" y="128" width="6" height="32" rx="2" fill="${Y}"/>`,
+  },
+  {
+    h: 'Let it flap, then pull it in',
+    p: 'A sail that is too tight looks fine, but it is slow. So turn auto trim off and let the sail out until it starts to flap. Then pull it in just until it stops. Do it again each time you turn. With the wind well behind you it may never flap, so leave it all the way out.',
+    q: 'A flapping sail is just a flag. Nobody has ever won a race with a flag.',
+    a:
+      wind(16, 12) +
+      (
+        [
+          [106, 54, 'M0 0C8 5 8 10 1 14S-5 22 0 28', '1. Out until', 'it flaps', C],
+          [232, 24, 'M0 0Q9 13 0 28z', '2. In until', 'it stops', Y],
+        ] as const
+      )
+        .map(
+          ([x, t, sail, l, m, c]) =>
+            `<g transform="translate(${x} 66) rotate(70) scale(1.9)"><path d="M0-22C10-9 10 7 7 20H-7C-10 7-10-9 0-22z" fill="${C}" stroke="${K}" stroke-width="1.4"/><g transform="translate(0 -7) rotate(${-t})"><path d="M0 0V28" stroke="#7a5c46" stroke-width="2.2" stroke-linecap="round"/><path d="${sail}" fill="${c === Y ? Y : 'none'}" stroke="${K}" stroke-width="${c === Y ? 1.2 : 4.4}" stroke-linejoin="round" stroke-linecap="round"/>${c === Y ? '' : `<path d="${sail}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`}</g><circle cy="-7" r="1.8" fill="${K}"/></g>` +
+            label(x, 142, l, c) +
+            label(x, 159, m, c),
+        )
+        .join(''),
   },
   {
     h: 'Ease the sail in a gust',

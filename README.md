@@ -48,7 +48,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
 
-**New to sailing?** Tap "How to sail" for fifteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
+**New to sailing?** Tap "How to sail" for sixteen short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
 
 - Drag the tiller to steer, and drag the water to look around.
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
