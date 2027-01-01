@@ -1644,17 +1644,23 @@ const setRemote = (on: boolean) => {
   show('hud', !on && (mode === 'race' || mode === 'pause'));
   hush();
   text('pad2', on ? 'Show the lake here' : 'Use as a controller');
-  awake?.release().catch(() => {});
-  awake = null;
-  if (on)
+  stayOn();
+};
+const partying = () => remote || !!crew?.tv;
+/** Keeps the screen on for a whole party on a TV. A phone that locks between games would miss the next one. */
+function stayOn() {
+  if (!partying()) {
+    awake?.release().catch(() => {});
+    awake = null;
+  } else if ((!awake || awake.released) && !document.hidden)
     navigator.wakeLock?.request('screen').then(
       w => {
-        if (remote) awake = w;
+        if (partying() && (!awake || awake.released)) awake = w;
         else w.release().catch(() => {});
       },
       () => {},
     );
-};
+}
 /** Leaves the controller at the end of a race. The sound stays on the TV. */
 const putDown = () => {
   const was = onTv;
@@ -1892,6 +1898,7 @@ $('quit').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause(true);
+  else stayOn();
 });
 const fleet = (v: boolean) => {
   easy = v;
@@ -2634,6 +2641,7 @@ function begin(robot: boolean, free = false, shared?: Go) {
     friends: shared ? shared.names.length - 1 : 0,
   });
   sync = null;
+  gone = false;
   if (shared) {
     dressCrew(S.boats, shared.names, shared.you);
     sync = createSync(S, shared.you, m => link?.send(m), shared.seed);
@@ -2870,6 +2878,8 @@ const RANKS: [from: number, title: string][] = [
 function tally() {
   // the end of Fowl Play: only the mischief counts
   mode = 'end';
+  ended = performance.now();
+  drawAgain();
   putDown();
   if (lake) {
     lake.set(false);
@@ -2893,7 +2903,6 @@ function tally() {
             : `${names} wins!`,
   );
   show('black', false);
-  text('again', 'Do it again');
   $('list').replaceChildren(
     ...[...S.boats]
       // with friends, the people come first, because that is the contest
@@ -2928,7 +2937,6 @@ function tally() {
   show('end', true);
   if (sync) {
     runId = '';
-    text('rank', solo() ? NOBOARD : 'Games with friends are not on the leaderboards yet.');
     $('end').scrollTop = 0;
     return;
   }
@@ -2971,8 +2979,9 @@ function standings() {
 function finish() {
   if (S.free) return tally();
   show('black', true);
-  text('again', 'Race again');
   mode = 'end';
+  ended = performance.now();
+  drawAgain();
   putDown();
   const p = me.place!;
   const best = +store.get('duck-best')! || 1e9;
@@ -3000,7 +3009,6 @@ function finish() {
   );
   if (sync) {
     runId = '';
-    text('rank', solo() ? NOBOARD : 'Games with friends are not on the leaderboards yet.');
     $('end').scrollTop = 0;
     return;
   }
@@ -3018,12 +3026,36 @@ function finish() {
 }
 $('start').onclick = () => race();
 $('fowl').onclick = () => race(true);
-$('again').onclick = () => {
-  if (!link) return race(!!S.free);
+const lobby = () => {
   show('end', false);
   drawFriends();
   show('friends', true);
 };
+$('again').onclick = () => {
+  if (!link && !invite) return race(!!S.free);
+  if (!link || !crew?.tv) return lobby();
+  if (performance.now() - ended < 700) return; // a thumb that was still sailing
+  master();
+  link.send({ k: 'go', fowl: S.free > 0 });
+};
+$('other').onclick = lobby;
+/** The buttons under the results. On a TV, one tap starts the next game for everyone. */
+function drawAgain() {
+  const tv = !!link && !!crew?.tv;
+  const busy = tv && (crew!.racing || cut);
+  text('again', tv ? 'Play again' : !link && invite ? 'Join again' : S.free ? 'Do it again' : 'Race again');
+  $<HTMLButtonElement>('again').disabled = busy;
+  show('other', tv);
+  if (!sync || mode !== 'end') return;
+  text(
+    'rank',
+    busy
+      ? cut
+        ? 'Getting back to the TV.'
+        : 'You can play again when everyone has finished.'
+      : snag || (solo() ? NOBOARD : 'Games with friends are not on the leaderboards yet.'),
+  );
+}
 
 // ---- Races with friends ----
 const NOBOARD = 'Games on the TV are not on the leaderboards yet.';
@@ -3033,6 +3065,9 @@ let invite: string | null = null; // the code from a friend's link, until it is 
 /** Joining with a code, from a friend or from the player's own TV. */
 let typing = false;
 let snag = ''; // what went wrong last, if anything
+let cut = false; // the connection dropped, and is being made again
+let gone = false; // the room has stopped the race
+let ended = 0; // when the results came up
 const rooms = findRooms();
 const fname = $<HTMLInputElement>('fname');
 /** Puts on a night's costumes without changing the one that was picked. */
@@ -3046,6 +3081,8 @@ const leave = () => {
   link?.leave();
   link = crew = null;
   invite = null;
+  cut = false;
+  stayOn();
   remember(null);
   wear(NIGHTS[store.get('duck-night') as NightId] || NIGHTS.classic);
 };
@@ -3061,6 +3098,7 @@ const APART: Record<Exclude<No, 'cap' | 'much'> | 'lost', string> = {
 const reopens = () =>
   new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 function drawFriends() {
+  drawAgain();
   const here = crew?.crew.filter(q => q.here).length ?? 0;
   const tv = !!crew?.tv; // set up from a TV, which has the code on it
   text('fh', tv ? 'Play on a TV' : typing ? 'Join with a code' : 'Invite friends');
@@ -3103,7 +3141,7 @@ function drawFriends() {
     }),
   );
   text('fgo', link ? 'Start race' : invite || typing ? 'Join the race' : 'New race');
-  $<HTMLButtonElement>('fgo').disabled = !!link && (here < (tv ? 1 : 2) || !!crew?.racing);
+  $<HTMLButtonElement>('fgo').disabled = !!link && (cut || here < (tv ? 1 : 2) || !!crew?.racing);
   show('ffowl', !!link);
   $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
   text('fback', link ? 'Leave' : 'Back');
@@ -3124,6 +3162,7 @@ function connect(code: string, make: boolean) {
         crew = m;
         typing = false;
         remember(code);
+        stayOn();
       }
       if (m.k === 'go') {
         if (sync && sync.seed === m.seed)
@@ -3131,15 +3170,25 @@ function connect(code: string, make: boolean) {
         else race(m.free > 0, m);
       }
       if (m.k === 's') sync?.take(m, performance.now());
-      if (m.k === 'over') sync?.over();
+      if (m.k === 'over') {
+        sync?.over();
+        gone = true;
+      }
       if (m.k !== 's') drawFriends();
     },
     back(on) {
+      cut = !on;
       if (on) sync?.fresh();
+      drawFriends();
     },
     over(why) {
       const sailing = mode === 'race' || mode === 'pause';
       leave();
+      if (why === 'lost') {
+        // the game may still be there, so one tap goes back to it
+        invite = code;
+        remember(code);
+      }
       snag =
         why === 'cap'
           ? `The lake is full for today, so races with friends are closed until ${reopens()}. You can still race the computer boats.`
@@ -3310,6 +3359,18 @@ scene.app.on('update', (raw: number) => {
     for (const e of sync.frame(performance.now(), mode === 'race')) {
       deal(e);
       if (e.type === 'finish' && mode === 'end' && !S.free) standings();
+    }
+    if (crew?.tv) {
+      // this phone was locked or paused when the game ended
+      if (mode === 'pause' && me.finish && !crew.racing) {
+        show('pause', false);
+        finish();
+      } else if (gone && !me.finish && (mode === 'race' || mode === 'pause')) {
+        show('pause', false);
+        menu();
+        show('menu', false);
+        lobby();
+      }
     }
   } else {
     acc += dt;

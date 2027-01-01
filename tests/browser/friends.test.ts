@@ -14,31 +14,62 @@ import { fakePads, frames, setPad, tapPad } from './pads.ts';
 type Room = ReturnType<typeof createRoom>;
 
 type Page = Awaited<ReturnType<Browser['newPage']>>;
+/** Things that are slow or hard to wait for. */
+interface Trouble {
+  /** Moves the room on by some seconds of racing. */
+  skip(seconds: number): void;
+  /** Takes the network away from one page, until mend. */
+  cut(page: Page): void;
+  mend(): void;
+}
 /** Runs the Cloudflare site and one room, and hands over a way to open pages on it. */
-async function lake(play: (site: string, visit: (address: string) => Promise<Page>, room: Room) => Promise<void>) {
+async function lake(
+  play: (site: string, visit: (address: string) => Promise<Page>, room: Room, line: Trouble) => Promise<void>,
+) {
   const outDir = await mkdtemp(join(tmpdir(), 'duck-'));
   await build({ mode: 'cloudflare', logLevel: 'error', build: { outDir, emptyOutDir: true } });
   const site = await preview({ preview: { port: 4197, open: false }, build: { outDir }, logLevel: 'error' });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const room = createRoom();
-  const beat = setInterval(() => room.beat(Date.now()), BEAT);
+  let ahead = 0;
+  const now = () => Date.now() + ahead;
+  const beat = setInterval(() => room.beat(now()), BEAT);
+  const sockets = new Map<Page, { close(): unknown }>();
+  let dead: Page | null = null;
+  const trouble: Trouble = {
+    skip(seconds) {
+      for (let i = 0; i < seconds * 2; i++) {
+        ahead += 500; // the room ignores a big jump
+        room.beat(now());
+      }
+    },
+    cut(page) {
+      dead = page;
+      sockets.get(page)?.close();
+    },
+    mend() {
+      dead = null;
+    },
+  };
   const errors: string[] = [];
   const visit = async (address: string) => {
     const context = await browser.newContext({ viewport: { width: 700, height: 480 } });
     context.setDefaultTimeout(60_000);
     context.on('weberror', e => errors.push(String(e.error())));
     await context.route('**/api/runs', route => route.fulfill({ json: [] }));
-    await context.routeWebSocket(/\/api\/rooms\/[a-z]{6}$/, ws => {
-      const line = room.join({ send: text => ws.send(text), close: () => void ws.close() });
-      ws.onMessage(text => line.hear(String(text), Date.now()));
-      ws.onClose(() => line.gone(Date.now()));
-    });
     const page = await context.newPage();
+    await context.routeWebSocket(/\/api\/rooms\/[a-z]{6}$/, ws => {
+      if (dead === page) return void ws.close();
+      sockets.set(page, ws);
+      const line = room.join({ send: text => ws.send(text), close: () => void ws.close() });
+      ws.onMessage(text => line.hear(String(text), now()));
+      ws.onClose(() => line.gone(now()));
+    });
     await page.goto(address);
     return page;
   };
   try {
-    await play(site.resolvedUrls!.local[0], visit, room);
+    await play(site.resolvedUrls!.local[0], visit, room, trouble);
     assert.deepEqual(errors, []);
   } finally {
     clearInterval(beat);
@@ -265,6 +296,73 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await bo.click('#pad2');
     await bo.locator('#hud').waitFor();
     assert.equal(await bo.locator('#remote').isVisible(), false);
+  }));
+
+test('everyone plays again on a TV without a new code, even after a phone was locked', () =>
+  lake(async (site, visit, room, line) => {
+    const tv = await visit(new URL('watch', site).href);
+    await tv.click('#wnew');
+    const code = (await tv.locator('#wbig', { hasText: /./ }).textContent())!;
+    const bo = await visit('about:blank');
+    // its tries to connect again come quickly, to save waiting here
+    await bo.addInitScript(() => {
+      const wait = window.setTimeout;
+      window.setTimeout = ((go: () => void, ms: number) => wait(go, ms === 1500 ? 5 : ms)) as typeof setTimeout;
+    });
+    await bo.goto(`${site}?race=${code}`);
+    await bo.evaluate(() => localStorage.setItem('duck-pad', '1'));
+    await bo.fill('#fname', 'Bo');
+    await bo.click('#fgo');
+    await tv.locator('#wgo', { hasText: 'Start race' }).waitFor();
+    await bo.locator('#ffowl:enabled').click();
+    await bo.locator('#remote').waitFor();
+    /** True the first time it sees a race. */
+    const fresh = () =>
+      tv.evaluate(() => {
+        const S = window.duck.S as object as { seen?: boolean };
+        return !S.seen && (S.seen = true);
+      });
+    await tv.locator('#watch').waitFor({ state: 'hidden' });
+    assert.ok(await fresh());
+    const next = async () => {
+      await bo.locator('#remote').waitFor();
+      await tv.locator('#watch').waitFor({ state: 'hidden' });
+      assert.ok(await fresh());
+      assert.equal(await tv.evaluate(() => window.duck.S.free), 180);
+    };
+
+    // From the phone
+    line.skip(200);
+    await tv.locator('#wsay', { hasText: 'Nobody has to scan again' }).waitFor();
+    await bo.locator('#again:enabled', { hasText: 'Play again' }).waitFor();
+    await bo.waitForTimeout(800);
+    await bo.click('#again');
+    await next();
+
+    // From the TV
+    line.skip(200);
+    await tv.locator('#wgo', { hasText: 'Play again' }).click();
+    await next();
+
+    // The phone locks during the game, loses its network for a long time, and the game ends without it
+    const hide = (hidden: boolean) =>
+      bo.evaluate(hidden => {
+        Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, hidden);
+    await hide(true);
+    line.cut(bo);
+    await bo.waitForTimeout(1000); // it has given up by now
+    line.skip(30);
+    await tv.locator('#wsay', { hasText: 'Nobody is here right now' }).waitFor();
+    line.mend();
+    await hide(false);
+    await bo.locator('#friends').waitFor();
+    assert.equal(await bo.locator('#remote').isVisible(), false);
+    await tv.locator('#wcrew .in', { hasText: 'Bo' }).waitFor();
+    await bo.locator('#ffowl:enabled').click();
+    await next();
+    assert.equal(await tv.evaluate(() => new URLSearchParams(location.search).get('race')), code);
   }));
 
 test('two controllers plugged into the TV race with no phones', () =>

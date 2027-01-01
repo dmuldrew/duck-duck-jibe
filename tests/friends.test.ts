@@ -32,7 +32,7 @@ function world(delay: number, jitter = 0) {
     free.at = Math.max(free.at, now + delay + dice() * jitter);
     post.push({ at: free.at, go });
   };
-  function player(key: string, watch = false, make = key === 'Ann') {
+  function player(key: string, watch = false, make = key === 'Ann', back = false) {
     const up = { at: 0 };
     const down = { at: 0 };
     const p = {
@@ -72,7 +72,7 @@ function world(delay: number, jitter = 0) {
         }),
       close: () => {},
     });
-    p.send(watch ? { k: 'watch', make } : { k: 'hi', name: key, key: key.padEnd(20, '-'), make, easy: true });
+    p.send(watch ? { k: 'watch', make } : { k: 'hi', name: key, key: key.padEnd(20, '-'), make, easy: true, back });
     return p;
   }
   let beat = now;
@@ -323,6 +323,60 @@ test('a big screen can set up the game, and is still there for the next players'
   const late = w.player('Cy', false, false);
   w.run(1, []);
   assert.deepEqual(late.got, [{ k: 'no', why: 'gone' }]);
+});
+
+test('everyone can play again in the same room, started from the TV or a phone', () => {
+  const w = world(10);
+  const tv = w.player('TV', true, true);
+  tv.asleep = true;
+  w.run(1, [tv]);
+  tv.send({ k: 'go' });
+  w.run(1, [tv]);
+  assert.equal(tv.sync, null, 'nobody is here to play');
+  const a = w.player('Ann', false, false);
+  const b = w.player('Bo', false, false);
+  const all = [a, b, tv];
+  w.run(1, all);
+  const starts = (p: typeof a) => p.got.filter(m => m.k === 'go');
+  tv.send({ k: 'go', fowl: true });
+  w.run(2, all);
+  for (const p of all) assert.equal(starts(p).length, 1);
+  tv.send({ k: 'go' });
+  w.run(1, all);
+  assert.equal(starts(a).length, 1, 'a game that is still going was cut short');
+
+  const over = () => a.got.some((m, i) => m.k === 'room' && !m.racing && i > a.got.findLastIndex(q => q.k === 'go'));
+  for (let i = 0; i < 60 && !over(); i++) w.run(10, all);
+  assert.ok(over());
+  a.send({ k: 'go' });
+  tv.send({ k: 'go' }); // both at once is still one game
+  w.run(2, all);
+  for (const p of all) {
+    assert.deepEqual(
+      starts(p).map(m => m.free),
+      [180, 0],
+    );
+    assert.deepEqual(starts(p).at(-1)!.names, ['Ann', 'Bo']);
+  }
+});
+
+test('a phone that slept through the end of a game hears that it is over, and can play the next one', () => {
+  const w = world(10);
+  const tv = w.player('TV', true, true);
+  tv.asleep = true;
+  const a = w.player('Ann', false, false);
+  w.run(1, [tv]);
+  a.send({ k: 'go' });
+  w.run(5, [a, tv]);
+  a.drop();
+  w.run(30, [tv]);
+  assert.ok(tv.got.some(m => m.k === 'over'));
+  const back = w.player('Ann', false, false, true);
+  w.run(1, [tv]);
+  assert.ok(back.got.some(m => m.k === 'over'));
+  back.send({ k: 'go' });
+  w.run(2, [back, tv]);
+  assert.ok(back.sync);
 });
 
 test('one person can play on a TV, and the TV hears what their phone has to say', () => {
