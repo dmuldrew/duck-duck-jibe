@@ -1,6 +1,7 @@
 // Keeps this device's copy of a race with friends in step with the server's, and smooth.
 // Your boat answers at once: the lake here runs slightly ahead of the server, on a guess. Each time the server says how things really
 // stood a moment ago, the race goes back to that moment, replays your steering since, and slides any difference away.
+import { createMeter } from './meter.ts';
 import { wrap } from './sim.ts';
 import type { Boat, Race, RaceEvent } from './types.ts';
 import { DO, createWire, letGo, play } from './wire.ts';
@@ -65,6 +66,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     dressed = false;
   };
 
+  const meter = createMeter();
   const stats = { n: 0, sum: 0, worst: 0, others: 0, delay: 0 };
 
   /** One step on a guess. Only the server hands out penalties and places, so none is ever shown and then taken back. */
@@ -132,7 +134,9 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
       sent = m;
     }
     if (m[4] || tick - sentAt >= (due.length ? 3 : 15)) {
-      send({ k: 'in', n: tick, i: due });
+      const d = meter.news(last);
+      send({ k: 'in', n: tick, i: due, ...(d === undefined ? {} : { d }) });
+      meter.sent(tick, last);
       due = [];
       sentAt = tick;
     }
@@ -142,12 +146,14 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     S,
     me,
     stats,
+    meter,
     seed,
     /** News from the server. Kept until the next frame. */
     take(m: News, now: number) {
       if (m.f) inbox.length = 0;
       inbox.push(m);
       heard = now;
+      if (m.p) meter.heard(m.p, now);
       live = true;
       starts.push(m.n - now * 0.06);
       if (starts.length > 40) starts.shift();
@@ -168,6 +174,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     fresh() {
       starts = [];
       spare = [];
+      meter.fresh();
     },
     act(a: Act) {
       acts.push(a);

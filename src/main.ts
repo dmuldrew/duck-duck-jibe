@@ -33,6 +33,7 @@ import { DODGE, GENTLY, HOLD, MOBBED, aimWords, rolled } from './helm.ts';
 import { three } from './leaders.ts';
 import { LEVELS } from './levels.ts';
 import type { Level } from './levels.ts';
+import { speedy, steady } from './meter.ts';
 import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
 import { NIGHTS, onNow } from './nights.ts';
@@ -45,6 +46,8 @@ import { createQuack } from './quack.ts';
 import { createScene } from './scene.ts';
 import { createSchool } from './school.ts';
 import { COURSE, D, LANE, bestBoom, clamp, create, helped, polar, shore, wrap } from './sim.ts';
+import { createStats } from './stats.ts';
+import type { Stat, Stats } from './stats.ts';
 import { createSync, dressCrew } from './sync.ts';
 import type { Sync } from './sync.ts';
 import { DO, SEATS, throwAt } from './wire.ts';
@@ -109,6 +112,10 @@ let note: { t: string; until: number; bad: boolean } | null = null;
 let frames = 0;
 let secs = 0;
 let worst = 0;
+/** What the pause screen says about your race. */
+let stats: Stats;
+let redraw = 0; // seconds until the pause screen is brought up to date
+let drops = 0; // times the connection to friends came back after it was lost
 let endT = 0;
 let ducksHit = 0;
 let boardsHit = 0;
@@ -2132,11 +2139,76 @@ const pause = (on: boolean) => {
           : solo()
             ? 'The race goes on without you.'
             : `Your ${pals().length > 1 ? 'friends are' : 'friend is'} still racing.`),
-      sailed(),
     ]
       .filter(Boolean)
       .join(' '),
   );
+  show('fps', !!sync);
+  if (on) drawStats();
+};
+const tiles = (id: string, list: Stat[]) =>
+  $(id).replaceChildren(
+    ...list.map(([label, value]) => {
+      const box = document.createElement('div');
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = label;
+      dd.textContent = value;
+      box.append(dt, dd);
+      return box;
+    }),
+  );
+/** The connection and how smoothly the game runs. Racing alone has no connection to tell about. */
+function details(): Stat[] {
+  const list: Stat[] = [];
+  if (sync) {
+    const delay = sync.meter.delay();
+    const jumps = sync.meter.jumps();
+    list.push(
+      ['Delay', delay === null ? 'Not measured yet' : `${speedy(delay)} (${delay} ms)`],
+      ['Steadiness', jumps === null ? 'Not measured yet' : `${steady(jumps)} (varies by ${jumps} ms)`],
+      ['Times reconnected', `${drops}`],
+    );
+  }
+  // a phone that is only a controller draws nothing, so its frames say nothing
+  if (!remote)
+    list.push([
+      'Frames per second',
+      secs > 1 && worst
+        ? `${Math.round(frames / secs)} average, ${Math.round(1 / worst)} at worst`
+        : 'Not measured yet',
+    ]);
+  list.push(['Game version', __VERSION__]);
+  return list;
+}
+function drawStats() {
+  redraw = 0.5;
+  tiles('mine', stats.list());
+  if (!$('tech').hidden) tiles('techs', details());
+}
+$('more').onclick = () => {
+  const on = !!$('tech').hidden;
+  show('tech', on);
+  $('more').setAttribute('aria-expanded', String(on));
+  drawStats();
+  if (on) $('tech').scrollIntoView({ block: 'nearest' });
+};
+$('copy').onclick = async () => {
+  const words = ['Duck, Duck, Jibe', ...details().map(([label, value]) => `${label}: ${value}`)].join('\n');
+  let ok = true;
+  try {
+    await navigator.clipboard.writeText(words);
+  } catch {
+    // some frames only allow the old way
+    const box = document.createElement('textarea');
+    box.value = words;
+    $('tech').append(box);
+    box.select();
+    ok = document.execCommand('copy');
+    box.remove();
+  }
+  text('copy', ok ? 'Copied' : 'Copying is blocked here. Take a screenshot instead.');
+  setTimeout(() => text('copy', 'Copy'), ok ? 1500 : 4000);
 };
 /** A race on the TV with nobody else in it. */
 const solo = () => !!sync && !pals().length;
@@ -3008,6 +3080,7 @@ function begin(robot: boolean, free = false, shared?: Go) {
   shownBeer = -1;
   part('call').textContent = S.free ? 'Lake gossip' : 'Race committee';
   me = S.boats[0];
+  stats = createStats(S, me);
   if (robot) Object.assign(me, { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
   scene.load(S);
   $('deeds').replaceChildren();
@@ -3525,6 +3598,7 @@ $('fwatch').addEventListener('click', e => {
 });
 function connect(code: string, make: boolean) {
   snag = '';
+  drops = 0;
   link = openLink(rooms!, code, make ? picked.id : null, () => fname.value.trim() || 'Sailor', easy, {
     hear(m) {
       if (m.k === 'room') {
@@ -3548,7 +3622,10 @@ function connect(code: string, make: boolean) {
     },
     back(on) {
       cut = !on;
-      if (on) sync?.fresh();
+      if (on) {
+        drops++;
+        sync?.fresh();
+      }
       drawFriends();
     },
     over(why) {
@@ -3655,10 +3732,15 @@ fname.onchange = () => {
   link?.send({ k: 'name', name: sailor.value });
 };
 let heavy = 0.016;
+let drawn = 0; // when the last frame of the race was
 let settle = 4;
 const key = (...k: string[]) => k.some(n => input.keys[n]);
 scene.app.on('update', (raw: number) => {
   const dt = Math.min(raw, 0.1);
+  // raw stops at a tenth of a second, which would hide how bad the worst moment was. A pause is not a slow frame.
+  const clock = performance.now();
+  const real = mode === 'race' && drawn ? (clock - drawn) / 1000 : Infinity;
+  drawn = mode === 'race' ? clock : 0;
   handlePads(dt);
   if (mode === 'pause' && !sync) return;
   paces(dt);
@@ -3698,10 +3780,10 @@ scene.app.on('update', (raw: number) => {
         scene.soften();
       }
     } // struggling: draw a little less sharply rather than stutter
-    if (S.t > 1 && raw < 1) {
+    if (S.t > 1 && real < 1) {
       frames++;
-      secs += raw;
-      if (frames > 30) worst = Math.max(worst, raw);
+      secs += real;
+      if (frames > 30) worst = Math.max(worst, real);
     }
     if (music) {
       music.speed = me.owe
@@ -3736,6 +3818,7 @@ scene.app.on('update', (raw: number) => {
   }
   if (sync) {
     for (const e of sync.frame(performance.now(), mode === 'race')) {
+      stats.hear(e);
       deal(e);
       if (e.type === 'finish' && mode === 'end' && !S.free) standings();
     }
@@ -3759,9 +3842,14 @@ scene.app.on('update', (raw: number) => {
     }
     for (const e of S.events) witness(S, e);
     reward(S);
-    for (const e of S.events) deal(e);
+    for (const e of S.events) {
+      stats.hear(e);
+      deal(e);
+    }
     S.events.length = 0;
   }
+  stats.watch(dt);
+  if (mode === 'pause' && (redraw -= dt) <= 0) drawStats(); // friends race on, so this does too
   if (mode === 'menu' && me.finish) return menu();
   if (!remote) scene.draw(dt);
   if (mode === 'race') {

@@ -32,6 +32,10 @@ interface Seat {
   /** Fewest steps to spare on moves since the last update, or null when none came. */
   spare: number | null;
   heard: number;
+  /** The last moves that came and when, until the next update answers them. */
+  echo: [step: number, at: number] | null;
+  /** How long messages take there and back, in milliseconds, as their device measured it. */
+  delay: number | null;
   regret: number;
   /** The last words for the TV. */
   told: ToPlayer | null;
@@ -80,6 +84,8 @@ export function createRoom(
   let t0 = 0;
   let tick = 0;
   let sent: unknown[] = [];
+  /** The delays that the screens were last told. */
+  let lags = '';
   /** Race time when the last person finished, or 0. */
   let done = 0;
   let busy = 0;
@@ -103,10 +109,16 @@ export function createRoom(
     seats.forEach((s, you) => say(s, roomFor(you)));
     for (const w of watchers) show(w, roomFor(-1));
   };
+  /** For each player's boat, in the order they joined the race. */
+  const delays = () =>
+    names.map((_, i) => {
+      const s = seats.find(s => s.boat && s.boat === S?.boats[i]);
+      return s?.line ? s.delay : null;
+    });
   const start = (line: Line | null, you: number) => {
     if (!line) return;
     show(line, { k: 'go', seed, easy, free, night: S!.night, level: S!.level, names, you });
-    show(line, { k: 's', m: null, f: 1, n: tick, w: wire.diff(null, sent) });
+    show(line, { k: 's', m: null, f: 1, n: tick, w: wire.diff(null, sent), ...(you < 0 ? { d: delays() } : {}) });
   };
   const startSeat = (s: Seat) => start(s.line, wire.fleet.indexOf(s.boat!));
   const pay = (b: NonNullable<typeof bill>, now: number) => {
@@ -158,7 +170,16 @@ export function createRoom(
     S.boats[0].you = false; // nobody plays on this device
     names = seats.map(s => s.name);
     seats.forEach((s, i) => {
-      Object.assign(s, { boat: S!.boats[i], moves: [], last: null, spare: null, heard: now, regret: 0, told: null });
+      Object.assign(s, {
+        boat: S!.boats[i],
+        moves: [],
+        last: null,
+        spare: null,
+        heard: now,
+        echo: null,
+        regret: 0,
+        told: null,
+      });
       s.boat!.name = s.name;
     });
     wire = createWire(S);
@@ -220,6 +241,8 @@ export function createRoom(
       for (const w of watchers) show(w, s.told);
     } else if (m.k === 'in' && S && s.boat && Number.isInteger(m.n) && Array.isArray(m.i)) {
       s.heard = now;
+      s.echo = [m.n, now];
+      if (Number.isFinite(m.d)) s.delay = Math.max(0, Math.min(9999, Math.round(m.d!)));
       // Only changes are sent, so a thumb that held still while the phone froze has to be remembered
       if (s.boat.robot && s.last) play(S, s.boat, [s.last[0], s.last[1], s.last[2], s.last[3], DO.none]);
       else if (s.boat.robot) Object.assign(s.boat, { robot: false, hold: false });
@@ -322,6 +345,8 @@ export function createRoom(
               last: null,
               spare: null,
               heard: now,
+              echo: null,
+              delay: null,
               regret: 0,
               told: null,
             };
@@ -393,10 +418,13 @@ export function createRoom(
       sent = all;
       for (const s of seats)
         if (s.boat) {
-          s.line?.send(`{"k":"s","m":${s.spare},${rest}`);
-          s.spare = null;
+          const echo = s.echo ? `"p":[${s.echo[0]},${Math.round(now - s.echo[1])}],` : '';
+          s.line?.send(`{"k":"s","m":${s.spare},${echo}${rest}`);
+          s.spare = s.echo = null;
         }
-      for (const w of watchers) w.send(`{"k":"s","m":null,${rest}`);
+      const lag = JSON.stringify(delays());
+      for (const w of watchers) w.send(`{"k":"s","m":null,${lag === lags ? '' : `"d":${lag},`}${rest}`);
+      lags = lag;
       if (!done && (S.boats.every(b => !b.human || b.finish) || (S.t > LONGEST && !free))) {
         done = S.t;
         busy = now;

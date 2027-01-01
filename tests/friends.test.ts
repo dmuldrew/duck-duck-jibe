@@ -53,6 +53,8 @@ function world(delay: number, jitter = 0, n = 7) {
       asleep: false,
       steer: helm,
       bytes: 0,
+      /** What a screen knows about each player's delay. */
+      delays: [] as (number | null)[],
       sent: 0,
       send: (m: ToRoom) => {
         const text = JSON.stringify(m);
@@ -80,7 +82,10 @@ function world(delay: number, jitter = 0, n = 7) {
             else dressCrew(S.boats, m.names, m.you);
             p.sync = createSync(S, m.you, p.send);
           }
-          if (m.k === 's') p.sync?.take(m, now);
+          if (m.k === 's') {
+            p.sync?.take(m, now);
+            if (m.d) p.delays = m.d;
+          }
           if (m.k === 'over') p.sync?.over();
         }),
       close: () => {},
@@ -156,6 +161,30 @@ for (const [delay, jitter] of [
     assert.ok(mean < 0.02, `corrected by ${mean.toFixed(3)} m on average`);
     assert.ok(jerk < 0.35, `moved ${jerk.toFixed(2)} in one frame`); // a boat at full speed moves about 0.1
   });
+
+test('the delay is measured with the messages already being sent, and the TV hears it', () => {
+  const w = world(60, 0);
+  const tv = w.player('TV', true, true);
+  w.run(0.5, []);
+  const ann = w.player('Ann', false, false);
+  w.run(0.5, []);
+  ann.send({ k: 'go' });
+  w.run(1, [tv, ann]);
+  const was = ann.sent;
+  w.run(15, [tv, ann]);
+  assert.ok((ann.sent - was) / 15 <= 20); // no more than before
+  const delay = ann.sync!.meter.delay()!;
+  assert.ok(delay >= 115 && delay <= 160, `${delay} ms for two trips of 60`); // in steps of a frame
+  assert.equal(tv.sync!.S.boats.filter(b => b.human).length, 1);
+  assert.ok(Math.abs(tv.delays[0]! - delay) <= 20, String(tv.delays));
+  // a screen that comes late is told too, and somebody who left has no delay
+  const late = w.player('Late', true, false);
+  w.run(1, [tv, ann, late]);
+  assert.deepEqual(late.delays, tv.delays);
+  ann.drop();
+  w.run(1, [tv, late]);
+  assert.deepEqual(tv.delays, [null]);
+});
 
 test('both devices agree with the server about the whole race', () => {
   const { run, a, b } = start(40, 0, false, 'classic', 8); // on some lakes, these simple players get stuck behind the committee boat

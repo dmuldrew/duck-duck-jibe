@@ -112,6 +112,12 @@ Up to four people can be in one race (`SEATS` in `src/wire.ts`). They take the p
 
 A race has a code of six letters. The link, the QR code (`src/qr.ts`) and Join with a code (under Raft up on the start screen) all lead to the same place, `/?race=code`. The QR code is drawn on the device, so no other site sees the link.
 
+## Measuring the delay
+
+The pause screen shows how long messages take to reach the room and come back (`src/meter.ts`). Nothing extra is sent for it, because messages count toward the daily allowance. Each update says which moves the room last heard and how long it held on to them (`p` in `src/wire.ts`), and the device takes that wait off. So nothing is measured while a player is paused, and the last numbers stay.
+
+When its delay changes, a device adds it to its next moves (`d`), at most every two seconds. The room passes it on to the screens that watch, and a TV shows it next to the player's name. It turns pink from 200 ms.
+
 ## Rules of the road
 
 - Both ends build the race from the same seed with `src/sim.ts`, so only changes have to be sent. `src/wire.ts` lists what travels.
