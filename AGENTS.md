@@ -36,6 +36,13 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - It is in the air for 2.5 seconds, so a boat that turns hard can dodge it. Computer boats neither throw nor dodge.
 - On the water, the ducks are in everyone's way as usual. On a deck, they slow that boat by 40% until the slice is gone, about 8 seconds, and nobody can startle them.
 
+### Fowl Play
+
+- It lasts three minutes. Each beer adds 30 seconds, and seagulls bring more.
+- There are no spins and no apologies.
+- Each boat scores once.
+- With friends, each of you can score a computer boat once, but you can ram each other for points every five seconds. The clock is shared, so a beer adds time for everyone.
+
 ### Kid friendly
 
 - One of the levels. It changes beer to fish and chips everywhere, so nothing it shows or says may mention beer. In code, `S.kids` is on and food still counts as `beer`.
@@ -45,13 +52,6 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - Kid help comes on with it: the boat turns itself out of the wind when nobody is steering, without getting in the way of a tack, and a person never owes more than one spin. Computer boats still owe two. Each player can turn off their own help. The food is for everyone.
 - Everybody wins a silly award at the end (`src/awards.ts`), and no two boats get the same one. Awards are kind, and they say nothing untrue.
 - In Fowl Play there are no penalties to change, but the rest still applies.
-
-### Fowl Play
-
-- It lasts three minutes. Each beer adds 30 seconds, and seagulls bring more.
-- There are no spins and no apologies.
-- Each boat scores once.
-- With friends, each of you can score a computer boat once, but you can ram each other for points every five seconds. The clock is shared, so a beer adds time for everyone.
 
 ### Playing with friends
 
