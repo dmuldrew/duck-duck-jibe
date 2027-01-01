@@ -94,6 +94,8 @@ In a room set up from the watch page, one player is enough, and phones and table
 
 The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. While somebody aims bread, the same message says where, so the TV can draw the ring. The TV makes the sound and the phone stays quiet.
 
+As a game begins, each view on the TV shows small pictures of its player's controls: a phone, a controller or half a pair of Joy-Cons (`src/guide.ts`). They go away five seconds before a race starts. Somebody who chose to see the lake on their own device gets them there instead.
+
 ## Controllers plugged into the TV
 
 A game controller connected to the TV's computer takes a seat of its own, over its own connection (`sit` in `src/watch.ts`). To the room it looks like any other player. The watch page has no copy of the race that runs ahead for it, so `src/helm.ts` only turns the sticks and buttons into moves, aims bread, works off penalties and picks the words. The boat turns when the room's answer comes back, as it does on the TV with a phone.

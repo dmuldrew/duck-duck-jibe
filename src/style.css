@@ -456,6 +456,46 @@ button:active {
   color: var(--cream);
   text-shadow: 0 4px 0 #17303a88;
 }
+/* Pictures of the controls, as a game begins */
+.guide {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 4px;
+  padding: 8px 6px;
+  border-radius: 14px;
+  background: #17303ae0;
+  color: var(--cream);
+  font-size: 14px;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+.guide svg {
+  display: block;
+  width: 72px;
+  max-width: 100%;
+  margin: 0 auto 2px;
+}
+#guide {
+  width: 100%;
+}
+#guide div {
+  flex: 0 0 calc(50% - 2px);
+}
+/* a tall phone has no room beside the boat, so they go in a row above it */
+@media (max-width: 480px) {
+  #guide {
+    position: fixed;
+    top: 212px;
+    left: var(--pad);
+    right: var(--pad);
+    width: auto;
+  }
+  #guide div {
+    flex: 0 0 calc(33.3% - 3px);
+  }
+}
 #call {
   width: 100%;
   padding: 6px 11px 7px;
@@ -1888,6 +1928,44 @@ button:active {
   color: #fff;
   font-size: clamp(18px, 3.8vmin, 54px);
   font-weight: 800;
+}
+/* The controls go in the corner for trouble, which takes their place */
+.pane .guide {
+  --tile: clamp(60px, 13vmin, 190px);
+  --gap: 1vmin;
+  --edge: 1.2vmin;
+  box-sizing: border-box;
+  position: absolute;
+  top: 2.2vmin;
+  right: 2.2vmin;
+  width: calc(3 * var(--tile) + 2 * var(--gap) + 2 * var(--edge));
+  gap: var(--gap);
+  padding: var(--edge);
+  font-size: clamp(12px, 2.1vmin, 30px);
+}
+.pane .guide div {
+  width: var(--tile);
+}
+.pane .guide svg {
+  width: 77%;
+}
+.pane.top .guide {
+  top: calc(max(44px, clamp(20px, 4.4vmin, 62px) * 1.02 + 2.2vmin) + 1.2vmin);
+}
+/* in half the height, two by two, without the one that auto trim looks after */
+.pane.short .guide {
+  --tile: clamp(52px, 11vmin, 160px);
+  width: calc(2 * var(--tile) + var(--gap) + 2 * var(--edge));
+}
+.pane.short .guide .spare {
+  display: none;
+}
+/* and in a third of it, in one row beside the dial */
+@media (min-aspect-ratio: 1) {
+  .pane.slim .guide {
+    right: calc(4.4vmin + clamp(76px, 15vmin, 220px));
+    width: calc(4 * var(--tile) + 3 * var(--gap) + 2 * var(--edge));
+  }
 }
 /* one strip for everyone, with the clock in the middle of it */
 #wlead {

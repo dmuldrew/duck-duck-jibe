@@ -29,6 +29,7 @@ import {
   watchPage,
 } from './friends.ts';
 import type { Link } from './friends.ts';
+import { drawGuide, guideEnd } from './guide.ts';
 import { DODGE, GENTLY, HOLD, MOBBED, aimWords, rolled } from './helm.ts';
 import { three } from './leaders.ts';
 import { LEVELS } from './levels.ts';
@@ -1557,6 +1558,12 @@ const menuPad = createMenuPad();
 let gamepad: Pad | null = null;
 /** The last thing touched was a controller, so the words should be about that. */
 let padded = false;
+/** And this is for everything else: a finger, or a mouse or a key. */
+let fingers = matchMedia('(pointer: coarse)').matches;
+addEventListener('pointerdown', e => (fingers = e.pointerType === 'touch'), true);
+addEventListener('keydown', () => (fingers = false), true);
+/** The pictures of the controls stay up until this time on the race clock. */
+let guideT = 0;
 const padHow = () =>
   `Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry${level === 'kids' ? '' : ', gives a beer'} or throws bread. The top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim. Hold the bottom button to aim bread with the right stick.`;
 const padSay = (t: string) => {
@@ -2096,6 +2103,7 @@ function relay() {
     const on = !remote;
     pause(false);
     setRemote(on);
+    if (!on) guideT = Math.max(guideT, S.t + 10); // the lake has other controls than the pads
     store.set('duck-pad', on ? '1' : '0');
   };
 }
@@ -2878,6 +2886,12 @@ function hud(dt: number) {
     $('beer').setAttribute('aria-label', `${me.beer} of ${S.T.crate} ${food('beers', 'baskets of fish and chips')}`);
     [...$('beer').children].forEach((c, i) => c.classList.toggle('full', i < me.beer));
   }
+  drawGuide(
+    $('guide'),
+    remote || me.finish || S.t >= guideT ? null : padded && gamepad ? 'pad' : fingers ? 'touch' : 'keys',
+    S.free > 0,
+    !arrowsLook,
+  );
   show('bread', S.armed(me));
   const ring = mode === 'race' ? aim.ring(S, me) : null;
   scene.aim(ring ? [ring] : []);
@@ -3184,6 +3198,7 @@ function race(free = false, shared?: Go) {
   for (const i of ['menu', 'end', 'pause', 'friends', 'nights', 'board']) show(i, false);
   for (const i of ['who', 'board2']) show(i, !sync); // a friend's race has no score to save
   setRemote(!!shared && wantsRemote());
+  guideT = guideEnd(S.free);
 }
 const sticker = (p: number | 'black') => {
   const c =
