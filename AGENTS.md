@@ -34,6 +34,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 
 - Only the Cloudflare site has it. itch.io stays single player, so anything for more than one player must be hidden there. The `duck-rooms` tag in `vite.config.ts` decides.
 - One network can keep these games open for six hours a day in total (`BLOCKS` in `worker/door.ts`), so that nobody uses up the site's free allowance for everyone. Joining somebody else's game is free.
+- Race nights are shared: the room's night is the same for everyone, and its visitor takes turns with each player.
 - Up to four views are drawn at once on the TV, so the watch page expects a computer with a graphics chip.
 
 ### Controls

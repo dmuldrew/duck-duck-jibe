@@ -376,6 +376,8 @@ interface Visitor extends Point {
   near?(b: Point): [d: number, x: number, z: number];
   /** Seconds to midnight. */
   count?: number;
+  /** Whose turn it is to be visited, for one that comes to somebody. */
+  who?: Boat | null;
 }
 export interface Flamingo extends Visitor {
   kind: 'flamingo';
@@ -434,7 +436,6 @@ export type RaceEvent =
   | { type: 'tick'; s: number }
   | { type: 'gun' | 'takeoff' | 'touch' }
   | { type: 'puff'; b: Boat; from: number }
-  | { type: 'flamingo'; from: number }
   | { type: 'lights'; landing: boolean }
   | { type: 'brace'; b: Boat; landing: boolean }
   | { type: 'delivery' | 'plop'; m: Beer }
@@ -473,12 +474,15 @@ export type RaceEvent =
       b: Boat;
     }
   // Race nights
-  | { type: 'pirates' | 'chest' | 'missed' | 'neptune' | 'sank' | 'ghost' | 'present' | 'show' | 'eve' | 'tock' }
+  | { type: 'flamingo' | 'pirates' | 'chest' | 'neptune' | 'sank' | 'present' | 'show' | 'eve' | 'tock' }
   | { type: 'cannon'; at: Boat }
   | { type: 'midnight'; n: number }
   | { type: 'blessed'; b: Boat; owed: boolean }
   | { type: 'shaken'; b: Boat; full: boolean }
-  | { type: 'boing' | 'soaked' | 'boarded' | 'treasure' | 'spooked' | 'gift' | 'naughty'; b: Boat };
+  | {
+      type: 'boing' | 'soaked' | 'missed' | 'boarded' | 'ghost' | 'treasure' | 'spooked' | 'gift' | 'naughty';
+      b: Boat;
+    };
 export type PlaneTrouble = 'hit' | 'close' | 'ram' | 'around' | 'waiting';
 export type EventType = RaceEvent['type'];
 /** What an event carries, without its type. */
@@ -533,6 +537,7 @@ export interface Race {
   goose: Goose;
   mail: Courier;
   plane: Plane;
+  night: NightId;
   guest: Guest | null;
   /** What has happened since the events were last read. main.ts empties it. */
   events: RaceEvent[];

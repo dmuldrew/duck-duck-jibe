@@ -1,5 +1,7 @@
 // The little pictures on the race night cards.
-import type { Night, Tint } from './types.ts';
+import { $ } from './dom.ts';
+import { NIGHTS, onNow } from './nights.ts';
+import type { Night, NightId, Tint } from './types.ts';
 
 const css = (c: Tint) => `rgb(${c.map((v: number) => Math.round(Math.min(1, v) * 255)).join()})`;
 const boat = (x: number, y: number, sail: string, hull: string, k = 1) =>
@@ -63,5 +65,33 @@ const ART = {
     burst(146, 54, 12, '#ff8ab6') +
     `<g fill="#f4eee0"><path d="M50 34H66L61 58L68 90H48L55 58z"/><ellipse cx="58" cy="32" rx="22" ry="5"/><path d="M57 10h2v18h-2z"/></g><ellipse cx="58" cy="28" rx="13" ry="4" fill="#f09a30"/>`,
 };
-export const cardPicture = (n: Night) =>
+const cardPicture = (n: Night) =>
   `<svg viewBox="0 0 160 100" aria-hidden="true"><defs><linearGradient id="g-${n.id}" x1="0" y1="1" x2="0" y2="0">${[0, 0.3, 0.65, 1].map((o, i) => `<stop offset="${o}" stop-color="${css(n.sky[i])}"/>`).join('')}</linearGradient></defs><rect width="160" height="86" fill="url(#g-${n.id})"/>${ART[n.id]}<path d="M0 84q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0V100H0z" fill="${css(n.deep[1])}"/></svg>`;
+
+/** Fills the sheet that picks a race night. Both pages have one. Returns what marks the night that is picked now. */
+export function createNightCards(pick: (id: NightId) => void) {
+  const cards = Object.values(NIGHTS).map(n => {
+    const b = document.createElement('button');
+    const s = document.createElement('span');
+    const h = document.createElement('b');
+    const p = document.createElement('small');
+    b.className = 'night';
+    b.dataset.id = n.id;
+    b.innerHTML = cardPicture(n);
+    h.textContent = n.name;
+    p.textContent = n.line;
+    s.append(h, p);
+    if (onNow(n)) {
+      const i = document.createElement('i');
+      i.textContent = 'On now';
+      b.append(i);
+    }
+    b.append(s);
+    b.onclick = () => pick(n.id);
+    $(n.group === 'theme' ? 'themes' : 'events').append(b);
+    return { b, n };
+  });
+  return (id: NightId) => {
+    for (const { b, n } of cards) b.setAttribute('aria-pressed', String(n.id === id));
+  };
+}

@@ -1,8 +1,9 @@
 // A race between friends. This holds the one true race: players send their steering, and everyone gets the same lake back.
 // Nothing here is Cloudflare's own, so the tests can run it.
 import { credit, deedOf } from '../src/deeds.ts';
+import { isNight } from '../src/nights.ts';
 import { create } from '../src/sim.ts';
-import type { Boat, Race } from '../src/types.ts';
+import type { Boat, NightId, Race } from '../src/types.ts';
 import { SEATS, WATCHERS, createWire, letGo, play } from '../src/wire.ts';
 import type { Move, No, ToPlayer, ToRoom, Wire } from '../src/wire.ts';
 import { BLOCK } from './door.ts';
@@ -60,6 +61,8 @@ export function createRoom(
   let hosted = false;
   let watched = 0; // when a screen was last there
   let easy = true;
+  /** For the next race. It stays until somebody picks another. */
+  let night: NightId = 'classic';
   let S: Race | null = null;
   let wire: Wire;
   let seed = 0;
@@ -84,6 +87,7 @@ export function createRoom(
     you,
     racing: racing(),
     tv: onTv(),
+    night,
   });
   const tellRoom = () => {
     seats.forEach((s, you) => say(s, roomFor(you)));
@@ -91,7 +95,7 @@ export function createRoom(
   };
   const start = (line: Line | null, you: number) => {
     if (!line) return;
-    show(line, { k: 'go', seed, easy, free, names, you });
+    show(line, { k: 'go', seed, easy, free, night: S!.night, names, you });
     show(line, { k: 's', m: null, f: 1, n: tick, w: wire.diff(null, sent) });
   };
   const startSeat = (s: Seat) => start(s.line, wire.fleet.indexOf(s.boat!));
@@ -140,7 +144,7 @@ export function createRoom(
     seats = here;
     seed = (dice() * 1e9) | 0;
     free = fowl ? FOWL : 0;
-    S = create({ seed, easy, free, night: 'classic', friends: seats.length - 1 });
+    S = create({ seed, easy, free, night, friends: seats.length - 1 });
     S.boats[0].you = false; // nobody plays on this device
     names = seats.map(s => s.name);
     seats.forEach((s, i) => {
@@ -156,6 +160,12 @@ export function createRoom(
     seats.forEach(startSeat);
     for (const w of watchers) start(w, -1);
   }
+
+  const choose = (id: unknown) => {
+    if (!isNight(id) || id === night) return;
+    night = id;
+    tellRoom();
+  };
 
   function step(S: Race, now: number) {
     tick++;
@@ -179,7 +189,8 @@ export function createRoom(
     if (m.k === 'name') {
       s.name = clean(m.name);
       tellRoom();
-    } else if (m.k === 'go') go(now, m.fowl === true);
+    } else if (m.k === 'night') choose(m.night);
+    else if (m.k === 'go') go(now, m.fowl === true);
     else if (m.k === 'tell' && S && s.boat) {
       s.told = {
         k: 'tell',
@@ -237,7 +248,8 @@ export function createRoom(
               watchers = watchers.filter(w => w !== line);
               line.close();
               if (hosted) tellRoom();
-            } else if (m.k === 'go' && hosted) go(now, m.fowl === true); // somebody at the TV pressed Play again
+            } else if (m.k === 'night' && hosted) choose(m.night);
+            else if (m.k === 'go' && hosted) go(now, m.fowl === true); // somebody at the TV pressed Play again
             return;
           }
           if (m.k === 'watch') {
@@ -245,6 +257,7 @@ export function createRoom(
             if (watchers.length >= WATCHERS) return no('full');
             if (m.make) {
               hosted = true;
+              night = isNight(m.night) ? m.night : 'classic';
               open(line, now);
               busy = now;
             }
@@ -272,6 +285,7 @@ export function createRoom(
             if ((seats.length || hosted) && m.make) return no('taken');
             if (seats.length >= SEATS) return no('full');
             if (!seats.length) easy = m.easy !== false;
+            if (m.make) night = isNight(m.night) ? m.night : 'classic';
             if (m.make) open(line, now);
             seat = {
               name: clean(m.name),

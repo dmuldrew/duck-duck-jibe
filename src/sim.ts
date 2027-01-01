@@ -165,6 +165,7 @@ function create(opt: RaceOptions = {}): Race {
   const S = {
     t: opt.free ? (friends ? -8 : -4) : -T.countdown, // friends need a moment to load
     free: opt.free || 0,
+    night: opt.night ?? 'classic',
     boats: [],
     ducks: [],
     gusts: [],

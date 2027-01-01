@@ -5,12 +5,13 @@ import type { Speaker } from './effects.ts';
 import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
 import { createQuack } from './quack.ts';
-import type { Boat, Race, RaceEvent } from './types.ts';
+import type { Boat, NightId, Race, RaceEvent } from './types.ts';
 
 export function createSpeaker() {
   let on: (Speaker & { gain: GainNode; music: Music; lake: ReturnType<typeof createAmbience> }) | null = null;
   let muted = false;
-  const { cue } = createEffects(() => on);
+  let night: NightId = 'classic';
+  const { cue, firework } = createEffects(() => on);
   return {
     /** Browsers only allow sound after a press, so call this from one. */
     wake() {
@@ -22,7 +23,7 @@ export function createSpeaker() {
           gain.connect(ac.destination);
           const music = createMusic(ac, gain);
           on = { ac, out: gain, gain, music, lake: createAmbience(ac, gain), birds: createQuack(ac) };
-          music.setNight('classic');
+          music.setNight(night);
         } catch {
           return; // no sound here, and the race goes on without it
         }
@@ -33,9 +34,20 @@ export function createSpeaker() {
       muted = v;
       if (on) on.gain.gain.value = v ? 0 : 0.7;
     },
-    hear(e: RaceEvent) {
+    /** Plays this night's tunes. */
+    setNight(id: NightId) {
+      if (id === night) return;
+      night = id;
+      on?.music.setNight(id);
+    },
+    /** A firework has gone off, d metres away. */
+    boom(d: number) {
+      if (on?.music.playing) firework(d);
+    },
+    /** d = how far off a visitor is. */
+    hear(e: RaceEvent, d: number) {
       if (!on) return;
-      cue(e);
+      cue(e, d);
       if (e.type === 'gun') on.music.takeLead();
       if (e.type === 'finish' && e.b.human) on.music.finale();
     },

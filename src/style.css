@@ -1255,6 +1255,20 @@ button:active {
   font-size: 13px;
   font-weight: 700;
 }
+/* the night for a game with friends */
+.pick {
+  background: #17303a1f;
+  padding: 6px 20px;
+}
+.pick small,
+.pick b {
+  display: block;
+  line-height: 1.25;
+}
+.pick small {
+  font-size: 14px;
+  font-weight: 600;
+}
 #nights {
   background: #17303a73;
 }
@@ -1872,11 +1886,17 @@ button:active {
   order: -1;
 }
 /* after a game, playing again comes first and the code is only for newcomers */
-#watch.done #wstart {
+#watch.done #wrow {
   order: -1;
 }
 #watch.done #wscan svg {
   width: clamp(110px, 20vmin, 260px);
+}
+#wrow {
+  justify-content: center;
+}
+#wrow .pick {
+  min-height: 58px;
 }
 #watch #wgo {
   background: var(--duck);
