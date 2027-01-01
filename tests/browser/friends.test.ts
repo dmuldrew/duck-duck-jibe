@@ -311,7 +311,9 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await says('Auto trim on');
     await bo.mouse.move(px, py);
     await bo.mouse.down();
-    await bo.mouse.move(px, py - 70, { steps: 5 });
+    await bo.mouse.move(px, py - 20); // a slow browser merges moves, so wait until the pad has seen this one
+    await bo.locator('#rease span', { hasText: 'Up lets out' }).waitFor();
+    await bo.mouse.move(px, py - 90);
     await bo.mouse.up();
     await tv.waitForFunction(was => !window.duck.S.boats[0].auto && window.duck.S.boats[0].sheet > was + 0.2, was);
     await says('Auto trim off');
