@@ -87,7 +87,7 @@ const BOAT = [
   ...(['tip', 'flat', 'dry', 'clumsy', 'kiteOn', 'kite', 'fill', 'jib', 'strain', 'wet', 'kiteT', 'flew'] as const),
   ...(['broke', 'struck', 'flung', 'twirl', 'part', 'partEnd', 'partH', 'partRest', 'tack', 'lastTack'] as const),
   ...(['stage', 'back', 'asked', 'wasLeg', 'legT', 'slow', 'bail', 'round', 'roundT', 'kiteLeg', 'keenKite'] as const),
-  ...(['oops', 'got', 'pts', 'did', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
+  ...(['oops', 'got', 'pts', 'did', 'bounced', 'soaked', 'rammed', 'spooked', 'zone', 'room'] as const),
 ] as const satisfies (keyof Boat)[];
 const DUCK = [
   ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'to', 'radar', 'till'] as const),

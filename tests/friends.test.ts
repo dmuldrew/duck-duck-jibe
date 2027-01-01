@@ -13,8 +13,17 @@ import { BEAT, createRoom } from '../worker/room.ts';
 /** Sails like a simple player: along the good course, with the odd wobble. */
 function helm(b: Boat, sync: Sync, now: number, wobble: number) {
   const { S } = sync;
+  const c = S.COURSE.barge;
+  const blocked = // the good course goes straight through the committee boat, so turn away and pass below it
+    Math.hypot(c.x - b.x, c.z - b.z) < 12 && Math.abs(wrap(Math.atan2(c.x - b.x, b.z - c.z) - b.h)) < 1.2;
   const want =
-    b.owe && b.sorry ? (b.part ? S.clearRudder(b) : 1) : Math.max(-1, Math.min(1, S.guide(b).off * 2.5)) + wobble;
+    b.owe && b.sorry
+      ? b.part
+        ? S.clearRudder(b)
+        : 1
+      : blocked
+        ? -1
+        : Math.max(-1, Math.min(1, S.guide(b).off * 2.5)) + wobble;
   b.rudder += Math.max(-0.1, Math.min(0.1, Math.max(-1, Math.min(1, want)) - b.rudder));
   b.auto = Math.floor(now / 20_000) % 2 === 0;
   if (!b.auto) b.sheet = 0.5 + 0.4 * Math.sin(now / 900);
@@ -464,7 +473,7 @@ for (const free of [0, 180])
     const wire = createWire(here);
     const other = createWire(there);
     // Left out on purpose: worked out at the other end, or only used by the server
-    const skip = /^(near|gang|to|part|flung|by|b|at|p|mates|trip|play|rest|t|gap|got|panic|dodge.|wait)$/;
+    const skip = /^(near|gang|to|part|room|flung|by|b|at|p|mates|trip|play|rest|t|gap|got|panic|dodge.|wait)$/;
     for (let i = 0; i < 12; i++) {
       for (let k = 0; k < 60 * 20; k++) here.step(1 / 60);
       other.unpack(JSON.parse(JSON.stringify(wire.pack())));
@@ -483,6 +492,10 @@ for (const free of [0, 180])
       lists(here).forEach((list, n) =>
         list.forEach((o, j) => {
           const q = lists(there)[n][j] as unknown as Record<string, unknown>;
+          if ('room' in o) {
+            const names = (room: unknown) => (room as Boat[]).map(b => b.color);
+            assert.deepEqual(names(q.room), names(o.room), 'room at the buoy');
+          }
           for (const [key, v] of Object.entries(o)) {
             if (skip.test(key)) continue;
             if (typeof v === 'number') assert.ok(Math.abs(v - (q[key] as number)) < 0.001, `${key} of list ${n}`);
