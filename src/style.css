@@ -1619,15 +1619,31 @@ button:active {
   outline: 2px solid var(--ink);
   pointer-events: none;
 }
-/* Everything to read is in one corner, so the middle of the view stays clear */
+/* Words stay in the corners, so the middle of the view is clear: the place at the lower left, tips at the upper left, trouble at the upper right */
 .pane .side {
   position: absolute;
   left: 2.2vmin;
   bottom: 2.2vmin;
   max-width: calc(100% - 4.4vmin);
+}
+.pane .tell {
+  position: absolute;
+  top: 2.2vmin;
+  left: 2.2vmin;
+  /* half the view, to leave room for the wind arrow on the mast, unless that is too narrow to read */
+  max-width: max(50% - 4vmin, min(100% - 4.4vmin, 200px));
   display: grid;
   justify-items: start;
   gap: 1vmin;
+}
+.pane .tell:has(.bad) {
+  left: auto;
+  right: 2.2vmin;
+  justify-items: end;
+}
+/* below the strip, the clock and the full screen button */
+.pane.top .tell {
+  top: calc(max(44px, clamp(20px, 4.4vmin, 62px) * 1.02 + 2.2vmin) + 1.2vmin);
 }
 .pane .side:has(+ canvas:not([hidden])) {
   max-width: calc(100% - 6.6vmin - clamp(96px, 24vmin, 340px));
@@ -1682,6 +1698,11 @@ button:active {
   font-size: clamp(14px, 2.6vmin, 38px);
   font-weight: 700;
   line-height: 1.25;
+}
+/* what to press looks like a button, in the same cream as the clock */
+.pane .act {
+  background: var(--cream);
+  color: var(--ink);
 }
 /* a penalty is the one thing nobody should miss */
 .pane .note.bad {
@@ -1759,7 +1780,7 @@ button:active {
 .pane.short .side:has(+ canvas:not([hidden])) {
   max-width: calc(100% - 6.6vmin - clamp(76px, 15vmin, 220px));
 }
-.pane.short .side {
+.pane.short .tell {
   gap: 0.7vmin;
 }
 .pane.short .card {
