@@ -891,6 +891,20 @@ button:active {
 #stabs {
   justify-self: start;
 }
+/* on a phone the names take two lines, and leave room for the close button */
+@media (max-width: 480px), (max-height: 520px) {
+  .panel #stabs button {
+    flex: 1 0 min-content;
+    padding: 4px 6px;
+    font-size: 14px;
+    line-height: 1.15;
+  }
+}
+@media (max-width: 480px) {
+  #stabs {
+    margin-right: 54px;
+  }
+}
 #sneed {
   margin-top: 8px;
   font-weight: 700;

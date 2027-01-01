@@ -354,29 +354,38 @@ test('the lessons, the rules and the leaderboards open', () =>
     }
   }));
 
-test('the advanced lessons are on their own, and only follow the basics on the Advanced level', () =>
+test('the lessons come in three short sections, and the first leads straight into a race', () =>
   open(PHONE, async page => {
-    const through = async () => {
-      await page.click('#school1');
+    const through = async (section: string) => {
+      await page.click(section);
       const seen = [];
-      for (let words = ''; words !== 'Start race' && words !== 'Done';) {
+      for (;;) {
         seen.push(await page.innerText('#sh'));
-        words = await page.innerText('#snext');
-        if (words === 'Next') await page.click('#snext');
+        const words = await page.innerText('#snext');
+        if (words !== 'Next') return { seen, words };
+        await page.click('#snext');
       }
-      return seen;
     };
-    const basics = await through();
-    assert.ok(!basics.includes('Steal their wind'));
-    await page.click('#sadvanced');
-    assert.equal(await page.innerText('#scount'), '1 of 4');
+    await page.click('#school1');
+    assert.equal(await page.locator('#s-play').getAttribute('aria-pressed'), 'true');
+    const play = await through('#s-play');
+    assert.ok(play.seen.length <= 7, 'a new player should be racing after a handful of pages');
+    assert.equal(play.words, 'Start race');
+    const sail = await through('#s-sail');
+    assert.ok(sail.seen.includes('Zigzag towards the wind'));
+    assert.equal(sail.words, 'Start race');
+    const advanced = await through('#s-advanced');
+    assert.ok(advanced.seen.includes('Steal their wind'));
+    assert.equal(advanced.words, 'Done');
     assert.equal(await page.locator('#sneed').isVisible(), true);
     await page.click('#sclose');
     await page.click('[data-level="advanced"]');
-    const all = await through();
-    assert.equal(all.length, basics.length + 4);
-    assert.ok(all.includes('Steal their wind'));
+    await page.click('#school1');
+    assert.equal((await through('#s-advanced')).words, 'Start race');
     assert.equal(await page.locator('#sneed').isVisible(), false);
+    await through('#s-play');
+    await page.click('#snext');
+    await page.locator('#hud').waitFor();
   }));
 
 test('on the Cloudflare site, a finished race shows up for the next visitor', async () => {
