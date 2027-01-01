@@ -79,6 +79,16 @@ export interface Boat extends Point {
   twa: number;
   /** Until when it counts as tacking. */
   tackEnd: number;
+  /** Speed going into this turn through the wind, or 0 once the crew has rolled the boat in it. */
+  tackV: number;
+  /** When the crew last rolled the boat, and the side it was turning onto. */
+  rollT: number;
+  rollTo: number;
+  /** How far the bow was past the wind at that moment, in degrees. Below zero = not there yet. */
+  rollAt: number;
+  /** Speed that roll still has to give, and the most it can bring the boat back up to. */
+  push: number;
+  rollV: number;
   skill: number;
   hold?: boolean;
 
@@ -442,6 +452,8 @@ export type RaceEvent =
   | { type: 'bump'; a: Boat; b: Boat; fault: Boat | null; rule: Rule; hard: boolean; shut: number }
   | { type: 'cut'; b: Boat; o: Boat; rule: Rule }
   | { type: 'again'; b: Boat; o: Boat }
+  /** rollAt on the boat says how well it went. */
+  | { type: 'roll'; b: Boat }
   | { type: 'duck'; b: Boat; d: Duck }
   | { type: 'splash'; b: Boat; p: Boarder; more: boolean }
   | { type: 'jimothy'; b: Boat; p: Boarder }
@@ -564,6 +576,11 @@ export interface Race {
   price(b: Boat): number;
   bribe(b: Boat): boolean;
   apologise(b: Boat): void;
+  /** Turning through the wind, and the crew hasn't rolled the boat yet. */
+  canRoll(b: Boat): boolean;
+  /** A roll right now would be perfect. */
+  rollNow(b: Boat): boolean;
+  roll(b: Boat): boolean;
 }
 
 export interface Tuning {
@@ -591,6 +608,7 @@ export interface Tuning {
   crate: number;
   grab: number;
   kite: number;
+  roll: number;
   mend: number;
 }
 

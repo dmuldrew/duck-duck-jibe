@@ -85,6 +85,7 @@ const T: Tuning = {
   crate: 3,
   grab: 4.5,
   kite: 0.3,
+  roll: 1.2, // speed that a well-timed roll tack gives back, in m/s
   mend: 20,
 };
 const COURSE: Course = {
@@ -156,6 +157,9 @@ function trimPower(boom: number, deg: number) {
   return e > 0 ? clamp(1 - (e / 32) ** 2, 0.12, 1) : clamp(1 - (e / 62) ** 2 * 0.75, 0.42, 1);
 }
 
+/** How well a roll tack goes, from 0 to 1, with the bow this many degrees past the wind. A little kinder after the wind than before, because a TV shows things late. */
+const rollWorth = (past: number) => clamp(1 - (past < 0 ? -past - 12 : past - 16) / 14, 0, 1);
+
 function create(opt: RaceOptions = {}): Race {
   const R = rng(opt.seed ?? 1);
   const G = rng((opt.seed ?? 1) + 7919); // the goose rolls its own dice, so it doesn't change the rest of the race
@@ -202,6 +206,12 @@ function create(opt: RaceOptions = {}): Race {
     cool: 0,
     aground: 0,
     tackEnd: -99,
+    tackV: 0,
+    rollT: -99,
+    rollTo: 1,
+    rollAt: 0,
+    push: 0,
+    rollV: 0,
     wind: T.wind,
     twa: 44,
     skill: 1,
@@ -786,6 +796,23 @@ function create(opt: RaceOptions = {}): Race {
     }
     return 1 + T.kite * b.fill - (b.twa < 94 ? 0.4 * b.kite : 0);
   }
+  // Roll tack: the crew rocks the boat as it turns through the wind, which pushes it along. Best with the bow straight into the wind.
+  const pastWind = (b: Boat) => (wrap(b.h - S.windDir) / D) * Math.sign(b.rate); // degrees the bow has turned past the wind, below zero before
+  S.canRoll = b =>
+    b.tackV > 1 &&
+    b.twa < T.noGo &&
+    Math.abs(b.rate) > 12 * D &&
+    (pastWind(b) < 0 || S.t < b.tackEnd) &&
+    !(b.owe > 0 || b.finish || b.hold || b.part || b.flat > 0 || b.kite > 0 || b.wet > 0);
+  S.rollNow = b => S.canRoll(b) && rollWorth(pastWind(b)) === 1;
+  S.roll = b => {
+    if (!S.canRoll(b)) return false;
+    const at = pastWind(b);
+    const push = rollWorth(at) * T.roll;
+    Object.assign(b, { push, rollT: S.t, rollTo: Math.sign(b.rate), rollAt: at, rollV: b.tackV, tackV: 0 }); // one go for each turn
+    emit('roll', { b });
+    return true;
+  };
   function crew(b: Boat) {
     // when the computer boats put it up and take it down
     const leg = b.leg % 3;
@@ -1031,13 +1058,23 @@ function create(opt: RaceOptions = {}): Race {
       Math.min(1, dt * 5);
     b.h = wrap(b.h + b.rate * dt);
     b.v *= 1 - Math.min(0.9, Math.abs(b.rate) * T.turnDrag * dt);
+    if (deg >= T.noGo) b.tackV = b.v;
+    if (b.push > 0) {
+      // Real racing rules let the crew roll the boat as long as it comes out no faster than it went in, so that's the limit here
+      const k = b.side === b.rollTo ? clamp(b.rollV - b.v, 0, Math.min(b.push, 2.5 * dt)) : 0;
+      b.v += k;
+      b.push = S.t > b.rollT + 2.5 || b.owe > 0 ? 0 : b.push - k;
+    }
     const px = b.x;
     const pz = b.z;
     b.x += Math.sin(b.h) * b.v * dt;
     b.z -= Math.cos(b.h) * b.v * dt;
     const lean =
       deg < 20 ? 0 : clamp(Math.sin(clamp(deg, 0, 180) * D) * b.wind * 1.9 * b.power * clamp(b.v / 3, 0.3, 1), 0, 27);
-    b.heel += ((b.flat > 0.7 ? 72 : lean + b.tip * 28) * b.side - b.heel) * Math.min(1, dt * (b.flat > 0 ? 5 : 2.5));
+    const rocked = S.t - b.rollT; // over onto the new side, then the crew climbs across and pulls it flat
+    if (rocked < 1.3 && !b.flat) b.heel += (b.rollTo * (rocked < 0.6 ? 34 : -4) - b.heel) * Math.min(1, dt * 6);
+    else
+      b.heel += ((b.flat > 0.7 ? 72 : lean + b.tip * 28) * b.side - b.heel) * Math.min(1, dt * (b.flat > 0 ? 5 : 2.5));
 
     const r = Math.hypot(b.x, b.z - 10);
     const bank = edge(b.x, b.z);
@@ -1938,4 +1975,21 @@ function create(opt: RaceOptions = {}): Race {
   };
   return S;
 }
-export { create, edge, EDGE, polar, bestBoom, trimPower, shore, wrap, clamp, rng, T, COURSE, LANE, FLEET, D };
+export {
+  create,
+  edge,
+  EDGE,
+  polar,
+  bestBoom,
+  trimPower,
+  rollWorth,
+  shore,
+  wrap,
+  clamp,
+  rng,
+  T,
+  COURSE,
+  LANE,
+  FLEET,
+  D,
+};

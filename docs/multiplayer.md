@@ -86,7 +86,7 @@ On a TV, the snow and the ghost look different from each view, so `look` in `src
 
 ## A phone as the controller
 
-In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has four big pads that never move, so nobody has to look at it: steer and ease the sail at the bottom, where thumbs rest, and sorry (or a beer) and the spinnaker above them.
+In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has four big pads that never move, so nobody has to look at it: steer and ease the sail at the bottom, where thumbs rest, and sorry (or a beer) and the spinnaker above them. While the boat turns through the wind, the spinnaker pad rolls it instead, and the phone buzzes when the moment is right if it can.
 
 The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. The TV makes the sound and the phone stays quiet.
 

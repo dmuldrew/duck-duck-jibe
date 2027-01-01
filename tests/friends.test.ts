@@ -1,6 +1,7 @@
 // Races with friends: a room and two players, joined by a pretend network with a delay. No real clock, so it runs fast.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { rolled } from '../src/helm.ts';
 import { create, wrap } from '../src/sim.ts';
 import { createSync, dressCrew, dressPeople } from '../src/sync.ts';
 import type { Sync } from '../src/sync.ts';
@@ -156,6 +157,19 @@ test('both devices agree with the server about the whole race', () => {
   assert.equal(a.events.filter(e => e.type === 'gun').length, 1);
   assert.equal(a.events.filter(e => e.type === 'finish' && e.b.you).length, 1);
   assert.equal(a.events.length, b.events.length);
+});
+
+test('a roll tack timed on your own device counts as just as good on the server', () => {
+  const { run, a, b } = start(80, 40);
+  a.steer = (me, sync, now) => {
+    helm(me, sync, now, 0);
+    if (sync.S.rollNow(me)) sync.act(DO.roll);
+  };
+  run(90, [a, b]);
+  const mine = a.events.filter(e => e.type === 'roll' && e.b.you).length;
+  assert.ok(mine >= 2, `${mine} rolls`);
+  assert.equal(rolled(a.sync.me), 'Perfect roll tack!');
+  assert.equal(b.events.filter(e => e.type === 'roll').length, mine);
 });
 
 test('a boat sails itself while its player is away, and comes back with them', () => {

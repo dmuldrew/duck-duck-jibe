@@ -89,6 +89,34 @@ test('the beer button counts down, then goes quiet when the spin starts but stil
     await page.waitForFunction(() => window.duck.S.boats[0].owe === 0);
   }));
 
+for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
+  test(`the spinnaker button rolls the boat during a turn through the wind, on a ${name}`, () =>
+    open(size, async page => {
+      await page.click('#start');
+      await page.locator('#hud').waitFor();
+      await page.evaluate(() => {
+        const { S } = window.duck;
+        for (const b of S.boats.slice(1)) b.finish = 1;
+        for (const p of S.boarders) p.cool = 1e9;
+        S.ducks.length = 0;
+        S.t = 30;
+        S.plane.t = S.puff.next = 1e9;
+        Object.assign(S.boats[0], { started: true, x: -40, z: 20, h: S.windDir - 0.8, v: 4, side: -1 });
+        // pressed from inside the page, because the right moment is short
+        const kite = document.querySelector<HTMLButtonElement>('#kite')!;
+        const look = () => {
+          if (!kite.hidden && kite.textContent === 'Roll now!') kite.click();
+          else requestAnimationFrame(look);
+        };
+        look();
+      });
+      await page.keyboard.down('d');
+      await page.waitForFunction(() => window.duck.S.boats[0].rollT > 0);
+      await page.keyboard.up('d');
+      const at = await page.evaluate(() => window.duck.S.boats[0].rollAt); // the words only stay up for three seconds
+      assert.ok(at >= -12 && at <= 16, `rolled ${at} degrees past the wind`);
+    }));
+
 test('a game controller starts a race, sails, pauses and carries on', () =>
   open(DESK, async page => {
     await fakePads(page);

@@ -20,7 +20,7 @@ import type {
 
 /** Moves in one step, 60 to a second: when, tiller, sail, 1 = easing + 2 = auto trim, and something done on that step (see DO). */
 export type Move = [tick: number, rudder: number, sheet: number, flags: number, act: number];
-export const DO = { none: 0, sorry: 1, bribe: 2, hoist: 3, drop: 4 } as const;
+export const DO = { none: 0, sorry: 1, bribe: 2, hoist: 3, drop: 4, roll: 6 } as const;
 export type Act = (typeof DO)[keyof typeof DO];
 
 /** From the player's device to the room. */
@@ -69,6 +69,7 @@ export const WATCHERS = 4;
 // Everything that changes during a race and that the other end can't work out for itself.
 const BOAT = [
   ...(['x', 'z', 'h', 'v', 'rudder', 'rate', 'boom', 'side', 'heel', 'power', 'sheet', 'auto', 'wind', 'twa'] as const),
+  ...(['tackV', 'rollT', 'rollTo', 'rollAt', 'push', 'rollV'] as const),
   ...(['robot', 'tackEnd', 'hold', 'started', 'below', 'leg', 'crossed', 'finish', 'place', 'owe', 'spun'] as const),
   ...([
     'still',
@@ -212,6 +213,7 @@ export function play(S: Race, b: Boat, [, rudder, sheet, flags, act]: Move) {
   if (act === DO.bribe) S.bribe(b);
   if (act === DO.hoist) S.hoist(b, true);
   if (act === DO.drop) S.hoist(b, false);
+  if (act === DO.roll) S.roll(b);
 }
 /** Lets a boat sail itself when nobody is steering it. */
 export function letGo(S: Race, b: Boat) {
