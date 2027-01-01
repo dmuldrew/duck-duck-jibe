@@ -582,7 +582,6 @@ interface WorldTools extends Stage {
   /** The visitor asked for less movement. */
   calm: boolean;
   /** Where the camera is. */
-  eye: () => pc.Vec3;
   /** A firework went off this far away. */
   boom: (metres: number) => void;
   /** Lights up the sky and the shore. */
@@ -592,6 +591,8 @@ interface VisitorTools extends WorldTools {
   home: pc.Entity;
   put: (solid: Solid, m: pc.Material, parent?: pc.Entity) => Model;
   glow: (x: number, y: number, z: number, r: number, col: Colour, n?: number) => void;
+  /** Called with each camera's place before it draws, for things that look different from each. */
+  views: ((eye: number[]) => void)[];
 }
 interface Burst {
   e: Model;
@@ -1111,9 +1112,11 @@ function world(night: Night, ctx: WorldTools) {
       [1, 0.3, 0.3],
     ],
   ];
+  /** A split screen shows more than one player's boat, and celebrates as soon as one is home. */
+  const won = (S: Race) => S.boats.some(b => b.you && b.finish);
   function fireworks(dt: number, S: Race, eye: pc.Vec3, yaw: number) {
     const g = S.guest;
-    const on = (g?.kind === 'show' && g.show > 0) || S.boats[0].finish > 0;
+    const on = (g?.kind === 'show' && g.show > 0) || won(S);
     wait -= dt;
     flash = Math.max(0, flash - dt * 1.4);
     if (on && wait < 0) {
@@ -1188,17 +1191,20 @@ function world(night: Night, ctx: WorldTools) {
         })
       : [];
 
-  const guest = visitor(id, { ...ctx, home, put, glow });
+  let fallT = 0;
+  const views: VisitorTools['views'] = [];
+  if (fall) views.push(eye => fall!.m.setParameter('uAt', [...eye, fallT]));
+  const guest = visitor(id, { ...ctx, home, put, glow, views });
   return {
     draw(dt: number, time: number, S: Race, eye: pc.Vec3, yaw: number) {
       if (fall) {
         if (fall.kind) {
           const g = S.guest;
-          const want = (g?.kind === 'show' && g.show > 0 && g.year) || S.boats[0].finish ? 1 : 0;
+          const want = (g?.kind === 'show' && g.show > 0 && g.year) || won(S) ? 1 : 0;
           fall.k = clamp(fall.k + (want ? dt : -dt) * 0.8, 0, 1);
         }
         fall.e.enabled = fall.k > 0;
-        fall.m.setParameter('uAt', [eye.x, eye.y, eye.z, calm ? 3 : time % 900]);
+        fallT = calm ? 3 : time % 900;
         fall.m.setParameter('uFall', [
           fall.kind ? 2.2 : 1.9,
           -Math.sin(S.windDir) * 1.4,
@@ -1208,8 +1214,9 @@ function world(night: Night, ctx: WorldTools) {
         fall.m.setParameter('uShow', fall.k);
       }
       if (bursts.length) fireworks(dt, S, eye, yaw);
-      const y = S.boats[0];
-      for (const b of bats) {
+      const yours = S.boats.filter(b => b.you);
+      for (const [i, b] of bats.entries()) {
+        const y = yours[i % yours.length] ?? S.boats[0];
         const a = b.a + (calm ? 0 : time * 0.32 * b.k);
         const x = y.x + Math.sin(a) * b.r;
         const z = y.z - Math.cos(a) * b.r;
@@ -1217,7 +1224,11 @@ function world(night: Night, ctx: WorldTools) {
         b.e.setEulerAngles(0, -(a + (Math.PI / 2) * b.k) / D, 0);
         b.w.forEach((w, k) => w.setLocalEulerAngles(0, 0, (k ? -1 : 1) * Math.sin((calm ? 0 : time * 17) + b.a) * 40));
       }
-      if (guest && S.guest) guest(dt, time, S);
+      if (guest && S.guest && S.night === id) guest(dt, time, S); // the race may be over, and dressed for the next one
+    },
+    /** Call it before each camera draws. */
+    look(eye: number[]) {
+      for (const f of views) f(eye);
     },
     end() {
       home.destroy();
@@ -1661,6 +1672,7 @@ function visitor(id: NightId, ctx: VisitorTools) {
     eyes.ball(-0.4, 2.64, 1.55, 0.1, 0.13, 0.08, [20, 40, 36], 6);
     const ey = put(eyes, bright, e);
     e.setLocalScale(1.15, 1.15, 1.15);
+    ctx.views.push(eye => m.setParameter('uEye', eye));
     const quit = home.destroy.bind(home);
     home.destroy = () => {
       quit();
@@ -1674,8 +1686,6 @@ function visitor(id: NightId, ctx: VisitorTools) {
       e.setPosition(g.x, 0.4 + (calm ? 0 : Math.sin(time * 1.7) * 0.3), g.z);
       e.setEulerAngles(0, -g.h / D, calm ? 0 : Math.sin(time * 1.1) * 7);
       m.setParameter('uGhost', [g.fade, calm ? 0 : time, 0, 0]);
-      const c = ctx.eye();
-      m.setParameter('uEye', [c.x, c.y, c.z]);
     };
   }
   if (id === 'holiday') {

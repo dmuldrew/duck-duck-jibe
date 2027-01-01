@@ -36,8 +36,10 @@
         ><p id="wpair" hidden
           >Joy-Cons: press L and R together to play as one. To share them, turn each one sideways with its rail up, and
           press SL and SR on it.</p
-        ><div id="wstart" class="row" hidden
-          ><button class="go" id="wgo">Start race</button><button class="go" id="wfowl">Fowl Play</button></div
+        ><div id="wrow" class="row" hidden
+          ><div id="wstart" class="row" hidden
+            ><button class="go" id="wgo">Start race</button><button class="go" id="wfowl">Fowl Play</button></div
+          ><button id="wnight" class="pick"><small>Race night</small><b id="wnight0"></b></button></div
         ><button class="go" id="wnew" autofocus>New game</button
         ><button id="wsound" aria-pressed="true" hidden>Sound on</button
         ><form id="wform" class="row"
@@ -54,6 +56,12 @@
         ></div
       ></div
     >
+    <div id="nights" class="sheet" hidden
+      ><div class="panel" role="dialog" aria-labelledby="nh"
+        ><div id="nhead"><h2 id="nh">Pick a race night</h2><button id="nback">Back</button></div
+        ><h3>Theme nights</h3><div id="themes" class="grid"></div><h3>Special events</h3
+        ><div id="events" class="grid"></div></div
+    ></div>
     <div id="wait"
       ><div><h1>Duck, Duck, Jibe</h1><p id="why">Rigging the boats</p></div></div
     >

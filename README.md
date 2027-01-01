@@ -111,7 +111,9 @@ Play with up to three friends, or on a TV with your phones as the controllers. T
 - **Game controllers on the TV.** Pair up to four with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed. [Joy-Cons](#joy-cons-on-the-tv) join in their own way.
 - **Join with a code.** Type the six letters from a friend or a TV.
 
-The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. These games are always on the Classic sunset night, and their scores don't go on the leaderboards.
+The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. Their scores don't go on the leaderboards.
+
+Every [race night](#pick-a-race-night) works here too. Tap "Race night" before you start, on a phone or on the TV, and everyone gets the same costumes, scenery, music and surprise. A new game starts on the night picked on your start screen, and "Play again" keeps it. The flamingo, Neptune and the ghost boat visit each player in turn.
 
 Each home network can keep these games open for six hours a day in total. The time counts for whoever sets a game up, so joining a friend's game somewhere else is free.
 
