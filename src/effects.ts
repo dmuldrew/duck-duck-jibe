@@ -1,6 +1,7 @@
 // Short sounds, made on the spot. The game uses them, and so does a TV that people play on.
 import type { Quack } from './quack.ts';
-import type { RaceEvent } from './types.ts';
+import { rollWorth } from './sim.ts';
+import type { Boat, RaceEvent } from './types.ts';
 
 export interface Speaker {
   ac: AudioContext;
@@ -137,6 +138,11 @@ export function createEffects(speaker: () => Speaker | null) {
       tone(900, 90, 0.5, 'sine', 0.5);
     }
   }
+  /** A roll tack: a slosh, and a chime if it was timed well. */
+  function roll(b: Boat) {
+    tone(240, 90, 0.35, 'sine', 0.4);
+    if (rollWorth(b.rollAt) === 1) tone(620, 930, 0.22, 'triangle', 0.45, 0.12);
+  }
   /** The sounds for what happens to somebody's boat, for a screen that has no words of its own to go with them. d = how far off a visitor is. */
   function cue(e: RaceEvent, d: number) {
     if (e.type === 'tick') return tone(700, 690, 0.1, 'sine', 0.4);
@@ -150,6 +156,7 @@ export function createEffects(speaker: () => Speaker | null) {
     if (!('b' in e)) return;
     if (e.type === 'puff') tone(300, 520, 0.5, 'sine', 0.25);
     if (e.type === 'flat') tone(700, 60, 0.7, 'sawtooth', 0.35, 0, 700);
+    if (e.type === 'roll') roll(e.b);
     if (e.type === 'hoist') tone(200, 620, 0.7, 'sine', 0.3);
     if (e.type === 'drop') tone(520, 180, 0.5, 'sine', 0.25);
     if (e.type === 'full') tone(110, 70, 0.22, 'triangle', 0.7);
@@ -176,5 +183,5 @@ export function createEffects(speaker: () => Speaker | null) {
     if (e.type === 'cleared') tone(600, 900, 0.25, 'triangle', 0.5);
     if (e.type === 'aground') tone(120, 60, 0.22, 'triangle', 0.8);
   }
-  return { tone, glug, wham, quack, honk, horn, thud, firework, surprise, cue };
+  return { tone, roll, glug, wham, quack, honk, horn, thud, firework, surprise, cue };
 }

@@ -776,6 +776,10 @@ button:active {
   background: var(--red);
   color: #fff;
 }
+#kite.ripe {
+  background: #1f7a4d;
+  color: #fff;
+}
 #kite:disabled {
   opacity: 0.75;
 }

@@ -158,6 +158,7 @@ export function jolt(e: RaceEvent, b: Boat) {
     boing: 0.5,
     jimothy: 0.4,
     puff: 0.25,
+    roll: 0.25,
   };
   return felt[e.type] ?? 0;
 }

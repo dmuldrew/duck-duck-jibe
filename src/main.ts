@@ -25,6 +25,7 @@ import {
   watchPage,
 } from './friends.ts';
 import type { Link } from './friends.ts';
+import { rolled } from './helm.ts';
 import { three } from './leaders.ts';
 import { createMusic } from './music.ts';
 import type { Music } from './music.ts';
@@ -233,9 +234,17 @@ const master = () => {
   wake(false);
   return ac;
 };
-const { tone, glug, wham, quack, honk, horn, firework, surprise } = createEffects(() =>
-  ac ? { ac, out, birds } : null,
-);
+const {
+  tone,
+  roll: slosh,
+  glug,
+  wham,
+  quack,
+  honk,
+  horn,
+  firework,
+  surprise,
+} = createEffects(() => (ac ? { ac, out, birds } : null));
 const setMusic = (v: boolean) => {
   musicOn = v;
   store.set('duck-music', v ? '1' : '0');
@@ -928,6 +937,10 @@ function deal(e: RaceEvent) {
       4,
     );
   }
+  if (e.type === 'roll') {
+    slosh(b);
+    return say(rolled(b), 3);
+  }
   if (e.type === 'hoist') {
     tone(200, 620, 0.7, 'sine', 0.3);
     return;
@@ -1081,6 +1094,7 @@ function tease() {
     return 'Paddle boarder ahead! They look far too dry.';
   if (S.ducks.some(by)) return 'Duck ahead! Steer clear, or lose 3 points.';
   if (me.wet) return 'Hauling the soggy spinnaker back in.';
+  if (S.canRoll(me)) return 'Roll the boat as it points straight into the wind.';
   if (rel < 33) return 'Pointing into the wind. Turn until the sail fills.';
   if (!me.auto && me.power < 0.72)
     return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
@@ -1134,17 +1148,18 @@ function coach() {
       return me.leg % 3 ? 'Drop the spinnaker before the bottom buoy.' : 'Upwind leg next. Drop the spinnaker.';
   }
   if (lost) return wayBack();
+  if (S.canRoll(me)) return 'Roll the boat as it points straight into the wind.';
   if (rel < 33) return 'Pointing into the wind. Turn until the sail fills.';
   if (!me.auto && me.power < 0.72)
     return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
   if (!me.started && S.t > 0)
     return me.z < COURSE.line.z ? 'Go back below the line, then cross it.' : 'Cross the start line.';
-  if (thief(me)) return air();
   const m = S.target(me);
   const rb = Math.abs(wrap(Math.atan2(m.x - me.x, me.z - m.z) - S.windDir)) / D;
   const off = Math.abs(wrap(Math.atan2(m.x - me.x, me.z - m.z) - me.h)) / D;
   if (m.out && Math.hypot(m.x - me.x, m.z - me.z) < 30 && off < 100)
     return `Follow the orange arrow. Keep the ${m.name} on your left.`;
+  if (thief(me)) return air(); // near a buoy, getting round it comes first
   if (rb < 40 && off > 72) return 'Time to turn through the wind for the other zigzag.';
   if (shouldTack(S, me, swing)) return TACK;
   if (victim(S, me)) return air();
@@ -1237,6 +1252,9 @@ const sorry = () => act(DO.sorry, () => S.apologise(me));
 const bribe = () => act(DO.bribe, () => S.bribe(me));
 const hoist = () => act(me.kiteOn ? DO.drop : DO.hoist, () => S.hoist(me, !me.kiteOn));
 const toss = () => act(DO.bread, () => S.toss(me));
+const roll = () => act(DO.roll, () => S.roll(me));
+/** One button: the spinnaker can't go up while the boat turns through the wind, so then it rolls the boat. */
+const kite = () => (S.canRoll(me) ? roll() : hoist());
 let autoSpin = store.get('duck-spin') !== '0';
 const setSpin = (v: boolean) => {
   autoSpin = v;
@@ -1263,7 +1281,7 @@ let gamepad: Pad | null = null;
 /** The last thing touched was a controller, so the words should be about that. */
 let padded = false;
 const PADHOW =
-  'Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry, gives a beer or throws bread, and the top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim.';
+  'Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry, gives a beer or throws bread. The top one is for the spinnaker, and rolls the boat as you turn through the wind. The right stick trims, and pressing it brings back auto trim.';
 const padSay = (t: string) => {
   for (const id of ['padsay1', 'padsay2']) {
     text(id, t);
@@ -1316,7 +1334,7 @@ function handlePads(dt: number) {
   if (hit.has('pause')) return pause(true);
   if (hit.has('view')) scene.setView(scene.view + 1);
   if (hit.has('auto')) setAuto(!me.auto);
-  if (hit.has('kite') && canKite()) hoist();
+  if (hit.has('kite') && canKite()) kite();
   if (hit.has('sorry')) {
     const j = amends();
     if (j === 'sorry') sorry();
@@ -1638,7 +1656,7 @@ const pad = (id: string, words: string, on: boolean) => {
   if (label.textContent !== words) {
     // a countdown ticking over is still the same button
     const same = uncounted(label.textContent!) === uncounted(words);
-    if (!same && !words.startsWith('Sorry') && !words.startsWith('So ')) changed[id] = performance.now();
+    if (!same && !/^(Sorry|So |Roll)/.test(words)) changed[id] = performance.now();
     label.textContent = words;
   }
   $(id).classList.toggle('on', on);
@@ -1893,12 +1911,15 @@ addEventListener('keydown', e => {
   input.keys[k] = true;
   if (mode === 'race' && !e.repeat) {
     if (k === 'b') bribe();
-    if (k === 'k') hoist();
+    if (k === 'k') kite();
     if (k === 'f') toss();
   }
   if (/^arrow| /.test(k)) e.preventDefault();
   if (e.repeat) return;
-  if (k === ' ') apologise();
+  if (k === ' ') {
+    if (mode === 'race' && S.canRoll(me)) roll();
+    else apologise();
+  }
   if (k === 'c') $('view').click();
   if (k === 'r') scene.ahead();
   if (k === 'm') $('hush').click();
@@ -2047,8 +2068,9 @@ function readouts() {
 let coast: [x: number, z: number][] | null = null;
 let shownBeer = -1;
 let flapAt = 0;
+let wasRipe = false;
 $('bribe').onclick = bribe;
-$('kite').onclick = hoist;
+$('kite').onclick = kite;
 $('bread').onclick = toss;
 
 function map() {
@@ -2527,12 +2549,31 @@ function hud(dt: number) {
   else if (near && me.ease > 0.5 && me.puff > 0.5) n = 'Good. Keep it eased until the gust passes.';
   show('ease', near && me.auto);
   {
-    const k = me.kiteOn || me.kite > 0 || me.wet > 0 || (S.canHoist(me) && me.leg % 3 > 0 && me.leg < 3 * S.T.laps);
+    const turning = S.canRoll(me);
+    const ripe = S.rollNow(me);
+    if (ripe && !wasRipe && remote) buzz(60); // now!
+    wasRipe = ripe;
+    const k =
+      turning || me.kiteOn || me.kite > 0 || me.wet > 0 || (S.canHoist(me) && me.leg % 3 > 0 && me.leg < 3 * S.T.laps);
     show('kite', k);
     show('auto', !(near && me.auto) && !k);
-    text('kite', me.wet ? 'Hauling it in' : me.kiteOn ? 'Drop spinnaker' : me.kite ? 'Coming down' : 'Hoist spinnaker');
+    text(
+      'kite',
+      turning
+        ? ripe
+          ? 'Roll now!'
+          : 'Roll'
+        : me.wet
+          ? 'Hauling it in'
+          : me.kiteOn
+            ? 'Drop spinnaker'
+            : me.kite
+              ? 'Coming down'
+              : 'Hoist spinnaker',
+    );
     $<HTMLButtonElement>('kite').disabled = !!me.wet;
-    $('kite').classList.toggle('up', me.kiteOn);
+    $('kite').classList.toggle('up', me.kiteOn || (turning && !ripe));
+    $('kite').classList.toggle('ripe', ripe);
     $('kite').classList.toggle(
       'alarm',
       strain || (me.kiteOn && me.leg % 3 === 2 && Math.hypot(COURSE.marks[2].x - me.x, COURSE.marks[2].z - me.z) < 48),

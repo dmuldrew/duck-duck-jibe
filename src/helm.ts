@@ -3,7 +3,7 @@
 import { TACK, shift, shouldTack } from './dial.ts';
 import type { Grip, Press } from './pad.ts';
 import { createPenance } from './penance.ts';
-import { COURSE, bestBoom, clamp } from './sim.ts';
+import { COURSE, bestBoom, clamp, rollWorth } from './sim.ts';
 import type { Boat, Race } from './types.ts';
 import { DO } from './wire.ts';
 import type { Act, Move } from './wire.ts';
@@ -32,7 +32,7 @@ export function createHelm() {
         else if (!b.sorry) act = DO.sorry;
         else if (b.beer && penance.settled()) act = DO.bribe;
       }
-      if (pad.hit.has('kite') && !b.owe) act = b.kiteOn ? DO.drop : DO.hoist;
+      if (pad.hit.has('kite') && !b.owe) act = S.canRoll(b) ? DO.roll : b.kiteOn ? DO.drop : DO.hoist;
       const three = (v: number) => Math.round(v * 1000) / 1000;
       return [0, three(rudder), three(sheet), (pad.ease ? 1 : 0) + (auto ? 2 : 0), act];
     },
@@ -78,6 +78,14 @@ export const ROBBING = (n: string) => `You're stealing ${n}'s wind. Stay upwind 
 export const victim = (S: Race, b: Boat) =>
   S.boats.filter(o => thief(o) === b).sort((p, q) => q.shade - p.shade)[0] ?? null;
 
+/** How the last roll tack went, and what to do better. */
+export const rolled = (b: Boat) => {
+  const good = rollWorth(b.rollAt);
+  if (good === 1) return 'Perfect roll tack!';
+  const next = b.rollAt < 0 ? 'wait until you point straight into the wind' : 'roll a moment sooner';
+  return `${good ? 'Good roll' : b.rollAt < 0 ? 'Too early' : 'Too late'}. Next time, ${next}.`;
+};
+
 /** What this player should know, and what to do about it. */
 export function advice(S: Race, b: Boat, sideways = false): { t: string; act: string; bad: boolean } {
   const say = (t: string, act = '', bad = false) => ({ t, act, bad });
@@ -109,13 +117,19 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   if (incoming(S, b)) return say('Incoming! Turn out of the red circle.', '', true);
   if (b.strain > 0.3 && b.kite > 0.3) return say('Too close to the wind!', 'Drop spinnaker', true);
   if (near) return say('', 'Hold to ease sail');
+  if (S.canRoll(b))
+    return S.rollNow(b) ? say('', 'Top button: roll now!') : say('Turning through the wind. Get ready to roll.');
+  if (S.t < b.rollT + 2.5) return say(rolled(b));
   if (b.twa < 33) return say('Pointing into the wind. Turn until the sail fills.');
   if (!b.auto && b.power < 0.72)
     return say(b.boom > bestBoom(b.twa) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.');
   const t = news(S, b);
   const o = S.t > 0 ? thief(b) : null;
   const v = S.t > 0 ? victim(S, b) : null;
-  const air = o ? ROBBED(o.name) : v ? ROBBING(v.name) : '';
+  const at = S.target(b);
+  // near a buoy, turning out of the calm water could mean missing it, or hitting a boat that is leaving room
+  const busy = !S.free && !!at.out && Math.hypot(at.x - b.x, at.z - b.z) < 30;
+  const air = busy ? '' : o ? ROBBED(o.name) : v ? ROBBING(v.name) : '';
   if (t || S.free) return say(t || air);
   const thrown = S.slices.find(s => s.left && s.by && S.t < s.at + 4 && Math.hypot(s.x - b.x, s.z - b.z) < 70);
   if (thrown)

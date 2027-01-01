@@ -148,6 +148,21 @@ const pages = [
       label(242, 160, 'Buoy closer'),
   },
   {
+    h: 'Roll the boat as you turn',
+    p: 'Turning through the wind costs speed. To win some back, tap "Roll now!" or press Space just as your boat points straight into the wind. Your crew rocks the boat, the sail fans the air and you glide out faster. You get one try each turn.',
+    q: 'In real racing you may not come out faster than you went in. Somebody wrote a rule about wiggling.',
+    a:
+      wind(28, 18) +
+      line('M124 144L150 118Q172 94 158 66L128 32', C, 4, '2 10') +
+      boat(122, 146, 45, 9, C, 0.85) +
+      boat(166, 88, 0, 0, Y, 1.1) +
+      boat(126, 30, -45, -9, C, 0.85) +
+      line('M143 76Q136 90 143 104M134 72Q125 90 134 108M189 76Q196 90 189 104M198 72Q207 90 198 108', Y, 4) +
+      label(216, 95, 'Roll now!', Y, 'start') +
+      label(148, 158, 'Start turning', C, 'start') +
+      label(150, 28, 'Glide out', C, 'start'),
+  },
+  {
     h: 'Trim: sail in or sail out',
     p: 'Pull the sail in when you sail near the wind, and let it out as you turn away. Auto trim does this for you. To do it yourself, turn it off or press W or up for out, S or down for in. Keep the slider on the yellow mark and you go slightly faster than auto. If the sail on your dial turns red, move it to the yellow line.',
     q: 'Auto trim is for sailors holding a sandwich. I respect that.',

@@ -317,6 +317,23 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await tv.waitForFunction(() => window.duck.S.boats[0].auto);
     await says('Auto trim on');
 
+    // The spinnaker pad rolls the boat as it turns through the wind, pressed from inside the page because the right moment is short
+    await bo.mouse.move(x, y);
+    await bo.mouse.down();
+    await bo.mouse.move(x - 40, y, { steps: 4 });
+    await bo.waitForFunction(() => window.duck.S.boats[0].twa > 55 && window.duck.S.boats[0].v > 2.5);
+    await bo.evaluate(() => {
+      const kite = document.querySelector('#rkite')!;
+      const look = () => {
+        if (kite.textContent === 'Roll now!') kite.dispatchEvent(new PointerEvent('pointerdown'));
+        else requestAnimationFrame(look);
+      };
+      look();
+    });
+    await bo.mouse.move(x + 100, y, { steps: 4 });
+    await tv.waitForFunction(() => window.duck.S.boats[0].rollT > -50);
+    await bo.mouse.up();
+
     // The lake can come back to the phone
     await bo.click('#rpause');
     await bo.click('#pad2');

@@ -60,6 +60,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
 - To go upwind, sail along the edge of the red wedge on the dial.
 - The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
+- Turning through the wind? Tap "Roll now!" as the boat points straight into it. Your crew rocks the boat and you come out faster.
 - When a strong gust hits, hold "ease sail" until it passes.
 - Steal wind: the water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
@@ -76,6 +77,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 | Auto trim on or off            | T                   |
 | Ease the sail in a gust (hold) | E                   |
 | Spinnaker up or down           | K                   |
+| Roll the boat as you turn      | Space or K          |
 | Say sorry                      | Space               |
 | Bribe the committee            | B                   |
 | Throw bread                    | F                   |
@@ -98,6 +100,7 @@ Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in 
 | Go back to auto trim                          | Press the right stick          |
 | Ease the sail in a gust (hold)                | Any shoulder button or trigger |
 | Spinnaker up or down                          | Top or left button             |
+| Roll the boat as you turn through the wind    | Top or left button             |
 | Say sorry, then give a beer to skip the spins | Bottom or right button         |
 | Throw bread, when you owe nothing             | Bottom or right button         |
 | Choose in menus                               | Bottom or right button         |

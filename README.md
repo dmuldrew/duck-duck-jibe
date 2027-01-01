@@ -59,6 +59,7 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
 - To go upwind, sail along the edge of the red wedge on the dial.
 - The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
+- Turning through the wind? Tap "Roll now!" as the boat points straight into it. Your crew rocks the boat and you come out faster.
 - When a strong gust hits, hold "ease sail" until it passes.
 - Steal wind: the water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
@@ -81,6 +82,7 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 | Auto trim on or off            | T                   |
 | Ease the sail in a gust (hold) | E                   |
 | Spinnaker up or down           | K                   |
+| Roll the boat as you turn      | Space or K          |
 | Say sorry                      | Space               |
 | Bribe the committee            | B                   |
 | Throw bread                    | F                   |
@@ -106,6 +108,7 @@ Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in 
 | Go back to auto trim                          | Press the right stick                      |
 | Ease the sail in a gust (hold)                | Any shoulder button or trigger             |
 | Spinnaker up or down                          | Top or left button                         |
+| Roll the boat as you turn through the wind    | Top or left button                         |
 | Say sorry, then give a beer to skip the spins | Bottom or right button                     |
 | Throw bread, when you owe nothing             | Bottom or right button                     |
 | Choose in menus                               | Bottom or right button                     |
@@ -121,7 +124,7 @@ Play with up to three friends, or on a TV with your phones as the controllers. T
 ![Party mode in three steps: open the watch page on the TV and press New game, scan the code with up to four phones, then start the race and steer by phone](docs/pictures/party-steps.svg)
 
 - **Invite friends.** Send them the link, let them scan the QR code, or read them the six letters. Up to four people can play, each on your own device, and any of you can start a race or three minutes of Fowl Play.
-- **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry, give a beer or throw bread. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here". When the game ends, press "Play again" on any phone or on the TV. Nobody has to scan the code again.
+- **Play on a TV.** Pick this on the TV or laptop itself, or open [the watch page](https://duck-duck-jibe.dmuldrew.workers.dev/watch) there. Then press "New game" and scan the code. One person can race the computer boats, or up to four can play at once, each with a view of their own. Press "Full screen" or F to fill the screen. It works best on a computer with a good graphics chip (GPU). Your phone is the controller: it has four big pads, to steer, ease the sail, set the spinnaker, and say sorry, give a beer or throw bread. The spinnaker pad also rolls the boat as you turn through the wind. The TV tells you what to do, so you never have to look down. It also lists who is ahead. To trim the sail yourself, slide up or down on the ease pad, and double tap it to go back to auto trim. The pad says whether auto trim is on. The wind dial is on the phone too. If you'd rather see the lake on your phone, tap "Show the lake here". When the game ends, press "Play again" on any phone or on the TV. Nobody has to scan the code again.
 - **Game controllers on the TV.** Pair up to four with the computer showing the watch page, press "New game", then press a button on each controller to join. No phones needed. [Joy-Cons](#joy-cons-on-the-tv) join in their own way.
 - **Join with a code.** Type the six letters from a friend or a TV.
 
