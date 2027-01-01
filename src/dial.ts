@@ -22,6 +22,7 @@ export const CREAM = '#fff4dc';
 export const DUCK = '#ffc933';
 export const RED = '#e23d2e';
 export const WIND = '#6fdcf5';
+const GREEN = '#57d08f';
 /** When a boat is trimmed by hand: is the sail costing it more speed than auto trim would? Letting it out in a gust is on purpose, so that doesn't count. was = the last answer, so it doesn't flicker. */
 export const badTrim = (b: Boat, was: boolean) =>
   !b.auto &&
@@ -31,7 +32,24 @@ export const badTrim = (b: Boat, was: boolean) =>
   !(b.puff > 0.3 && b.boom > bestBoom(b.twa)) &&
   trimPower(b.boom, b.twa) < (was ? 0.965 : 0.95);
 
-export function drawDial(canvas: HTMLCanvasElement, S: Race, me: Boat, trimOff: boolean) {
+/** Zigzagging upwind: has the wind swung to let this boat point nearer to the buoy (1), or to push it further away (-1)? 0 when there is little in it, or on any other leg. was = the last answer, so it doesn't flicker. */
+export function shift(S: Race, b: Boat, was: number): number {
+  if (S.free || !b.started || b.finish || b.owe || b.twa < 33 || b.twa > 65) return 0;
+  const m = S.target(b);
+  if (Math.abs(wrap(Math.atan2(m.x - b.x, b.z - m.z) - S.windDir)) > 52 * D) return 0;
+  // The wind swings evenly either side of north. Further round to the side it's coming from is a help.
+  const help = (S.windDir / D) * Math.sign(wrap(S.windDir - b.h));
+  return Math.abs(help) > (was ? 2.5 : 4) ? Math.sign(help) : 0;
+}
+/** The wind is hurting, and this boat is far enough to one side that it needs to turn soon anyway. A turn costs about 3 seconds, so an extra one just for the wind wouldn't pay. */
+export function shouldTack(S: Race, b: Boat, now: number): boolean {
+  const m = S.target(b);
+  const out = (m.x - b.x) * Math.sign(wrap(S.windDir - b.h));
+  return now < 0 && out > 22 && Math.hypot(m.x - b.x, m.z - b.z) > 45;
+}
+export const TACK = 'The wind swung against you. Good time to turn through it.';
+
+export function drawDial(canvas: HTMLCanvasElement, S: Race, me: Boat, trimOff: boolean, swing: number) {
   // your boat points up; blue arrow = wind, red = where you can't sail, orange pointer on the rim = next buoy
   const [g, w] = pen(canvas);
   if (!w) return;
@@ -118,4 +136,17 @@ export function drawDial(canvas: HTMLCanvasElement, S: Race, me: Boat, trimOff: 
   g.fill();
   g.stroke();
   g.restore();
+  if (!swing) return;
+  // a word at the bottom, where the buoy's pointer never is on the way upwind
+  g.fillStyle = swing > 0 ? GREEN : RED;
+  g.strokeStyle = INK;
+  g.beginPath();
+  g.roundRect(c - r * 0.5, c + r * 0.5, r, r * 0.35, r * 0.12);
+  g.fill();
+  g.stroke();
+  g.fillStyle = swing > 0 ? INK : '#fff';
+  g.font = `800 ${r * 0.28}px 'Nunito Sans', sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(swing > 0 ? 'Helps' : 'Hurts', c, c + r * 0.685);
 }

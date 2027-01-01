@@ -24,10 +24,10 @@ const wind = (x: number, y: number) =>
   line(`M${x} ${y}v26`, B, 5) + tip(x, y + 30, 180, B) + label(x + 14, y + 20, 'Wind', B, 'start');
 
 // The wind dial, drawn like the one in the race: w = where the wind comes from, b = way to the buoy, s = sail angle, all in degrees from the bow
-const dial = (x: number, y: number, r: number, w: number, b: number, s: number) => {
+const dial = (x: number, y: number, r: number, w: number, b: number, s: number, word = '') => {
   const at = (d: number, k: number) =>
     `${(Math.sin((d * Math.PI) / 180) * r * k).toFixed(1)} ${(-Math.cos((d * Math.PI) / 180) * r * k).toFixed(1)}`;
-  return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${K}"/><circle r="${r * 0.8}" fill="#24505d"/><path d="M0 0L${at(w - 38, 0.8)}A${r * 0.8} ${r * 0.8} 0 0 1 ${at(w + 38, 0.8)}z" fill="#c8402f"/><path d="M0 ${-r * 0.36}Q${r * 0.2} 0 ${r * 0.12} ${r * 0.4}H${-r * 0.12}Q${-r * 0.2} 0 0 ${-r * 0.36}z" fill="${C}"/><path d="M0 ${-r * 0.1}L${(Math.sin((s * Math.PI) / 180) * r * 0.46).toFixed(1)} ${(Math.cos((s * Math.PI) / 180) * r * 0.46 - r * 0.1).toFixed(1)}" stroke="${K}" stroke-width="${r * 0.06}" stroke-linecap="round"/><path transform="rotate(${w}) scale(${r})" d="M0-.4L-.17-.66H-.07V-.97H.07V-.66H.17z" fill="#6fdcf5" stroke="${K}" stroke-width=".03"/><path transform="rotate(${b}) scale(${r})" d="M0-.99L.17-.7H-.17z" fill="#ff7a2f" stroke="${C}" stroke-width=".035" stroke-linejoin="round"/></g>`;
+  return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${K}"/><circle r="${r * 0.8}" fill="#24505d"/><path d="M0 0L${at(w - 38, 0.8)}A${r * 0.8} ${r * 0.8} 0 0 1 ${at(w + 38, 0.8)}z" fill="#c8402f"/><path d="M0 ${-r * 0.36}Q${r * 0.2} 0 ${r * 0.12} ${r * 0.4}H${-r * 0.12}Q${-r * 0.2} 0 0 ${-r * 0.36}z" fill="${C}"/><path d="M0 ${-r * 0.1}L${(Math.sin((s * Math.PI) / 180) * r * 0.46).toFixed(1)} ${(Math.cos((s * Math.PI) / 180) * r * 0.46 - r * 0.1).toFixed(1)}" stroke="${K}" stroke-width="${r * 0.06}" stroke-linecap="round"/><path transform="rotate(${w}) scale(${r})" d="M0-.4L-.17-.66H-.07V-.97H.07V-.66H.17z" fill="#6fdcf5" stroke="${K}" stroke-width=".03"/><path transform="rotate(${b}) scale(${r})" d="M0-.99L.17-.7H-.17z" fill="#ff7a2f" stroke="${C}" stroke-width=".035" stroke-linejoin="round"/>${word && `<rect x="${-r * 0.5}" y="${r * 0.5}" width="${r}" height="${r * 0.35}" rx="${r * 0.12}" fill="${word === 'Helps' ? G : '#e23d2e'}" stroke="${K}" stroke-width="2"/><text y="${r * 0.78}" fill="${word === 'Helps' ? K : '#fff'}" font-size="${r * 0.28}" font-weight="800" text-anchor="middle">${word}</text>`}</g>`;
 };
 
 const pages = [
@@ -133,6 +133,19 @@ const pages = [
       label(224, 118, 'Zig') +
       label(150, 62, 'Zag', C, 'end') +
       label(118, 110, 'Not here', '#ffb3a8'),
+  },
+  {
+    h: 'Turn when the wind turns on you',
+    p: 'The wind slowly swings from side to side. As you zigzag upwind, your dial says "Helps" when it swings your way, so keep going. When it says "Hurts", make your next turn, because the same wind helps on the other side. Turning slows you down, so don\'t turn for every swing.',
+    q: 'Bad wind is just good wind seen from the wrong side. Bread has no wrong side.',
+    a:
+      dial(78, 76, 58, -45, -57, 12, 'Hurts') +
+      dial(242, 76, 58, 45, 33, -12, 'Helps') +
+      line('M152 76H164', Y, 5) +
+      tip(169, 76, 90, Y) +
+      label(160, 58, 'Turn', Y) +
+      label(78, 160, 'Buoy far left') +
+      label(242, 160, 'Buoy closer'),
   },
   {
     h: 'Trim: sail in or sail out',

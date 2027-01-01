@@ -1,5 +1,6 @@
 // Sails one boat with a controller plugged into the TV. The watch page has no boat of its own, so this works out the steering,
 // the penalties and the words that a player's own device would. The room still holds the true race.
+import { TACK, shift, shouldTack } from './dial.ts';
 import type { Grip, Press } from './pad.ts';
 import { createPenance } from './penance.ts';
 import { COURSE, bestBoom, clamp } from './sim.ts';
@@ -106,6 +107,7 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   if (t || S.free) return say(t);
   if (!b.started && S.t > 0)
     return say(b.z < COURSE.line.z ? 'Go back below the line, then cross it.' : 'Cross the start line.');
+  if (shouldTack(S, b, shift(S, b, 0))) return say(TACK);
   const leg = b.leg % 3;
   const m = COURSE.marks[2];
   if (b.kiteOn && (!leg || (leg === 2 && Math.hypot(m.x - b.x, m.z - b.z) < 48))) return say('', 'Drop spinnaker');

@@ -58,6 +58,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 - Drag the tiller to steer, and drag the water to look around.
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
 - To go upwind, sail along the edge of the red wedge on the dial.
+- The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
 - When a strong gust hits, hold "ease sail" until it passes.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
 

@@ -1,7 +1,7 @@
 // The page for a TV or laptop that everyone looks at: each player's view of the race, all at once. It only watches, so nothing here steers.
 import { points, pts } from './deeds.ts';
 import { createNightCards } from './cards.ts';
-import { badTrim, drawDial } from './dial.ts';
+import { badTrim, drawDial, shift } from './dial.ts';
 import { $ } from './dom.ts';
 import {
   PARTY,
@@ -69,6 +69,8 @@ interface View {
   dial: HTMLCanvasElement;
   /** The sail is badly trimmed. */
   off: boolean;
+  /** The wind is helping (1) or hurting (-1). */
+  swing: number;
   /** What the player should know, and what to press on their phone. */
   note: HTMLElement;
   act: HTMLElement;
@@ -207,7 +209,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
       put(name, boat.name);
       const dial = box.querySelector('canvas')!;
       const [note, act] = ['.note', '.act'].map(q => box.querySelector<HTMLElement>(q)!);
-      return { boat, box, place, name, now, dial, off: false, note, act };
+      return { boat, box, place, name, now, dial, off: false, swing: 0, note, act };
     });
   $('views').replaceChildren(...views.map(v => v.box));
   show('wclock', true);
@@ -597,7 +599,10 @@ scene.app.on('update', (raw: number) => {
   scene.draw(dt);
   for (const v of views) {
     v.dial.hidden = !crew?.tv || !!v.boat.finish;
-    if (!v.dial.hidden) drawDial(v.dial, S, v.boat, (v.off = badTrim(v.boat, v.off)));
+    if (v.dial.hidden) continue;
+    v.off = badTrim(v.boat, v.off);
+    v.swing = shift(S, v.boat, v.swing);
+    drawDial(v.dial, S, v.boat, v.off, v.swing);
   }
   if (sync && (slow -= dt) <= 0) {
     slow = 0.1;

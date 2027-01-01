@@ -6,7 +6,7 @@ import { findCloud } from './cloud.ts';
 import { createNightCards } from './cards.ts';
 import { LATE } from './committee.ts';
 import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
-import { CREAM, DUCK, INK, WIND, badTrim, drawDial, pen } from './dial.ts';
+import { CREAM, DUCK, INK, TACK, WIND, badTrim, drawDial, pen, shift, shouldTack } from './dial.ts';
 import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
 import {
@@ -1110,6 +1110,8 @@ function coach() {
   if (m.out && Math.hypot(m.x - me.x, m.z - me.z) < 30 && off < 100)
     return `Follow the orange arrow. Keep the ${m.name} on your left.`;
   if (rb < 40 && off > 72) return 'Time to turn through the wind for the other zigzag.';
+  if (shouldTack(S, me, swing)) return TACK;
+  if (swing > 0 && me.leg === 0) return 'The wind swung your way. Keep going along the red wedge.';
   if (rb < 40 && me.leg === 0) return 'Sail along the edge of the red wedge.';
   if (
     !me.kiteOn &&
@@ -1875,10 +1877,12 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 
 // ---- Instruments ----
 let trimOff = false;
+let swing = 0;
 function dial() {
   trimOff = badTrim(me, trimOff);
-  drawDial($<HTMLCanvasElement>('dial'), S, me, trimOff);
-  if (remote) drawDial($<HTMLCanvasElement>('rdial'), S, me, trimOff);
+  swing = shift(S, me, swing);
+  drawDial($<HTMLCanvasElement>('dial'), S, me, trimOff, swing);
+  if (remote) drawDial($<HTMLCanvasElement>('rdial'), S, me, trimOff, swing);
 }
 // Boats move faster than life in this game, so the display divides that back out: 5 knots here means what a sailor expects.
 const knots = (b: Boat) => b.v / 0.5144 / S.T.speedUp;
