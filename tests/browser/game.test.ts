@@ -190,6 +190,7 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
       await page.locator('#bread', { hasText: 'Let go to throw' }).waitFor();
       await page.keyboard.press('Escape');
       await page.keyboard.up('f');
+      await page.locator('#bread', { hasText: 'Throw bread' }).waitFor(); // the words change with the next frame
       assert.equal(await bread(), 1);
       assert.equal(await page.locator('#pause').isVisible(), false);
       await page.keyboard.down('f');
