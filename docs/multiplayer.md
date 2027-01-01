@@ -96,7 +96,7 @@ The phone still sails its own copy of the race, but doesn't draw it. It works ou
 
 ## Controllers plugged into the TV
 
-A game controller connected to the TV's computer takes a seat of its own, over its own connection (`sit` in `src/watch.ts`). To the room it looks like any other player. The watch page has no copy of the race that runs ahead for it, so `src/helm.ts` only turns the sticks and buttons into moves, works off penalties and picks the words. The boat turns when the room's answer comes back, as it does on the TV with a phone.
+A game controller connected to the TV's computer takes a seat of its own, over its own connection (`sit` in `src/watch.ts`). To the room it looks like any other player. The watch page has no copy of the race that runs ahead for it, so `src/helm.ts` only turns the sticks and buttons into moves, aims bread, works off penalties and picks the words. The boat turns when the room's answer comes back, as it does on the TV with a phone.
 
 Chrome joins a left and a right Joy-Con into one controller. The panel asks what to do with a joined pair: L and R together seats it as one player, and SL and SR together seats that half on its own, held sideways. Players can change this until the race starts. `half` in `src/pad.ts` turns the stick and buttons.
 

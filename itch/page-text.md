@@ -92,6 +92,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 | Bribe the committee            | B                                  |
 | Throw bread                    | F                                  |
 | Aim bread (hold)               | F, then W, S, Z and X or the mouse |
+| Call off your aim              | Esc                                |
 | Look left and right            | Z and X                            |
 | Look straight ahead again      | R                                  |
 | Change the view                | C                                  |
