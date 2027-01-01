@@ -48,13 +48,13 @@ With friends, a room on Cloudflare runs the true race, using the very same `sim.
 
 The gap in the picture is drawn much bigger than it usually is. The server's answer is also a moment old by the time it arrives, so `sync.ts` goes back to that moment and replays your steering since, then slides any difference away.
 
+So a change to the rules changes them for everyone at once. Anything new that changes during a race also has to be listed in `wire.ts`, or friends won't see it.
+
 ### A party at home
 
 ![Three people with phones and one with a Joy-Con face a TV split four ways. Steering goes to the room on Cloudflare, and the lake comes back to the phones and the TV.](pictures/party-at-home.svg)
 
 Up to four people can play. Each phone talks straight to the room, not to the TV. A Joy-Con or another controller pairs with the TV's computer, which sends its steering to the room like any other player's. The phones stay quiet, and the TV makes the sound.
-
-So a change to the rules changes them for everyone at once. Anything new that changes during a race also has to be listed in `wire.ts`, or friends won't see it.
 
 [`multiplayer.md`](multiplayer.md) has the rest: joining, TVs, phones as controllers, and what happens when somebody drops out.
 
