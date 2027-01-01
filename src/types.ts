@@ -108,6 +108,10 @@ export interface Boat extends Point {
   /** Who was on the paddle board you hit. */
   pals?: string;
   beer: number;
+  /** Slices of bread left to throw. */
+  bread: number;
+  /** When it last threw one. */
+  tossed: number;
   /** Beers lost when the plane hit. */
   lost?: number;
 
@@ -185,6 +189,8 @@ export interface Boat extends Point {
 // ---- Everything else on the lake ----
 
 export interface Duck extends Point {
+  /** The bread it is after. */
+  snack: Slice | null;
   y: number;
   h: number;
   v: number;
@@ -291,6 +297,14 @@ export interface Beer extends Point {
   /** Height above the water while a seagull's delivery falls. */
   drop: number;
   fall: number;
+}
+/** A slice of bread thrown over the back of a boat. Ducks come for it and get in everybody's way. */
+export interface Slice extends Point {
+  /** Seconds left before it is gone. Ducks make that quicker. 0 = not thrown yet, or eaten. */
+  left: number;
+  /** Who threw it, and when. */
+  by: Boat | null;
+  at: number;
 }
 export interface Courier extends Point {
   on: boolean;
@@ -442,7 +456,9 @@ export type RaceEvent =
   | { type: 'bump'; a: Boat; b: Boat; fault: Boat | null; rule: Rule; hard: boolean; shut: number }
   | { type: 'cut'; b: Boat; o: Boat; rule: Rule }
   | { type: 'again'; b: Boat; o: Boat }
-  | { type: 'duck'; b: Boat; d: Duck }
+  /** by = whose bread it was after, if any. */
+  | { type: 'duck'; b: Boat; d: Duck; by: Boat | null }
+  | { type: 'bread'; b: Boat; s: Slice }
   | { type: 'splash'; b: Boat; p: Boarder; more: boolean }
   | { type: 'jimothy'; b: Boat; p: Boarder }
   /** The goose took a board. No boat had anything to do with it. */
@@ -533,6 +549,8 @@ export interface Race {
   gusts: Gust[];
   puff: Puff;
   beers: Beer[];
+  /** Two for each person. */
+  slices: Slice[];
   gull: Gull;
   goose: Goose;
   mail: Courier;
@@ -564,6 +582,11 @@ export interface Race {
   price(b: Boat): number;
   bribe(b: Boat): boolean;
   apologise(b: Boat): void;
+  canToss(b: Boat): boolean;
+  /** Throws a slice of bread. */
+  toss(b: Boat): boolean;
+  /** Somebody is close enough behind to be bothered by ducks. */
+  chased(b: Boat): boolean;
 }
 
 export interface Tuning {
@@ -592,6 +615,8 @@ export interface Tuning {
   grab: number;
   kite: number;
   mend: number;
+  bread: number;
+  crumbs: number;
 }
 
 // ---- Baked scenery ----

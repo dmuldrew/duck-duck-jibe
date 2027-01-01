@@ -348,11 +348,16 @@ function report(e: RaceEvent) {
     quack(2);
     tell(
       `${n} startled a duck.`,
-      pick('duck', [
-        'Two spins. The duck wants it in writing.',
-        'Two spins. The duck has hired a lawyer.',
-        'Two spins, and the duck gets their sandwiches.',
-      ]),
+      e.by?.you
+        ? 'Two spins. It was eating your bread.'
+        : e.by && e.by !== b
+          ? `Two spins. It was eating ${e.by.name}'s bread.`
+          : pick('duck', [
+              'Two spins. The duck wants it in writing.',
+              'Two spins. The duck has hired a lawyer.',
+              'Two spins, and the duck gets their sandwiches.',
+            ]),
+      e.by?.you,
     );
   }
   if (e.type === 'goose') tell(`${n} upset the goose.`, 'One spin. The goose wanted more.');
@@ -366,6 +371,10 @@ function report(e: RaceEvent) {
             'One spin. The paddle boarder gave it a low score.',
           ]),
         );
+  if (e.type === 'bread' && Math.hypot(b.x - me.x, b.z - me.z) < 70) {
+    quack(1);
+    if (!(note && note.bad && performance.now() < note.until)) say(`${n} threw some bread. Watch out for ducks.`, 4);
+  }
   if (e.type === 'gull') tell(`A seagull stole a beer from ${n}.`, 'No penalty. The seagull is not sorry.');
   if (e.type === 'plane')
     tell(`${n} got hit by the plane!`, 'Two spins, a torn sail, and all their beer is in the lake.');
@@ -901,6 +910,16 @@ function deal(e: RaceEvent) {
     tone(700, 60, 0.7, 'sawtooth', 0.35, 0, 700);
     return say('Knocked flat! Next time, ease the sail as the gust arrives.', 5, true);
   }
+  if (e.type === 'bread') {
+    tone(260, 620, 0.25, 'sine', 0.35);
+    quack(2);
+    return say(
+      b.bread
+        ? 'Bread away! The ducks are coming. One slice left.'
+        : 'Bread away! The ducks are coming. That was the last slice.',
+      4,
+    );
+  }
   if (e.type === 'hoist') {
     tone(200, 620, 0.7, 'sine', 0.3);
     return;
@@ -925,6 +944,7 @@ function deal(e: RaceEvent) {
   if (e.type === 'duck') {
     ducksHit++;
     quack(5);
+    if (e.by === me) say('That duck was eating your own bread. You still owe the spins.', 5, true);
   }
   if (e.type === 'splash') {
     boardsHit++;
@@ -1125,6 +1145,8 @@ function coach() {
     return 'Wind behind you. Hoist the spinnaker!';
   if (off > 60)
     return `The ${m.name} is ${wrap(Math.atan2(m.x - me.x, me.z - m.z) - me.h) > 0 ? 'to your right' : 'to your left'}.`;
+  if (me.bread === S.T.bread && S.canToss(me) && S.chased(me))
+    return 'Somebody is behind you. Throw some bread for the ducks!';
   return '';
 }
 
@@ -1197,6 +1219,7 @@ const act = (what: Act, here: () => unknown) => {
 const sorry = () => act(DO.sorry, () => S.apologise(me));
 const bribe = () => act(DO.bribe, () => S.bribe(me));
 const hoist = () => act(me.kiteOn ? DO.drop : DO.hoist, () => S.hoist(me, !me.kiteOn));
+const toss = () => act(DO.bread, () => S.toss(me));
 let autoSpin = store.get('duck-spin') !== '0';
 const setSpin = (v: boolean) => {
   autoSpin = v;
@@ -1223,7 +1246,7 @@ let gamepad: Pad | null = null;
 /** The last thing touched was a controller, so the words should be about that. */
 let padded = false;
 const PADHOW =
-  'Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry or gives a beer, and the top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim.';
+  'Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry, gives a beer or throws bread, and the top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim.';
 const padSay = (t: string) => {
   for (const id of ['padsay1', 'padsay2']) {
     text(id, t);
@@ -1281,6 +1304,7 @@ function handlePads(dt: number) {
     const j = amends();
     if (j === 'sorry') sorry();
     if (j === 'bribe' && penance.settled()) bribe();
+    if (!j && S.canToss(me)) toss();
   }
 }
 
@@ -1533,7 +1557,7 @@ hush();
 let remote = false;
 let easing = false; // a thumb is holding the ease pad
 let trimming = false; // or sliding on it
-type Job = '' | 'sorry' | 'bribe' | 'ease' | 'kite';
+type Job = '' | 'sorry' | 'bribe' | 'bread' | 'ease' | 'kite';
 let job: Job = ''; // the button of the full game that matters most now
 let told = '';
 let awake: WakeLockSentinel | null = null;
@@ -1578,6 +1602,8 @@ const seen = (id: string) => !$(id).hidden;
 /** What the top left pad does now: say sorry, then offer a beer. */
 const amends = (): Job => (me.finish || !seen('debt') ? '' : seen('sorry') ? 'sorry' : seen('bribe') ? 'bribe' : '');
 const canKite = () => !me.finish && seen('kite') && !$<HTMLButtonElement>('kite').disabled;
+/** What the top left pad does now. With nothing to make up for, it throws bread. */
+const topLeft = (): Job => amends() || (!me.finish && seen('bread') ? 'bread' : '');
 /** What matters most now, for the TV to show. */
 const chore = (): Job => {
   const owed = amends();
@@ -1608,8 +1634,8 @@ function relay() {
   input.ease = easing; // any time, because letting the sail out also slows you down
   const owed = amends();
   const late = owed === 'bribe' && spinning();
-  pad('rsorry', face(owed) || 'Sorry', !!owed && !late);
-  $('rsorry').classList.toggle('quiet', late);
+  pad('rsorry', face(topLeft()) || 'Sorry', !!owed && !late);
+  $('rsorry').classList.toggle('quiet', late || topLeft() === 'bread');
   pad('rkite', canKite() ? face('kite') : 'Spinnaker', canKite());
   // under a sliding thumb the words stay put
   pad(
@@ -1675,7 +1701,7 @@ function relay() {
   const tap = (id: string, job: () => Job) => {
     const press = () => {
       const j = job();
-      // a press that was meant for what the pad did a moment ago shouldn't throw away a beer or the spinnaker
+      // a press that was meant for what the pad did a moment ago shouldn't throw away a beer, some bread or the spinnaker
       if (!j || (j !== 'sorry' && performance.now() - (changed[id] ?? 0) < 350)) return;
       buzz(20);
       $(j).click();
@@ -1685,7 +1711,7 @@ function relay() {
       if (!e.detail) press(); // from a keyboard or a screen reader
     });
   };
-  tap('rsorry', amends);
+  tap('rsorry', topLeft);
   tap('rkite', () => (canKite() ? 'kite' : ''));
   const ease = $('rease');
   const HAUL = 170; // pixels from all the way in to all the way out
@@ -1851,6 +1877,7 @@ addEventListener('keydown', e => {
   if (mode === 'race' && !e.repeat) {
     if (k === 'b') bribe();
     if (k === 'k') hoist();
+    if (k === 'f') toss();
   }
   if (/^arrow| /.test(k)) e.preventDefault();
   if (e.repeat) return;
@@ -2005,6 +2032,7 @@ let shownBeer = -1;
 let flapAt = 0;
 $('bribe').onclick = bribe;
 $('kite').onclick = hoist;
+$('bread').onclick = toss;
 
 function map() {
   const [g, w, h] = pen($<HTMLCanvasElement>('map'));
@@ -2108,6 +2136,14 @@ function map() {
       g.fillRect(X(m.x) - 1.5, Y(m.z) - 2.5, 3, 5);
       g.fillStyle = '#e23d2e';
       g.fillRect(X(m.x) - 1.5, Y(m.z) - 0.8, 3, 1.6);
+    }
+  for (const s of S.slices)
+    if (s.left) {
+      g.fillStyle = '#f6dfae';
+      g.strokeStyle = '#9a5a22';
+      g.lineWidth = 1.4;
+      g.fillRect(X(s.x) - 3, Y(s.z) - 3, 6, 6);
+      g.strokeRect(X(s.x) - 3, Y(s.z) - 3, 6, 6);
     }
   if (S.guest) {
     const v = S.guest;
@@ -2242,6 +2278,7 @@ function pin(dt: number) {
       'score',
       'map',
       'keys',
+      'bread',
       'ahead',
       'call',
       'say',
@@ -2396,6 +2433,8 @@ function hud(dt: number) {
     $('beer').setAttribute('aria-label', `${me.beer} of ${S.T.crate} beers`);
     [...$('beer').children].forEach((c, i) => c.classList.toggle('full', i < me.beer));
   }
+  show('bread', S.canToss(me));
+  text('bread', `Throw bread, ${me.bread}\u00a0left`);
   show('debt', me.owe > 0);
   if (me.owe) {
     text(

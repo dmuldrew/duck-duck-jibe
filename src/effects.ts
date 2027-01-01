@@ -155,6 +155,10 @@ export function createEffects(speaker: () => Speaker | null) {
     if (e.type === 'full') tone(110, 70, 0.22, 'triangle', 0.7);
     if (e.type === 'shrimp') tone(700, 80, 0.6, 'sine', 0.4);
     if (e.type === 'duck') quack(5);
+    if (e.type === 'bread') {
+      tone(260, 620, 0.25, 'sine', 0.35);
+      quack(2);
+    }
     if (e.type === 'splash') tone(900, 90, 0.5, 'sine', 0.5);
     if (e.type === 'goose') honk();
     if (e.type === 'sorry') quack(1);

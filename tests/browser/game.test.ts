@@ -89,6 +89,28 @@ test('the beer button counts down, then goes quiet when the spin starts but stil
     await page.waitForFunction(() => window.duck.S.boats[0].owe === 0);
   }));
 
+for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
+  test(`the bread button throws a slice, and goes away while you owe a spin, on a ${name}`, () =>
+    open(size, async page => {
+      await page.click('#start');
+      await page.locator('#hud').waitFor();
+      assert.equal(await page.locator('#bread').isVisible(), false); // not before the start
+      // Held still in open water, so that nothing else happens to the boat
+      await page.evaluate(() => {
+        const { S } = window.duck;
+        for (const b of S.boats.slice(1)) b.finish = 1;
+        for (const p of S.boarders) p.cool = 1e9;
+        S.t = 30;
+        S.plane.t = S.puff.next = 1e9;
+        Object.assign(S.boats[0], { started: true, x: -40, z: -20, h: 1.5, hold: true });
+      });
+      await page.locator('#bread', { hasText: '2' }).click();
+      await page.waitForFunction(() => window.duck.S.slices[0].left > 0);
+      await page.locator('#bread', { hasText: '1' }).waitFor();
+      await page.evaluate(() => Object.assign(window.duck.S.boats[0], { owe: 360 }));
+      await page.locator('#bread').waitFor({ state: 'hidden' });
+    }));
+
 test('a game controller starts a race, sails, pauses and carries on', () =>
   open(DESK, async page => {
     await fakePads(page);

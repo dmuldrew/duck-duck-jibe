@@ -16,11 +16,12 @@ import type {
   Puff,
   Race,
   RaceEvent,
+  Slice,
 } from './types.ts';
 
 /** Moves in one step, 60 to a second: when, tiller, sail, 1 = easing + 2 = auto trim, and something done on that step (see DO). */
 export type Move = [tick: number, rudder: number, sheet: number, flags: number, act: number];
-export const DO = { none: 0, sorry: 1, bribe: 2, hoist: 3, drop: 4 } as const;
+export const DO = { none: 0, sorry: 1, bribe: 2, hoist: 3, drop: 4, bread: 5 } as const;
 export type Act = (typeof DO)[keyof typeof DO];
 
 /** From the player's device to the room. */
@@ -87,10 +88,10 @@ const BOAT = [
   ...(['tip', 'flat', 'dry', 'clumsy', 'kiteOn', 'kite', 'fill', 'jib', 'strain', 'wet', 'kiteT', 'flew'] as const),
   ...(['broke', 'struck', 'flung', 'twirl', 'part', 'partEnd', 'partH', 'partRest', 'tack', 'lastTack'] as const),
   ...(['stage', 'back', 'asked', 'wasLeg', 'legT', 'slow', 'bail', 'round', 'roundT', 'kiteLeg', 'keenKite'] as const),
-  ...(['oops', 'got', 'pts', 'did', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
+  ...(['oops', 'got', 'pts', 'did', 'bread', 'tossed', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
 ] as const satisfies (keyof Boat)[];
 const DUCK = [
-  ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'to', 'radar', 'till'] as const),
+  ...(['x', 'y', 'z', 'h', 'v', 'turn', 'fly', 'len', 'cool', 'mode', 'snack', 'to', 'radar', 'till'] as const),
   ...(['fx', 'fy', 'fz', 'tx', 'ty', 'tz'] as const),
 ] as const satisfies (keyof Duck)[];
 const BOARD = [
@@ -100,6 +101,7 @@ const GANG = ['x', 'z', 'by', 'at'] as const satisfies (keyof Gang)[];
 const GUST = ['x', 'z', 'k'] as const satisfies (keyof Gust)[];
 const PUFF = ['on', 'next', 'hit', 'at'] as const satisfies (keyof Puff)[];
 const BEER = ['x', 'z', 'gone', 'drop', 'fall'] as const satisfies (keyof Beer)[];
+const SLICE = ['x', 'z', 'left', 'by', 'at'] as const satisfies (keyof Slice)[];
 const MAIL = ['on', 'x', 'y', 'z', 'h', 'climb', 'can', 'm', 't', 'n'] as const satisfies (keyof Courier)[];
 const GULL = ['mode', 'x', 'y', 'z', 'h', 't', 'a', 'climb', 'can', 'b'] as const satisfies (keyof Gull)[];
 const GOOSE = ['mode', 'x', 'y', 'z', 'h', 't', 'climb', 'honk', 'p'] as const satisfies (keyof Goose)[];
@@ -134,6 +136,7 @@ export function createWire(S: Race) {
   for (const g of S.gusts) add(g, GUST);
   add(S.puff, PUFF);
   for (const m of S.beers) add(m, BEER);
+  for (const s of S.slices) add(s, SLICE);
   add(S.mail, MAIL);
   add(S.gull, GULL);
   add(S.goose, GOOSE);
@@ -146,6 +149,7 @@ export function createWire(S: Race) {
     d: S.ducks,
     p: S.boarders,
     m: S.beers,
+    s: S.slices,
     k: S.COURSE.marks,
   };
   const out = (v: unknown): unknown => {
@@ -212,6 +216,7 @@ export function play(S: Race, b: Boat, [, rudder, sheet, flags, act]: Move) {
   if (act === DO.bribe) S.bribe(b);
   if (act === DO.hoist) S.hoist(b, true);
   if (act === DO.drop) S.hoist(b, false);
+  if (act === DO.bread) S.toss(b);
 }
 /** Lets a boat sail itself when nobody is steering it. */
 export function letGo(S: Race, b: Boat) {

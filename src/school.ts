@@ -335,6 +335,21 @@ const pages = [
       `<g transform="translate(78 88) rotate(-10)"><path d="M-22-40L-16-49H16L22-40V38L16 46H-16L-22 38z" fill="${Y}" stroke="${C}" stroke-width="3" stroke-linejoin="round"/><path d="M-22-40H22" stroke="${C}" stroke-width="3"/><path d="M-22-20H22V20H-22z" fill="${R}"/><path d="M-7-49q7-8 14 0" fill="none" stroke="${C}" stroke-width="3"/></g>` +
       label(76, 93, 'Beer'),
   },
+  {
+    h: 'Throw bread at your problems',
+    p: 'You get two slices in a race. Tap "Throw bread" and one lands behind your boat. Ducks hurry over and stay until it is gone, and anyone who startles one owes two spins. That includes you. Try it just after a buoy.',
+    q: 'In real life, bring peas. Bread is bad for ducks. I am a professional.',
+    a:
+      boat(60, 60, -60, -14, R) +
+      line('M92 66C116 50 138 54 154 72', C, 4, '2 10') +
+      tip(159, 78, 150) +
+      `<g transform="translate(178 116) rotate(-8)"><path d="M-20 22V-4C-32-10-28-28-12-28H12C28-28 32-10 20-4V22z" fill="#f6dfae" stroke="#9a5a22" stroke-width="5" stroke-linejoin="round"/></g>` +
+      duck(128, 124, 0.42, Y, '#f0702c', -1) +
+      duck(222, 122, 0.42) +
+      duck(198, 146, 0.36) +
+      boat(284, 66, -60, -14, G) +
+      label(284, 112, 'Oh no'),
+  },
 ];
 
 export const createSchool = (el: HTMLElement, done: (from: string, finished: boolean) => void) => {

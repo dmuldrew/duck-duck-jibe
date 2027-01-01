@@ -26,6 +26,7 @@ import type {
   RaceEvent,
   RaceOptions,
   Rule,
+  Slice,
   Target,
   Tuning,
 } from './types.ts';
@@ -86,6 +87,8 @@ const T: Tuning = {
   grab: 4.5,
   kite: 0.3,
   mend: 20,
+  bread: 2, // slices for each person in a race
+  crumbs: 18, // seconds it takes ducks to eat one
 };
 const COURSE: Course = {
   line: { z: 70, x0: -28, x1: 28 },
@@ -214,6 +217,8 @@ function create(opt: RaceOptions = {}): Race {
     flat: 0,
     dry: 0,
     beer: 1,
+    bread: 0,
+    tossed: -99,
     kiteOn: false,
     kite: 0,
     fill: 0,
@@ -269,6 +274,10 @@ function create(opt: RaceOptions = {}): Race {
   });
   const people = S.boats.filter(b => b.human);
 
+  if (!S.free) for (const b of people) b.bread = T.bread;
+  S.slices = people.flatMap(() =>
+    Array.from({ length: T.bread }, (): Slice => ({ x: 0, z: 0, left: 0, by: null, at: -99 })),
+  );
   if (S.free) for (const b of people) b.started = true; // Fowl Play: no line to cross and no buoys for you. The others race on, round and round.
   for (let i = 0; i < 7; i++)
     S.gusts.push({ x: (R() - 0.5) * 360, z: (R() - 0.5) * 440, r: 26 + R() * 26, k: i < 5 ? 0.22 + R() * 0.2 : -0.26 });
@@ -303,6 +312,7 @@ function create(opt: RaceOptions = {}): Race {
       hz: z,
       v: 0,
       mode: '',
+      snack: null,
       to: null,
       rest: R() * 4,
       trip: 6 + n * 7 + R() * 8,
@@ -1293,6 +1303,8 @@ function create(opt: RaceOptions = {}): Race {
         if (q > T.duckScare) continue;
         const a = Math.atan2(d.x - b.x, d.z - b.z) + (R() - 0.5);
         d.fly = d.len = 2.6;
+        const by = d.snack?.by ?? null;
+        d.snack = null; // too upset to eat
         d.mode = 'hop';
         d.radar = 0;
         d.fx = d.x;
@@ -1306,7 +1318,7 @@ function create(opt: RaceOptions = {}): Race {
           b.sorry = false;
           b.victim = 'duck';
         }
-        emit('duck', { b, d });
+        emit('duck', { b, d, by });
         break;
       }
     }
@@ -1760,7 +1772,98 @@ function create(opt: RaceOptions = {}): Race {
     d.h = Math.atan2(p.x - d.x, -(p.z - d.z));
   };
   const beyond = (a: number) => ({ x: Math.sin(a) * 340, z: 10 - Math.cos(a) * 340 });
-  const leave = (d: Duck) => wing(d, 'leave', beyond(Math.atan2(d.x, 10 - d.z) + (R() - 0.5) * 1.6), 72, 21);
+  const leave = (d: Duck) => {
+    d.snack = null;
+    wing(d, 'leave', beyond(Math.atan2(d.x, 10 - d.z) + (R() - 0.5) * 1.6), 72, 21);
+  };
+
+  // Bread: thrown over the back of a boat to fill the water behind it with ducks. They don't take sides, so whoever startles one owes the spins.
+  // No dice here, so throwing some doesn't change the rest of the race.
+  S.canToss = b =>
+    b.bread > 0 &&
+    !S.free &&
+    b.started &&
+    !b.finish &&
+    !b.owe &&
+    !b.part &&
+    !b.flat &&
+    !(b.cool > S.t) &&
+    S.t > b.tossed + 2;
+  S.toss = b => {
+    const s = S.slices.find(s => !s.left);
+    if (!s || !S.canToss(b)) return false;
+    let x = b.x - Math.sin(b.h) * 9;
+    let z = b.z + Math.cos(b.h) * 9;
+    for (const [o, r] of [[COURSE.barge, 10], ...COURSE.marks.map(m => [m, 4])] as [Point, number][]) {
+      // not inside the committee boat or a buoy
+      const d = Math.hypot(x - o.x, z - o.z) || 0.01;
+      if (d < r) {
+        x = o.x + ((x - o.x) / d) * r;
+        z = o.z + ((z - o.z) / d) * r;
+      }
+    }
+    const k = Math.min(1, (shore(x, z) - edge(x, z).out) / Math.hypot(x, z - 10)); // or up on the bank
+    Object.assign(s, { x: x * k, z: 10 + (z - 10) * k, left: T.crumbs, by: b, at: S.t });
+    b.bread--;
+    b.tossed = S.t;
+    const far = (d: Duck) => Math.hypot(d.x - s.x, d.z - s.z);
+    const keen = S.ducks.filter(d => !d.fly && !d.snack).sort((p, q) => far(p) - far(q));
+    const near = keen.filter(d => far(d) < 45).slice(0, 4);
+    for (const d of near) d.snack = s;
+    // With nobody close by, word gets round: others fly in, so a slice is never wasted
+    for (const d of keen.filter(d => !d.kids && !d.snack).slice(0, Math.max(0, 3 - near.length))) {
+      const n = far(d);
+      wing(d, 'hop', { x: s.x + ((d.x - s.x) / n) * 5, z: s.z + ((d.z - s.z) / n) * 5 }, 0, 24);
+      d.snack = s;
+    }
+    for (const d of S.ducks)
+      if (d.snack === s) {
+        d.to = null;
+        if (d.radar) {
+          d.radar = 0; // no time for games
+          d.play = 30;
+        }
+      }
+    emit('bread', { b, s });
+    return true;
+  };
+  S.chased = b =>
+    S.boats.some(o => {
+      if (o === b || o.finish) return false;
+      const dx = o.x - b.x;
+      const dz = o.z - b.z;
+      const d = Math.hypot(dx, dz);
+      return d > 14 && d < 45 && dx * Math.sin(b.h) - dz * Math.cos(b.h) < -0.8 * d;
+    });
+  const eating = (d: Duck, s: Slice) => Math.hypot(s.x - d.x, s.z - d.z) < 4;
+  function forage(d: Duck, s: Slice, dt: number) {
+    // hurries over, then sits beside it facing the bread, each duck on a side of its own
+    const a = (S.ducks.indexOf(d) * TAU) / 5;
+    const tx = s.x + Math.sin(a) * 2.6;
+    const tz = s.z - Math.cos(a) * 2.6;
+    const n = Math.hypot(tx - d.x, tz - d.z);
+    const there = n < 0.6;
+    const off = wrap(Math.atan2((there ? s.x : tx) - d.x, -((there ? s.z : tz) - d.z)) - d.h);
+    d.turn = clamp(off * 2, -2, 2);
+    d.h = wrap(d.h + d.turn * dt);
+    d.v += ((there ? 0 : Math.min(3.4, 0.4 + n) * (Math.abs(off) < 1 ? 1 : 0.2)) - d.v) * Math.min(1, dt * 3);
+    d.x += Math.sin(d.h) * d.v * dt;
+    d.z -= Math.cos(d.h) * d.v * dt;
+  }
+  function crumble(dt: number) {
+    for (const s of S.slices) {
+      if (!s.left) continue;
+      const fed = S.ducks.some(d => d.snack === s && !d.fly && eating(d, s));
+      s.left = Math.max(0, s.left - dt * (fed ? 1 : 0.4)); // nobody came: it goes soggy and sinks
+      if (s.left) continue;
+      for (const d of S.ducks)
+        if (d.snack === s) {
+          d.snack = null;
+          d.rest = 1;
+          d.trip = Math.max(d.trip, 8);
+        }
+    }
+  }
   function paddle(d: Duck, dt: number) {
     if (d.fly > 0) {
       d.fly -= dt;
@@ -1804,7 +1907,7 @@ function create(opt: RaceOptions = {}): Race {
         d.len = 2.6;
         d.fly = 0;
         d.y = 0;
-        d.cool = S.t + 5;
+        d.cool = S.t + (d.snack ? 2 : 5);
         d.to = null;
         d.rest = 2 + R() * 4;
         d.trip = 24 + R() * 45;
@@ -1815,6 +1918,7 @@ function create(opt: RaceOptions = {}): Race {
       }
       return;
     }
+    if (d.snack) return forage(d, d.snack, dt);
     if (d.kids) {
       // a couple of turns, then a long rest
       if (d.radar > 0) {
@@ -1889,6 +1993,7 @@ function create(opt: RaceOptions = {}): Race {
       }
     for (const s of [5, 4, 3, 2, 1]) if (before < -s && S.t >= -s) emit('tick', { s });
     if (before < 0 && S.t >= 0) emit('gun', {});
+    crumble(dt);
     for (const d of S.ducks) paddle(d, dt);
     for (const p of S.boarders) board(p, dt);
     gull(S.gull, dt);
