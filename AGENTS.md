@@ -26,7 +26,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 ### Levels
 
 - The start screen picks one of three: Kid friendly, Normal (the default) or Advanced (`src/levels.ts`, `S.level`). Fowl Play follows it too, and everyone in a room shares one.
-- Only Advanced has wind shifts on the dial, roll tacks, stolen wind and room at the buoys. Their lessons have a section of their own in "How to sail". Bread is on every level.
+- Only Advanced has wind shifts on the dial, roll tacks, stolen wind and room at the buoys. Their lessons have a section of their own in "How to play". Bread is on every level.
 - All levels share the same leaderboards.
 
 ### Bread
@@ -71,8 +71,9 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 
 ## Words
 
-- The duck teaches "How to sail" in short, dry, funny lines. The best joke also explains something true about sailing: "There are no brakes. I checked. So did several docks."
+- The duck teaches "How to play" in short, dry, funny lines. The best joke also explains something true about sailing: "There are no brakes. I checked. So did several docks."
 - In a lesson, the plain text (`p`) teaches and the duck's line (`q`) jokes. A reader who skips the joke should still learn the skill.
+- The lessons come in three sections: "Play the game", "Learn to sail" and "Advanced". Keep the first one to about seven pages, so a new player is soon racing. When you add a lesson, look for one to merge or cut.
 - Messages during a race are read while steering. Keep them to a sentence or two, and say what to do: "Too shallow. Turn back to the lake."
 - Use plain words and American spelling for anything players read. Explain a sailing term or leave it out.
 - Daniel edits the wording closely. Don't reword existing lines in passing, and list new or changed lines in the pull request.
@@ -115,7 +116,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 
 If players will notice the change, update these too:
 
-- The How to sail lessons in `src/school.ts`.
+- The How to play lessons in `src/school.ts`.
 - The README and `itch/page-text.md`, which share the same description. Change `itch/page-text.html` to match, because that is the one to paste. The itch.io page doesn't update itself, so remind Daniel to paste the new text in.
 - [`docs/multiplayer.md`](docs/multiplayer.md), if playing with friends or on a TV works differently.
 - `public/CREDITS.txt`, for any new sound, font, tune or data. Check that its license allows it.
