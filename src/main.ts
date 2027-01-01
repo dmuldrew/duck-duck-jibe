@@ -301,6 +301,7 @@ const BROKE: Record<Rule, (n: string) => string> = {
   11: (n: string) => `They were upwind, so ${n} had right of way.`,
   12: () => `They came from behind, so they had to go around.`,
   13: () => `They were still turning through the wind.`,
+  18: (n: string) => `They had to leave ${n} room at the buoy.`,
   21: () => `They were meant to be doing penalty spins.`,
 };
 const ONE = [
@@ -468,6 +469,8 @@ const WHY: Record<Rule, (n: string, mine: boolean) => string> = {
   12: (n: string, mine: boolean) => (mine ? `You're catching ${n} from behind.` : `${n} is catching you from behind.`),
   13: (n: string, mine: boolean) =>
     mine ? `You're still turning through the wind.` : `${n} is still turning through the wind.`,
+  18: (n: string, mine: boolean) =>
+    mine ? `${n} got the inside of this buoy first.` : `You got the inside of this buoy first.`,
   21: (n: string, mine: boolean) => (mine ? `You're doing penalty spins.` : `${n} is doing penalty spins.`),
 };
 let help = store.get('duck-help') !== '0';
@@ -527,8 +530,12 @@ function advise(): Advice | null {
     head: mine
       ? w.rule === 12
         ? `Keep clear of ${w.o.name}. Turn ${turn} to pass.`
-        : `Give way to ${w.o.name}. Turn ${turn}.`
-      : `Hold your course. ${w.o.name} gives way.`,
+        : w.rule === 18
+          ? `Leave ${w.o.name} room at the buoy. Turn ${turn}.`
+          : `Give way to ${w.o.name}. Turn ${turn}.`
+      : w.rule === 18
+        ? `Round the buoy. ${w.o.name} has to leave you room.`
+        : `Hold your course. ${w.o.name} gives way.`,
     why: WHY[w.rule](w.o.name, mine) + (w.rule === 21 ? '' : ` Racing rule ${w.rule}.`),
   });
 }
@@ -2575,6 +2582,10 @@ function drawRules() {
     r12: boat(118, 100, -45, -9, R) + boat(76, 60, -45, -9, G),
     r13: boat(56, 66, 4, 0, R) + boat(108, 90, -45, -9, G),
   };
+  art.rroom =
+    `<path d="M62 52C82 68 92 86 108 82S128 62 130 42" fill="none" stroke="${G}" stroke-width="3" stroke-dasharray="6 6"/><circle cx="106" cy="54" r="9" fill="#f0702c" stroke="#fff4dc" stroke-width="2.5"/>` +
+    boat(56, 48, 125, 10, G) +
+    boat(36, 82, 125, 10, R);
   art.r18 =
     `<path d="M96 6V114M136 6V114" stroke="#ffc933" stroke-width="3" stroke-dasharray="9 6"/><path d="M116 34L119 48L134 54V59L119 57L118 72L123 77H109L114 72L113 57L98 59V54L113 48z" fill="#fff4dc"/>` +
     boat(52, 76, -45, -9, R);

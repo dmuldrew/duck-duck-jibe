@@ -238,6 +238,8 @@ function create(opt: RaceOptions = {}): Race {
     partEnd: -99,
     partH: 0,
     partRest: -99,
+    zone: false,
+    room: [],
     bounced: -99,
     soaked: -99,
     rammed: -99,
@@ -503,7 +505,7 @@ function create(opt: RaceOptions = {}): Race {
     if (b.leg >= 3 * T.laps) return cross;
     const m = COURSE.marks[b.leg % 3];
     const [ox, oz] = m.out;
-    const r = 10;
+    const r = b.room.some(o => Math.hypot(o.x - b.x, o.z - b.z) < 24) ? 17 : 10; // swing wide to leave room
     const a = b.stage ? -0.9 : 0.75;
     const ax = ox * Math.cos(a) - oz * Math.sin(a);
     const az = ox * Math.sin(a) + oz * Math.cos(a);
@@ -536,11 +538,14 @@ function create(opt: RaceOptions = {}): Race {
     return COURSE.marks[b.leg % 3];
   };
 
-  // Who keeps clear? Follows racing rules 10 to 13 (and 21 for boats doing penalty turns). COLREGs / US rule 12 agrees on 10 and 11.
+  // Who keeps clear? Follows racing rules 10 to 13, 18 at the buoys, and 21 for boats doing penalty turns. COLREGs / US rule 12 agrees on 10 and 11.
   const LEN = 6.8;
+  const ZONE = LEN * 3; // how close to a buoy room has to be left, as in the racing rules
   S.duty = (a, b) => {
     const say = (give: Boat, rule: Rule): Duty => ({ give, stand: give === a ? b : a, rule });
     if (!a.owe !== !b.owe) return say(a.owe ? a : b, 21);
+    if (a.room.includes(b)) return say(a, 18);
+    if (b.room.includes(a)) return say(b, 18);
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const ta = S.t < a.tackEnd;
@@ -560,6 +565,47 @@ function create(opt: RaceOptions = {}): Race {
     if (ahead(b) > LEN && ahead(a) < 0) return say(b, 12);
     return say(right(a) * a.side > 0 ? a : b, 11); // the other boat is on my downwind side, so I am the windward boat
   };
+  // Room at the buoy. It is settled once, when the first of two boats gets close: the one on the inside has room, or the one clearly in front.
+  // Boats pass with the buoy on their left, so the inside boat is the one on the left. A boat that cuts in later gets nothing.
+  function settle(a: Boat, b: Boat, m: Point) {
+    const ahead = (o: Boat, p: Boat) => (p.x - o.x) * Math.sin(o.h) - (p.z - o.z) * Math.cos(o.h);
+    if (S.t < a.tackEnd || S.t < b.tackEnd || a.room.includes(b) || b.room.includes(a)) return;
+    if (m === COURSE.marks[0] && a.side !== b.side) return; // zigzagging up to the top buoy, wind from the right still wins
+    if (ahead(a, b) < -LEN) b.room = [...b.room, a];
+    else if (ahead(b, a) >= -LEN && Math.abs(wrap(a.h - b.h)) < Math.PI / 2) {
+      const x = (a.x + b.x) / 2;
+      const z = (a.z + b.z) / 2;
+      const right = (b.x - a.x) * (z - m.z) + (b.z - a.z) * (m.x - x); // above zero = b is further right, seen on the way to the buoy
+      if (right > 0) b.room = [...b.room, a];
+      else a.room = [...a.room, b];
+    }
+  }
+  function buoys() {
+    if (S.free) return;
+    const racing = (b: Boat) => b.started && !b.finish && !(b.owe > 0) && b.leg < 3 * T.laps;
+    const by = (b: Boat, m: Point) => Math.hypot(m.x - b.x, m.z - b.z) < ZONE;
+    for (const b of S.boats) {
+      // it ends when the boat with room sails away from the buoy, or when either turns through the wind
+      const done = (o: Boat) =>
+        b.owe > 0 ||
+        o.owe > 0 ||
+        !!b.finish ||
+        !!o.finish ||
+        S.t < b.tackEnd ||
+        S.t < o.tackEnd ||
+        !COURSE.marks.some(m => by(o, m));
+      if (b.room.some(done)) b.room = b.room.filter(o => !done(o));
+    }
+    const was = new Map(S.boats.map(b => [b, b.zone]));
+    for (const b of S.boats) b.zone = racing(b) && by(b, COURSE.marks[b.leg % 3]);
+    S.boats.forEach((a, i) => {
+      for (const b of S.boats.slice(i + 1)) {
+        if (!racing(a) || !racing(b) || a.leg % 3 !== b.leg % 3 || was.get(a) || was.get(b)) continue;
+        if (a.zone) settle(a, b, COURSE.marks[a.leg % 3]);
+        else if (b.zone) settle(b, a, COURSE.marks[b.leg % 3]);
+      }
+    });
+  }
   // Closest approach if both hold course: how near, and how soon.
   S.approach = (a, b, turn = 0): Approach => {
     const dx = b.x - a.x;
@@ -577,8 +623,10 @@ function create(opt: RaceOptions = {}): Race {
     for (const o of S.boats) {
       if (o === b || o.finish) continue;
       const p = S.approach(b, o);
-      if (p.now > 45 || !((p.gap < 7.5 && p.t < 9 && p.t > 0) || p.now < 8)) continue;
-      const score = p.t + p.now * 0.08;
+      const near = (p.gap < 7.5 && p.t < 9 && p.t > 0) || p.now < 8;
+      const room = p.now < 20 && (b.room.includes(o) || o.room.includes(b)); // worth knowing early, but a boat on its way to hit you comes first
+      if (p.now > 45 || !(near || room)) continue;
+      const score = p.t + p.now * 0.08 + (near ? 0 : 20);
       if (best && best.score <= score) continue;
       best = { o, ...p, score, ...S.duty(b, o) };
     }
@@ -589,6 +637,7 @@ function create(opt: RaceOptions = {}): Race {
         ok.sort((p, q) => S.approach(b, best.o, q * D).gap - S.approach(b, best.o, p * D).gap)[0] > 0
           ? 'right'
           : 'left';
+      if (best.rule === 18) best.turn = 'right'; // the buoy and the other boat are on the left
     }
     return best;
   };
@@ -898,14 +947,14 @@ function create(opt: RaceOptions = {}): Race {
     }
     if (b.bail && S.t < b.bail + 6) want = S.windDir + b.tack * 115 * D;
     let dodge = 0;
-    const avoid = (x: number, z: number, reach: number, force: number) => {
+    const avoid = (x: number, z: number, reach: number, force: number, out = false) => {
       const dx = x - b.x;
       const dz = z - b.z;
       const d = Math.hypot(dx, dz);
       if (d > reach || d < 0.1) return;
       const rel = wrap(Math.atan2(dx, -dz) - b.h);
       if (Math.abs(rel) > 1.1) return;
-      dodge -= (rel >= 0 ? 1 : -1) * force * (1 - d / reach);
+      dodge -= (rel >= 0 && !out ? 1 : -1) * force * (1 - d / reach);
     };
     for (const d of S.ducks) if (!d.fly) avoid(d.x, d.z, 20, 1.7);
     for (const g of S.gangs) avoid(g.x, g.z, 17 + 3 * g.size, 1.7 + 0.2 * g.size); // go round a group, never through it
@@ -927,7 +976,8 @@ function create(opt: RaceOptions = {}): Race {
     } // lights on: leave the lane
     for (const o of S.boats)
       if (o !== b) {
-        if (S.duty(b, o).give === b) avoid(o.x, o.z, 16, 1.6);
+        const w = S.duty(b, o);
+        if (w.give === b) avoid(o.x, o.z, 16, 1.6, w.rule === 18);
         else avoid(o.x, o.z, 7, 1.1);
       } // with right of way, only dodge at the last moment
     for (const m of COURSE.marks) avoid(m.x, m.z, 9, 1.2);
@@ -1258,7 +1308,7 @@ function create(opt: RaceOptions = {}): Race {
         const key = i * 9 + j;
         const shut =
           ((Math.sin(a.h) * a.v - Math.sin(b.h) * b.v) * dx - (Math.cos(a.h) * a.v - Math.cos(b.h) * b.v) * dz) / d;
-        const buoy = () => COURSE.marks.some(m => Math.hypot(m.x - a.x, m.z - a.z) < LEN * 3);
+        const buoy = () => COURSE.marks.some(m => Math.hypot(m.x - a.x, m.z - a.z) < ZONE);
         const free = !(a.cool > S.t || b.cool > S.t || a.owe || b.owe || a.finish || b.finish || S.t < 0);
         if (d < T.bump + 1.8 && d > T.bump && !close[key] && shut > 1.2 && free && !buoy()) {
           const w = S.duty(a, b);
@@ -1287,10 +1337,10 @@ function create(opt: RaceOptions = {}): Race {
         if (a.cool > S.t || b.cool > S.t || a.owe || b.owe || a.finish || b.finish || S.t < 0) continue;
         if (S.t > 0) part(a, b);
         a.cool = b.cool = S.t + 6;
-        // Room at the buoys is not judged, so contact there is nobody's fault, except port against starboard at the top buoy.
-        const m = COURSE.marks.findIndex(m => Math.hypot(m.x - a.x, m.z - a.z) < LEN * 3);
+        // At the buoys a boat that should have left room is at fault, and so is port against starboard at the top one. Any other contact there is nobody's fault.
+        const m = COURSE.marks.findIndex(m => Math.hypot(m.x - a.x, m.z - a.z) < ZONE);
         const duty = S.duty(a, b);
-        const f = m > 0 || (m === 0 && duty.rule !== 10) ? null : duty.give;
+        const f = m < 0 || duty.rule === 18 || (m === 0 && duty.rule === 10) ? duty.give : null;
         const hard = shut > T.crash;
         if (f) {
           f.owe = hard ? 720 : 360;
@@ -2038,6 +2088,7 @@ function create(opt: RaceOptions = {}): Race {
       move(b, dt);
       drift(b, dt);
     }
+    buoys();
     meet(dt);
     drinks(dt);
     if (S.free) deliver(S.mail, dt);

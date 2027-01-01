@@ -62,12 +62,13 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 - When a strong gust hits, hold "ease sail" until it passes.
 - Steal wind: the water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
 - Rings on the water: keep clear of a boat with a red broken ring. A boat with a green ring keeps clear of you. Stay out of the circles around ducks and paddle boarders.
+- At a buoy, leave room for a boat on the inside, between you and the buoy. Get the inside first and the others leave room for you.
 
 ![How sailing works: zigzag to go upwind, because you can't sail straight at it. A sail that is too tight is slow, one that is just right is fast, and one that is too loose flaps](docs/pictures/how-sailing-works.svg)
 
 ![A boat with its spinnaker, mainsail, boom and tiller labeled, next to the wind dial and what its colors mean](docs/pictures/boat-anatomy.svg)
 
-![What the rings on the water mean, and four times you have to keep clear: wind from your left, side by side and nearer the wind, catching up, and turning through the wind](docs/pictures/who-keeps-clear.svg)
+![What the rings on the water mean, and five times you have to keep clear: wind from your left, side by side and nearer the wind, catching up, turning through the wind, and on the outside at a buoy](docs/pictures/who-keeps-clear.svg)
 
 ### Keyboard
 

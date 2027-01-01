@@ -152,6 +152,10 @@ export interface Boat extends Point {
   partEnd: number;
   partH: number;
   partRest: number;
+  /** Close to the buoy it has to round next. */
+  zone: boolean;
+  /** Boats that this one has to leave room for at the buoy. */
+  room: Boat[];
 
   // Race night surprises
   bounced: number;
@@ -448,7 +452,7 @@ export type Guest = Flamingo | Galleon | Neptune | Ghost | Santa | Show;
 // ---- Events: what just happened, for sounds, messages and the score ----
 
 /** Racing rules 10 to 13, and 21 for boats doing penalty spins. */
-export type Rule = 10 | 11 | 12 | 13 | 21;
+export type Rule = 10 | 11 | 12 | 13 | 18 | 21;
 
 export type RaceEvent =
   | { type: 'tick'; s: number }

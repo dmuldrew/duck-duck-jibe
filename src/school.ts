@@ -298,6 +298,22 @@ const pages = [
         .join(''),
   },
   {
+    h: 'Get to the buoy on the inside',
+    p: 'Everyone passes the buoys on their left. Be nearer the buoy than the boat beside you when the first of you gets close, and it has to leave you room to turn. If you are on the outside or behind, you leave the room. Cutting in late does not count.',
+    q: 'Same rule as bread. Get there first, on the inside, and look entitled.',
+    a:
+      wind(16, 12) +
+      line('M134 66C164 90 180 122 208 116S238 84 240 48', G, 4, '2 10') +
+      tip(240, 42, 2, G) +
+      line('M112 124C150 150 190 164 226 150S276 92 278 62', R, 4, '2 10') +
+      tip(278, 56, 2, R) +
+      buoy(204, 74, 11) +
+      boat(122, 56, 125, 12, G) +
+      boat(96, 110, 125, 12, R) +
+      label(150, 38, 'Inside') +
+      label(48, 146, 'Outside'),
+  },
+  {
     h: 'Crashed? Get clear, then spin',
     p: 'Both boats move apart first. Then whoever was in the wrong spins: once for a bump, twice for a proper crash. Auto spin does it for you.',
     q: 'Afterwards, act natural. Everybody saw.',
