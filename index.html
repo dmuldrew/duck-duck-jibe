@@ -224,8 +224,9 @@
     ></div>
     <div id="pause" class="sheet" hidden
       ><div class="panel"
-        ><h2 id="paused">Paused</h2><p id="fps" style="margin: 0"></p><p id="sound" style="margin: 0"></p
-        ><button class="go" id="resume">Keep sailing</button><button id="pad2" hidden>Use as a controller</button
+        ><h2 id="paused">Paused</h2><p id="fps" style="margin: 0"></p
+        ><button class="go" id="resume">Keep sailing</button><dl id="mine" class="stats" aria-label="Your race"></dl
+        ><button id="pad2" hidden>Use as a controller</button
         ><div class="row" style="justify-content: center"
           ><button id="help2" aria-pressed="true">Right-of-way help on</button
           ><button id="tune2" aria-pressed="true">Music on</button
@@ -237,6 +238,11 @@
           ><button id="arrows2" aria-pressed="false" hidden>Arrow keys: steer</button></div
         ><p id="padsay2" class="tiltsay" role="status" hidden></p
         ><p id="tiltsay2" class="tiltsay" role="status" hidden></p><div id="tune" hidden></div
+        ><p id="sound" style="margin: 0"></p
+        ><button id="more" aria-expanded="false" aria-controls="tech">Details</button
+        ><div id="tech" hidden
+          ><dl id="techs" class="stats" aria-label="Connection and performance"></dl
+          ><button id="copy">Copy</button></div
         ><button id="quit" style="background: #17303a1f">Leave race</button
         ><small
           >Shoreline buildings: City of Seattle, Office of Planning and Community Development (2015), simplified. Hills

@@ -32,6 +32,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 ### Bread
 
 - A tap lands it in front of the nearest boat ahead. Holding the button aims instead, up to 60 m away in any direction (`src/aim.ts`). Aiming never takes over steering.
+- Each person gets two slices a race. There is none in Fowl Play.
 - It is in the air for 2.5 seconds, so a boat that turns hard can dodge it. Computer boats neither throw nor dodge.
 - On the water, the ducks are in everyone's way as usual. On a deck, they slow that boat by 40% until the slice is gone, about 8 seconds, and nobody can startle them.
 
@@ -115,7 +116,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 If players will notice the change, update these too:
 
 - The How to sail lessons in `src/school.ts`.
-- The README and `itch/page-text.md`, which share the same description. The itch.io page doesn't update itself, so remind Daniel to paste the new text in.
+- The README and `itch/page-text.md`, which share the same description. Change `itch/page-text.html` to match, because that is the one to paste. The itch.io page doesn't update itself, so remind Daniel to paste the new text in.
 - [`docs/multiplayer.md`](docs/multiplayer.md), if playing with friends or on a TV works differently.
 - `public/CREDITS.txt`, for any new sound, font, tune or data. Check that its license allows it.
 

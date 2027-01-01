@@ -4,6 +4,8 @@ import type { Scene } from './scene.ts';
 import type { NightId, Race } from './types.ts';
 
 declare global {
+  /** The day and code of the last change in this copy of the game. Filled in by vite.config.ts. */
+  const __VERSION__: string;
   /** One saved item in the shared store. */
   interface SharedDoc {
     id: string;

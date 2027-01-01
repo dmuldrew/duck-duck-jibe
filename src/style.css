@@ -1704,6 +1704,61 @@ button:active {
   }
 }
 
+/* Small facts on the pause screen: a label with its number under it */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 8px;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: #17303a14;
+}
+.stats div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.stats dt {
+  font-size: 13px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.stats dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#tech {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: 100%;
+}
+#tech[hidden] {
+  display: none;
+}
+#techs {
+  grid-template-columns: 1fr;
+}
+#techs div {
+  flex-direction: row;
+  gap: 12px;
+  text-align: left;
+}
+#techs dt {
+  flex: none;
+}
+#techs dd {
+  text-align: right;
+}
+#more,
+#copy {
+  background: #17303a1f;
+}
+
 /* watch.html: everyone's view at once, sized to be read from across a room */
 .pane {
   position: fixed;
@@ -1766,6 +1821,22 @@ button:active {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.pane section div {
+  display: flex;
+  align-items: baseline;
+  gap: 1.2vmin;
+}
+/* how long this player's messages take, so a slow phone is easy to spot */
+.pane small {
+  flex: none;
+  color: #9fe3f2;
+  font-size: clamp(12px, 2vmin, 29px);
+  font-variant-numeric: tabular-nums;
+}
+.pane small.slow {
+  color: #ffb3a8;
+  font-weight: 700;
 }
 .pane p {
   margin: 0;

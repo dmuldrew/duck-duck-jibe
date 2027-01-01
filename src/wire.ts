@@ -1,6 +1,7 @@
 // How a race with friends travels: the server's copy of the lake as a flat list of values, and only the ones that changed are sent.
 // Both ends build the same race from the same seed, so the lists line up. worker/room.ts packs and sync.ts unpacks.
 import type { Level } from './levels.ts';
+import type { Echo } from './meter.ts';
 import type {
   Beer,
   Boarder,
@@ -63,8 +64,10 @@ export type ToRoom =
   | { k: 'level'; level: Level }
   /** Start a race, or Fowl Play. A screen can do this too, in a room set up from the watch page. */
   | { k: 'go'; fowl?: boolean }
-  /** Moves up to step n. Steps that are left out were the same as the one before. */
-  | { k: 'in'; n: number; i: Move[] }
+  /** Moves up to step n. Steps that are left out were the same as the one before. d = this device's delay, now and then. */
+  | { k: 'in'; n: number; i: Move[]; d?: number }
+  /** Only to measure the delay, from a paused player. n counts down from -1, so it is never mistaken for a step. */
+  | { k: 'ping'; n: number; d?: number }
   /** For the TV, when this device is the controller: what to know now and what to press. */
   | { k: 'tell'; t: string; act: string; bad: boolean; aim?: Ring | null }
   | { k: 'bye' };
@@ -85,8 +88,19 @@ export type ToPlayer =
     }
   /** free = seconds of Fowl Play, or 0 for a race. */
   | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; level: Level; names: string[]; you: number }
-  /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
-  | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
+  /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes.
+   *  o = milliseconds from that step to sending this. p = the last moves heard, to measure the delay with. d = each player's delay in milliseconds, for a screen that watches, when one changed. */
+  | {
+      k: 's';
+      m: number | null;
+      f?: 1;
+      n: number;
+      o?: number;
+      w: unknown[];
+      e?: unknown[];
+      p?: Echo;
+      d?: (number | null)[];
+    }
   /** What the player of boat b should know, for a screen that watches. */
   | { k: 'tell'; b: number; t: string; act: string; bad: boolean; aim?: Ring | null }
   | { k: 'over' };

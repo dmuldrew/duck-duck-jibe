@@ -92,6 +92,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 | Bribe the committee            | B                                  |
 | Throw bread                    | F                                  |
 | Aim bread (hold)               | F, then W, S, Z and X or the mouse |
+| Call off your aim              | Esc                                |
 | Look left and right            | Z and X                            |
 | Look straight ahead again      | R                                  |
 | Change the view                | C                                  |
@@ -99,6 +100,8 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 | Pause or carry on              | P or Esc                           |
 
 The arrow keys can turn the view instead of sailing the boat. Switch them with the "Arrow keys" button on the start screen or pause menu, and sail with W, A, S and D.
+
+The pause screen shows how your race is going: your place, speed, penalties and more. "Details" shows how smoothly the game is running and which version you have, with a button to copy it all.
 
 **Play with a game controller**
 

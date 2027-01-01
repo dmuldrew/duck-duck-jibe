@@ -98,7 +98,7 @@ With tilt steering on, leaning the phone steers, and holding a thumb still on th
 
 ## Controllers plugged into the TV
 
-A game controller connected to the TV's computer takes a seat of its own, over its own connection (`sit` in `src/watch.ts`). To the room it looks like any other player. The watch page has no copy of the race that runs ahead for it, so `src/helm.ts` only turns the sticks and buttons into moves, works off penalties and picks the words. The boat turns when the room's answer comes back, as it does on the TV with a phone.
+A game controller connected to the TV's computer takes a seat of its own, over its own connection (`sit` in `src/watch.ts`). To the room it looks like any other player. The watch page has no copy of the race that runs ahead for it, so `src/helm.ts` only turns the sticks and buttons into moves, aims bread, works off penalties and picks the words. The boat turns when the room's answer comes back, as it does on the TV with a phone.
 
 Chrome joins a left and a right Joy-Con into one controller. The panel asks what to do with a joined pair: L and R together seats it as one player, and SL and SR together seats that half on its own, held sideways. Players can change this until the race starts. `half` in `src/pad.ts` turns the stick and buttons.
 
@@ -113,6 +113,16 @@ Up to four screens can watch one race. `scene.split` in `src/scene.ts` draws one
 Up to four people can be in one race (`SEATS` in `src/wire.ts`). They take the place of the slowest computer boats, so there are always six on the lake.
 
 A race has a code of six letters. The link, the QR code (`src/qr.ts`) and Join with a code (under Raft up on the start screen) all lead to the same place, `/?race=code`. The QR code is drawn on the device, so no other site sees the link.
+
+## Measuring the delay
+
+The pause screen shows how long messages take to reach the room and come back (`src/meter.ts`). Nothing extra is sent for it during a race, because messages count toward the daily allowance. Each update says which moves the room last heard and how long it held on to them (`p` in `src/wire.ts`), and the device takes that wait off. A paused player sends no moves, so while Details is open on the pause screen the device sends a tiny `ping` every five seconds instead. It is answered and timed the same way, so the numbers compare, and it doesn't wake the boat from sailing itself.
+
+When its delay changes, a device adds it to its next moves or ping (`d`), at most every two seconds. The room passes it on to the screens that watch, and a TV shows it next to the player's name. It turns pink from 200 ms.
+
+Steadiness is how unevenly the room's updates arrive. The room sends 15 a second to everyone, paused or not, so that needs no messages at all. Each update also says how long after its step it was sent (`o`), because a step is rounded to a sixtieth of a second and that alone looked like 13 ms of unevenness.
+
+The pause screen shows the last ten seconds of sailing, with a word for it, and how it is during the pause on a line of its own. The second can be much higher on a phone or tablet. We think that is because a device that sends almost nothing rests its Wi-Fi between updates, so they come in bunches.
 
 ## Rules of the road
 

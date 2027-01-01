@@ -1,6 +1,7 @@
 // Keeps this device's copy of a race with friends in step with the server's, and smooth.
 // Your boat answers at once: the lake here runs slightly ahead of the server, on a guess. Each time the server says how things really
 // stood a moment ago, the race goes back to that moment, replays your steering since, and slides any difference away.
+import { createMeter } from './meter.ts';
 import { wrap } from './sim.ts';
 import type { Boat, Race, RaceEvent } from './types.ts';
 import { DO, createWire, letGo, play } from './wire.ts';
@@ -10,6 +11,7 @@ type News = Extract<ToPlayer, { k: 's' }>;
 
 const STEP = 1 / 60;
 const AHEAD = 90; // steps to guess at most when the server goes quiet
+const ASK = 5000; // milliseconds between checks of the connection while paused
 const JUMP = 8; // metres: further than this is not a small slip, so don't slide
 const ANGLES = new Set(['h']);
 
@@ -65,6 +67,10 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     dressed = false;
   };
 
+  const meter = createMeter();
+  let idle = false; // paused, so this device sends no moves
+  let asks = 0;
+  let askedAt = -Infinity;
   const stats = { n: 0, sum: 0, worst: 0, others: 0, delay: 0 };
 
   /** One step on a guess. Only the server hands out penalties and places, so none is ever shown and then taken back. */
@@ -132,7 +138,9 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
       sent = m;
     }
     if (m[4] || tick - sentAt >= (due.length ? 3 : 15)) {
-      send({ k: 'in', n: tick, i: due });
+      const d = meter.news(last);
+      send({ k: 'in', n: tick, i: due, ...(d === undefined ? {} : { d }) });
+      meter.sent(tick, last);
       due = [];
       sentAt = tick;
     }
@@ -142,12 +150,15 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     S,
     me,
     stats,
+    meter,
     seed,
     /** News from the server. Kept until the next frame. */
     take(m: News, now: number) {
       if (m.f) inbox.length = 0;
       inbox.push(m);
       heard = now;
+      meter.came(m.n, m.o ?? 0, now, idle);
+      if (m.p) meter.heard(m.p, now);
       live = true;
       starts.push(m.n - now * 0.06);
       if (starts.length > 40) starts.shift();
@@ -168,6 +179,16 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     fresh() {
       starts = [];
       spare = [];
+      meter.fresh();
+    },
+    /** Checks the connection while this player is paused. Call it on every frame that somebody is looking at the numbers. */
+    ask(now: number) {
+      if (!live || now - askedAt < ASK) return;
+      askedAt = now;
+      const n = -++asks;
+      const d = meter.news(now);
+      send({ k: 'ping', n, ...(d === undefined ? {} : { d }) });
+      meter.sent(n, now);
     },
     act(a: Act) {
       acts.push(a);
@@ -177,6 +198,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
     /** Moves everything on to now. With steering false the boat sails itself. Returns what the server says happened. */
     frame(now: number, steering: boolean): RaceEvent[] {
       const hands = { rudder: me.rudder, sheet: me.sheet, easing: me.easing, auto: me.auto, help: me.help };
+      idle = !steering;
       const dt = Math.min((now - (last || now)) / 1000, 0.25);
       last = now;
       undress();
