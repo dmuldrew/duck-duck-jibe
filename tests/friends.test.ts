@@ -72,6 +72,7 @@ function world(delay: number, jitter = 0, n = 7) {
               easy: m.easy,
               night: m.night,
               free: m.free,
+              kids: m.kids,
               friends: m.names.length - 1,
             });
             if (watch) dressPeople(S.boats, m.names);
@@ -333,7 +334,7 @@ test('a big screen can set up the game, and is still there for the next players'
   const tv = w.player('TV', true, true);
   tv.asleep = true;
   w.run(30, [tv]);
-  assert.deepEqual(tv.got, [{ k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic' }]);
+  assert.deepEqual(tv.got, [{ k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic', kids: false }]);
   const again = w.player('TV2', true, true);
   w.run(1, [tv]);
   assert.deepEqual(again.got, [{ k: 'no', why: 'taken' }]);
@@ -349,7 +350,7 @@ test('a big screen can set up the game, and is still there for the next players'
     w.run(1, [tv]);
     assert.ok(tv.got.some(m => m.k === 'over'));
     const last = tv.got.at(-1)!;
-    assert.deepEqual(last, { k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic' });
+    assert.deepEqual(last, { k: 'room', crew: [], you: -1, racing: false, tv: true, night: 'classic', kids: false });
     tv.got.length = 0;
   };
   play();
@@ -479,7 +480,7 @@ test('friends play Fowl Play on one clock, with one score that a late screen see
 
 for (const free of [0, 180])
   test(`everything that changes on the lake is sent, ${free ? 'in Fowl Play' : 'in a race'}`, () => {
-    const opt = { seed: 3, easy: true, night: 'classic', free, friends: 1 } as const;
+    const opt = { seed: 3, easy: true, night: 'classic', free, friends: 1, kids: true } as const;
     const here = create(opt);
     const there = create(opt);
     for (const b of here.boats) if (b.human) b.robot = true;
@@ -498,6 +499,7 @@ for (const free of [0, 180])
         S.gusts,
         S.beers,
         S.slices,
+        S.skiffs,
         [S.gull],
         [S.goose],
         [S.plane],
@@ -612,4 +614,24 @@ test('a TV sets up a game on its own night, picks another, and plays again on it
     assert.deepEqual(nights(), Array(n).fill('tropical'));
     for (let i = 0; i < 20 && ann.got.filter(m => m.k === 'room').at(-1)!.racing; i++) run(20, []);
   }
+});
+
+test('fish and chips or beer is for the whole room, and lunch gets delivered there too', () => {
+  const { run, a, b } = start(40);
+  assert.equal(a.sync.S.kids, false);
+  b.send({ k: 'kids', on: true });
+  run(1, [a, b]);
+  assert.equal(a.got.filter(m => m.k === 'room').at(-1)!.kids, true);
+  const w = world(40, 20);
+  const ann = w.player('Ann');
+  w.run(0.5, []);
+  const bo = w.player('Bo');
+  ann.send({ k: 'kids', on: true });
+  w.run(1, []);
+  ann.send({ k: 'go' });
+  w.run(200, [ann, bo]);
+  assert.ok(ann.sync!.S.kids && bo.sync!.S.kids);
+  const lunch = (p: typeof ann) => p.events.map(e => e.type).filter(t => /^(sent|bribe|eaten|spilled)$/.test(t));
+  assert.ok(lunch(ann).length > 1, 'nobody sent any lunch');
+  assert.deepEqual(lunch(ann), lunch(bo));
 });

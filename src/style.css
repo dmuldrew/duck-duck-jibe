@@ -289,6 +289,21 @@ button:active {
 #beer .full .foam {
   fill: #fff;
 }
+/* Kid friendly: a basket of fish and chips instead of a mug */
+#beer .basket,
+#beer.lunch path {
+  display: none;
+}
+#beer.lunch .basket,
+#beer.lunch .basket path {
+  display: inline;
+}
+#beer.lunch .full .basket path {
+  fill: #e23d2e;
+}
+#beer.lunch .full .basket .chips {
+  fill: #ffc933;
+}
 #bribe {
   width: 100%;
   background: #f2a622;

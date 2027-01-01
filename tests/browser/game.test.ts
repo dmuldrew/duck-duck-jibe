@@ -139,6 +139,28 @@ for (const [name, size] of Object.entries({ desktop: DESK, phone: PHONE }))
       assert.ok(at >= -12 && at <= 16, `rolled ${at} degrees past the wind`);
     }));
 
+test('in the kid friendly version, lunch sets off by itself and nothing mentions beer', () =>
+  open(DESK, async page => {
+    await page.click('#kids1');
+    assert.equal(await page.innerText('#kids1'), 'Kid friendly on');
+    await page.click('#start');
+    await page.waitForFunction(() => window.duck.S.kids && window.duck.S.t > -14);
+    await page.evaluate(() => {
+      const { S } = window.duck;
+      S.t = 20;
+      S.gull.t = 1e9;
+      Object.assign(S.boats[0], { started: true, x: -60, z: 0, owe: 360, spun: 0, sorry: true, beer: 1 });
+    });
+    await page.locator('#owe', { hasText: 'Spin on hold' }).waitFor();
+    assert.equal(await page.locator('#bribe').isVisible(), false);
+    assert.doesNotMatch(await page.innerText('#hud'), /beer/i);
+    await page.evaluate(() => (window.duck.S.skiffs[0].t = 2));
+    await page.locator('#debt').waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => window.duck.S.boats[0].owe), 0);
+    await page.reload(); // the choice is kept
+    await page.locator('#kids1[aria-pressed="true"]').waitFor();
+  }));
+
 test('a game controller starts a race, sails, pauses and carries on', () =>
   open(DESK, async page => {
     await fakePads(page);

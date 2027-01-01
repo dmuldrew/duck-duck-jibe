@@ -30,7 +30,27 @@ const dial = (x: number, y: number, r: number, w: number, b: number, s: number, 
   return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${K}"/><circle r="${r * 0.8}" fill="#24505d"/><path d="M0 0L${at(w - 38, 0.8)}A${r * 0.8} ${r * 0.8} 0 0 1 ${at(w + 38, 0.8)}z" fill="#c8402f"/><path d="M0 ${-r * 0.36}Q${r * 0.2} 0 ${r * 0.12} ${r * 0.4}H${-r * 0.12}Q${-r * 0.2} 0 0 ${-r * 0.36}z" fill="${C}"/><path d="M0 ${-r * 0.1}L${(Math.sin((s * Math.PI) / 180) * r * 0.46).toFixed(1)} ${(Math.cos((s * Math.PI) / 180) * r * 0.46 - r * 0.1).toFixed(1)}" stroke="${K}" stroke-width="${r * 0.06}" stroke-linecap="round"/><path transform="rotate(${w}) scale(${r})" d="M0-.4L-.17-.66H-.07V-.97H.07V-.66H.17z" fill="#6fdcf5" stroke="${K}" stroke-width=".03"/><path transform="rotate(${b}) scale(${r})" d="M0-.99L.17-.7H-.17z" fill="#ff7a2f" stroke="${C}" stroke-width=".035" stroke-linejoin="round"/>${word && `<rect x="${-r * 0.5}" y="${r * 0.5}" width="${r}" height="${r * 0.35}" rx="${r * 0.12}" fill="${word === 'Helps' ? G : '#e23d2e'}" stroke="${K}" stroke-width="2"/><text y="${r * 0.78}" fill="${word === 'Helps' ? K : '#fff'}" font-size="${r * 0.28}" font-weight="800" text-anchor="middle">${word}</text>`}</g>`;
 };
 
-const pages = [
+/** The committee boat in the last lesson, with two officials asleep on it. */
+const committee =
+  `<path d="M196 170V106h104v64z" fill="${C}"/><path d="M186 108h124v-10H186z" fill="${Y}"/>` +
+  label(248, 144, 'Race', K) +
+  label(248, 160, 'committee', K) +
+  [222, 262]
+    .map(
+      x =>
+        `<circle cx="${x}" cy="74" r="14" fill="#e9b48c"/><path d="M${x - 16} 70a16 16 0 0 1 32 0z" fill="${K}"/><path d="M${x - 6} 81q6 5 12 0" stroke="${K}" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M${x - 7} 75h4M${x + 3} 75h4" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`,
+    )
+    .join('');
+
+interface Page {
+  h: string;
+  p: string;
+  q: string;
+  a: string;
+  /** What the kid friendly version says or draws instead. */
+  kids?: Partial<Page>;
+}
+const pages: Page[] = [
   {
     h: 'Go round three buoys, twice',
     p: 'Sail counterclockwise, keeping every orange buoy on your left. The orange tag and the map show which one is next. First boat back over the line wins.',
@@ -268,6 +288,9 @@ const pages = [
   {
     h: 'Make way for boards and planes',
     p: "Steer well clear of paddle boarders. When the yellow lane's lights flash, get out: a float plane is coming. If it hits you, your sail tears, your beer floats away and you owe two spins.",
+    kids: {
+      p: "Steer well clear of paddle boarders. When the yellow lane's lights flash, get out: a float plane is coming. If it hits you, your sail tears, your lunch floats away and you owe two spins.",
+    },
     q: 'You can wave at the plane. It has its own plans.',
     a:
       line('M172 6V164M252 6V164', Y, 4, '12 9') +
@@ -365,19 +388,22 @@ const pages = [
     p: 'Sail over a floating can to pick up a beer. Hand one over when you owe a spin and the committee forgets it. Two spins cost two beers. You can carry three.',
     q: "It doesn't work on ducks. We take bread, and we still tell everyone.",
     a:
-      `<path d="M196 170V106h104v64z" fill="${C}"/><path d="M186 108h124v-10H186z" fill="${Y}"/>` +
-      label(248, 144, 'Race', K) +
-      label(248, 160, 'committee', K) +
-      [222, 262]
-        .map(
-          x =>
-            `<circle cx="${x}" cy="74" r="14" fill="#e9b48c"/><path d="M${x - 16} 70a16 16 0 0 1 32 0z" fill="${K}"/><path d="M${x - 6} 81q6 5 12 0" stroke="${K}" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M${x - 7} 75h4M${x + 3} 75h4" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`,
-        )
-        .join('') +
+      committee +
       line('M112 84C132 62 158 58 176 68', C, 4, '2 10') +
       tip(185, 74, 128) +
       `<g transform="translate(78 88) rotate(-10)"><path d="M-22-40L-16-49H16L22-40V38L16 46H-16L-22 38z" fill="${Y}" stroke="${C}" stroke-width="3" stroke-linejoin="round"/><path d="M-22-40H22" stroke="${C}" stroke-width="3"/><path d="M-22-20H22V20H-22z" fill="${R}"/><path d="M-7-49q7-8 14 0" fill="none" stroke="${C}" stroke-width="3"/></g>` +
       label(76, 93, 'Beer'),
+    kids: {
+      p: 'Sail over a floating basket to pick up fish and chips. When you owe a spin, a duck takes it to the committee in a toy sailboat, and the spin is forgotten. Two spins cost two baskets, and you can carry three. If a seagull or another boat gets there first, you have to spin.',
+      a:
+        committee +
+        line('M128 118H168', C, 4, '2 10') +
+        tip(178, 118, 90) +
+        // running before the wind, with the sail out to one side
+        `<path d="M46 118H122L110 138H60z" fill="${R}" stroke="${C}" stroke-width="3" stroke-linejoin="round"/><path d="M78 118V44" stroke="${C}" stroke-width="4"/><path d="M74 48V108H36z" fill="${C}"/>` +
+        `<g stroke="#b87414" stroke-width="1.5" fill="${Y}"><path d="M90 106L86 86l6-1 4 21zM98 106L98 82h6v24zM106 106L112 87l6 2-6 17z"/></g><path d="M86 104h32l-5 14H91z" fill="${C}" stroke="${R}" stroke-width="2"/>` +
+        duck(62, 106, 0.3),
+    },
   },
   {
     h: 'Throw bread at your problems',
@@ -396,11 +422,12 @@ const pages = [
   },
 ];
 
-export const createSchool = (el: HTMLElement, done: (from: string, finished: boolean) => void) => {
+/** kids says whether to teach the version with fish and chips. */
+export const createSchool = (el: HTMLElement, done: (from: string, finished: boolean) => void, kids: () => boolean) => {
   let at = 0;
   let from = 'menu';
   const draw = () => {
-    const g = pages[at];
+    const g = { ...pages[at], ...(kids() ? pages[at].kids : {}) };
     const last = at === pages.length - 1;
     $('sart').innerHTML =
       `<rect width="320" height="170" fill="#2b7383"/>${line('M18 152q8-6 16 0t16 0M250 16q8-6 16 0t16 0M286 154q8-6 16 0', '#fff4dc33', 3)}${g.a}`;

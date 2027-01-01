@@ -7,9 +7,9 @@ import * as looks from './looks.ts';
 import { NIGHTS } from './nights.ts';
 import { createSeattle } from './seattle.ts';
 import { Solid } from './solid.ts';
-import { COURSE, D, LANE, T, clamp, edge, shore, wrap } from './sim.ts';
+import { COURSE, D, LANE, T, bestBoom, clamp, edge, shore, wrap } from './sim.ts';
 import type { Model } from './solid.ts';
-import type { Boarder, Boat, Colour, Duck, Night, NightId, Point, Race, Vec, Vec3 } from './types.ts';
+import type { Boarder, Boat, Colour, Duck, Night, NightId, Point, Race, Skiff, Vec, Vec3 } from './types.ts';
 
 const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 
@@ -701,7 +701,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       w.enabled = false;
       return w;
     });
-  // The seagull, with a stolen can to carry
+  // The seagull, with a stolen can to carry, or a basket in the kid friendly version
   const [gull, courier] = [0, 1].map(() => {
     const e = new pc.Entity();
     const m = Solid();
@@ -712,8 +712,11 @@ export function createScene(canvas: HTMLCanvasElement) {
     c.tube([0, -0.3, 0], [0, 0, 0], 0.1, 0.1, 9, [255, 201, 51]);
     c.tube([0, -0.22, 0], [0, -0.08, 0], 0.104, 0.104, 9, [226, 61, 46]);
     const can = add(new pc.MeshInstance(c.mesh(dev), paint), e);
+    const f = Solid();
+    looks.basket(f, 0, -0.42, 0, 0.5);
+    const lunch = add(new pc.MeshInstance(f.mesh(dev), paint), e);
     e.setLocalScale(1.35, 1.35, 1.35);
-    return { e, can, wings: flaps(e, 1.05, 0.34, [160, 168, 180], [44, 46, 52], 0.36) };
+    return { e, can, lunch, wings: flaps(e, 1.05, 0.34, [160, 168, 180], [44, 46, 52], 0.36) };
   });
   // The goose, sitting or flying
   const goose = (() => {
@@ -1345,7 +1348,6 @@ export function createScene(canvas: HTMLCanvasElement) {
   }
   const canMesh = can.mesh(dev);
   canMesh.incRefCount();
-  const cans = Array.from({ length: 6 }, () => ({ e: add(new pc.MeshInstance(canMesh, bright)), air: false }));
   // Bread: one giant slice with a crust and a domed top, so nobody can say they didn't see it
   const toast = Solid();
   {
@@ -1393,6 +1395,55 @@ export function createScene(canvas: HTMLCanvasElement) {
   toastMesh.incRefCount();
   // Enough for four people's two slices each
   const loaf = Array.from({ length: 8 }, () => ({ e: add(new pc.MeshInstance(toastMesh, bright)), air: false }));
+  const lunch = Solid();
+  lunch.cone(0, 0.03, 0, 1.75, 1.6, 0.06, 18, [206, 236, 240]);
+  looks.basket(lunch, 0, 0.05, 0, 2.5);
+  const lunchMesh = lunch.mesh(dev);
+  lunchMesh.incRefCount();
+  /** What floats about: cans, or baskets. Lunch that falls off a delivery boat needs a few more. */
+  const floats = (mesh: pc.Mesh, m: pc.Material, length: number) =>
+    Array.from({ length }, () => ({ e: add(new pc.MeshInstance(mesh, m)), air: false }));
+  const tins = floats(canMesh, bright, 6);
+  const baskets = floats(lunchMesh, bright, 10);
+  // The delivery boats: a toy hull, a basket in the bow, a duck at the tiller and a sail with a fish on it
+  let skiffs: { s: Skiff; e: pc.Entity; sail: Model; wake: number }[] = [];
+  const skiff = (s: Skiff) => {
+    const e = new pc.Entity();
+    root.addChild(e);
+    const h = Solid();
+    const c = hex(s.by.color);
+    const WOOD = [196, 140, 84];
+    const rim = [
+      [0, -2],
+      [0.62, -1],
+      [0.74, 0.2],
+      [0.6, 1.5],
+      [-0.6, 1.5],
+      [-0.74, 0.2],
+      [-0.62, -1],
+    ];
+    rim.forEach(([x, z], i) => {
+      const [u, w] = rim[(i + 1) % rim.length];
+      h.quad([u * 0.6, -0.15, w * 0.8], [x * 0.6, -0.15, z * 0.8], [x, 0.42, z], [u, 0.42, w], c);
+      h.quad([u, 0.42, w], [x, 0.42, z], [x, 0.54, z], [u, 0.54, w], [255, 250, 238]);
+      h.tri([0, 0.46, 0], [u, 0.46, w], [x, 0.46, z], WOOD);
+    });
+    h.tube([0, 0.4, -0.25], [0, 3.5, -0.25], 0.05, 0.035, 6, WOOD);
+    looks.basket(h, 0, 0.46, -0.95, 0.85);
+    add(new pc.MeshInstance(h.mesh(dev), paint), e);
+    add(new pc.MeshInstance(mesh.mate, paint), e).setLocalPosition(0, 0.36, 0.85);
+    const q = Solid();
+    q.tri([0, 0.75, 0.05], [0, 3.35, 0.05], [0, 0.75, 1.75], [255, 250, 238]);
+    q.tube([0, 0.72, 0], [0, 0.72, 1.8], 0.035, 0.035, 5, WOOD);
+    for (const x of [0.03, -0.03]) {
+      q.ball(x, 1.4, 0.55, 0.01, 0.2, 0.34, [240, 124, 42], 10);
+      q.tri([x, 1.4, 0.8], [x, 1.62, 1.1], [x, 1.18, 1.1], [240, 124, 42]);
+    }
+    const sail = add(new pc.MeshInstance(q.mesh(dev), cloth), e);
+    sail.setLocalPosition(0, 0, -0.25);
+    e.enabled = false;
+    return { s, e, sail, wake: 0 };
+  };
   let boats: ReturnType<typeof makeBoat>[] = [];
   let ducks: DuckModel[] = [];
   let boarders: ({ p: Boarder } & ReturnType<typeof boarder>)[] = [];
@@ -1438,6 +1489,9 @@ export function createScene(canvas: HTMLCanvasElement) {
       });
     streamers = add(new pc.MeshInstance(ribMesh, bright), boats[0].tilt);
     wake.list.length = 0;
+    skiffs.forEach(o => o.e.destroy());
+    skiffs = S.skiffs.map(skiff);
+    for (const c of S.kids ? tins : baskets) c.e.enabled = false;
     snap = true;
     party.load(S, themed());
     peek(null);
@@ -1762,7 +1816,20 @@ export function createScene(canvas: HTMLCanvasElement) {
         if (d.fly) w.setLocalEulerAngles(0, 0, Math.sin(time * 28) * 45 * (i ? -1 : 1));
       }
     }
-    cans.forEach((can, i) => {
+    for (const o of skiffs) {
+      const { s, e } = o;
+      e.enabled = s.on;
+      if (!s.on) continue;
+      const off = wrap(s.h - S.windDir);
+      e.setPosition(s.x, calm ? 0.05 : 0.08 + Math.sin(time * 5 + s.x * 0.3) * 0.07, s.z);
+      e.setEulerAngles(calm ? 0 : Math.sin(time * 4) * 4, -s.h / D, calm ? 0 : Math.sin(time * 3) * 5);
+      o.sail.setLocalEulerAngles(0, bestBoom(off / D) * (off >= 0 ? 1 : -1), 0); // out on the side away from the wind
+      if ((o.wake -= dt) < 0) {
+        o.wake = 0.12;
+        wake.list.push({ x: s.x - Math.sin(s.h) * 1.5, z: s.z + Math.cos(s.h) * 1.5, h: s.h, t: 0, w: 0.5, life: 1.4 });
+      }
+    }
+    (S.kids ? baskets : tins).forEach((can, i) => {
       const e = can.e;
       const m = S.beers[i];
       const air = m && m.drop > 0;
@@ -1879,7 +1946,8 @@ export function createScene(canvas: HTMLCanvasElement) {
         courier.e.setPosition(g.x, g.y, g.z);
         courier.e.setLocalScale(2, 2, 2);
         courier.e.setEulerAngles(clamp(g.climb * 3, -25, 25), -g.h / D, 0);
-        courier.can.enabled = g.can;
+        courier.can.enabled = g.can && !S.kids;
+        courier.lunch.enabled = g.can && S.kids;
         courier.wings.forEach((w, k) => {
           w.enabled = true;
           w.setLocalEulerAngles(0, 0, (k ? -1 : 1) * (6 + (calm ? 0 : Math.sin(time * 11) * 34)));
@@ -1892,7 +1960,8 @@ export function createScene(canvas: HTMLCanvasElement) {
       gull.e.enabled = true;
       gull.e.setPosition(g.x, g.y + (fly ? 0 : 0.02), g.z);
       gull.e.setEulerAngles(fly ? clamp(g.climb * -3, -25, 25) * -1 : 0, -g.h / D, 0);
-      gull.can.enabled = g.can;
+      gull.can.enabled = g.can && !S.kids;
+      gull.lunch.enabled = g.can && S.kids;
       gull.wings.forEach((w, k) => {
         w.enabled = fly;
         w.setLocalEulerAngles(0, 0, (k ? -1 : 1) * (6 + (calm ? 0 : Math.sin(time * 12) * 34)));

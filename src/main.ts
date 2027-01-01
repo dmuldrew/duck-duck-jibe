@@ -5,11 +5,12 @@ import type { BoardKind, Run } from './board.ts';
 import { findCloud } from './cloud.ts';
 import { createNightCards } from './cards.ts';
 import { LATE } from './committee.ts';
-import { DEEDS, boatOf, credit, deedOf, points, pts } from './deeds.ts';
+import { DEEDS, boatOf, credit, deedOf, named, points, pts, sober } from './deeds.ts';
 import { CREAM, DUCK, INK, TACK, WIND, badTrim, drawDial, pen, shift, shouldTack } from './dial.ts';
 import { $ } from './dom.ts';
 import { createEffects } from './effects.ts';
 import {
+  KIDS,
   NIGHT,
   PARTY,
   list,
@@ -18,6 +19,7 @@ import {
   linkTo,
   newCode,
   openLink,
+  ownKids,
   ownNight,
   readCode,
   remember,
@@ -89,6 +91,8 @@ let picked = NIGHTS[ownNight()];
 /** What the lake is dressed for. With friends it's the night they picked together. */
 let night = picked;
 let raceEasy = true;
+/** The kid friendly version, as picked on the start screen. S.kids says what the race being sailed has. */
+let kids = ownKids();
 let S: Race;
 let me: Boat;
 let mode: 'menu' | 'race' | 'pause' | 'end' = 'menu';
@@ -234,17 +238,23 @@ const master = () => {
   wake(false);
   return ac;
 };
+/** One line for the usual game and one for the kid friendly version, which has fish and chips instead of beer. */
+const food = <T>(beer: T, chips: T) => (S.kids ? chips : beer);
 const {
   tone,
   roll: slosh,
-  glug,
+  gulp,
+  lunch,
   wham,
   quack,
   honk,
   horn,
   firework,
   surprise,
-} = createEffects(() => (ac ? { ac, out, birds } : null));
+} = createEffects(
+  () => (ac ? { ac, out, birds } : null),
+  () => S.kids,
+);
 const setMusic = (v: boolean) => {
   musicOn = v;
   store.set('duck-music', v ? '1' : '0');
@@ -277,7 +287,7 @@ const tell = (head: string, cost: string, mine = false) => {
     cost = pick('gone', [
       'No penalty. The committee has gone home.',
       'Nobody is keeping track tonight.',
-      'The committee is at the pub.',
+      food('The committee is at the pub.', 'The committee is at lunch.'),
     ]);
   const c = { head, cost, mine };
   if (mine) calls.unshift(c);
@@ -386,9 +396,13 @@ function report(e: RaceEvent) {
     quack(1);
     if (!(note && note.bad && performance.now() < note.until)) say(`${n} threw some bread. Watch out for ducks.`, 4);
   }
-  if (e.type === 'gull') tell(`A seagull stole a beer from ${n}.`, 'No penalty. The seagull is not sorry.');
+  if (e.type === 'gull')
+    tell(`A seagull stole ${food('a beer', 'lunch')} from ${n}.`, 'No penalty. The seagull is not sorry.');
   if (e.type === 'plane')
-    tell(`${n} got hit by the plane!`, 'Two spins, a torn sail, and all their beer is in the lake.');
+    tell(
+      `${n} got hit by the plane!`,
+      `Two spins, a torn sail, and all their ${food('beer', 'lunch')} is in the lake.`,
+    );
   if (e.type === 'flat')
     tell(
       `${n} got knocked flat by a gust.`,
@@ -427,11 +441,18 @@ function report(e: RaceEvent) {
     );
   if (e.type === 'boarded')
     tell(`${n} ran into the pirate ship.`, 'No penalty. The pirates have added it to their list.');
-  if (e.type === 'treasure') tell(`${n} got the treasure!`, 'It was beer. It was always beer.');
+  if (e.type === 'treasure')
+    tell(
+      `${n} got the treasure!`,
+      food('It was beer. It was always beer.', 'It was fish and chips. Still warm, somehow.'),
+    );
   if (e.type === 'blessed')
-    tell(`Neptune favors ${n}.`, e.owed ? 'Their penalty has been washed away.' : 'He filled their cooler.');
+    tell(
+      `Neptune favors ${n}.`,
+      e.owed ? 'Their penalty has been washed away.' : food('He filled their cooler.', 'He filled their lunch box.'),
+    );
   if (e.type === 'spooked') tell(`${n} sailed through a ghost.`, 'No penalty. Nobody on board will discuss it.');
-  if (e.type === 'gift') tell(`${n} picked up a present.`, 'It is beer-shaped.');
+  if (e.type === 'gift') tell(`${n} picked up a present.`, food('It is beer-shaped.', 'It smells of fish and chips.'));
   if (e.type === 'naughty') tell(`${n} knocked Santa in!`, 'One spin, and straight on to the naughty list.');
   if (e.type === 'aground')
     e.what === 'homes'
@@ -443,6 +464,25 @@ function report(e: RaceEvent) {
           )
         : tell(`${n} ran aground.`, 'No spin, but they are going nowhere fast.');
   if (e.type === 'wrongway') tell(`${n} went the wrong way round a buoy.`, 'They have to go back and do it properly.');
+  if (e.type === 'sent') tell(`${n} sent the committee some lunch.`, 'The spin can wait until it gets there.');
+  if (e.type === 'eaten')
+    tell(`The seagull ate the lunch that ${n} sent.`, e.owed ? 'They have to spin after all.' : 'It left a feather.');
+  if (e.type === 'spilled')
+    tell(
+      `${e.o.name} ran over the lunch that ${n} sent.`,
+      e.owed ? 'They have to spin after all.' : 'Nobody owes a spin. Everybody is hungry.',
+    );
+  if (e.type === 'bribe' && S.kids) {
+    b.wasAt = null;
+    return tell(
+      `The committee got lunch from ${n}.`,
+      pick('lunch', [
+        'The committee saw nothing. Its mouth is full.',
+        'The spin has been postponed until after dessert.',
+        'The evidence has tartar sauce on it now.',
+      ]),
+    );
+  }
   if (e.type === 'bribe') {
     b.wasAt = null;
     tell(
@@ -582,8 +622,8 @@ function shout(k: string) {
   const { el, what, score } = c;
   c.n++;
   c.at = now;
-  const [pts, one, many] = DEEDS[k];
-  const t = c.n > 1 ? `${c.n} ${many}` : one;
+  const [pts] = DEEDS[k];
+  const t = (c.n > 1 ? `${c.n} ` : '') + named(k, c.n, S.kids);
   what.textContent = t[0].toUpperCase() + t.slice(1);
   score.textContent = pts < 0 ? '\u2212' + -pts * c.n : '+' + pts * c.n;
   if (pts < 0) {
@@ -614,7 +654,7 @@ const deeds = (b: Boat) =>
     .filter(([k]) => DEEDS[k][0] > 0)
     .sort((p, q) => q[1] * DEEDS[q[0]][0] - p[1] * DEEDS[p[0]][0])
     .slice(0, 3)
-    .map(([k, n]) => `${n} ${DEEDS[k][n === 1 ? 1 : 2]}`)
+    .map(([k, n]) => `${n} ${named(k, n, S.kids)}`)
     .join(', ');
 scene.onBoom(d => {
   if (mode === 'race' || mode === 'end') firework(d);
@@ -639,9 +679,21 @@ function visitor(e: RaceEvent) {
     eve: ['Nearly midnight! All penalties are about to be forgiven.', 6],
     soaked: ['Direct hit! Everyone is soaked and you have lost your speed.', 4, true],
     boarded: ['You ran into a pirate ship. They seem more surprised than you are.', 4, true],
-    treasure: ['Treasure! The chest was full of beer. Your cooler is full.', 5],
+    treasure: [
+      food(
+        'Treasure! The chest was full of beer. Your cooler is full.',
+        'Treasure! The chest was full of fish and chips. Your lunch box is full.',
+      ),
+      5,
+    ],
     spooked: ['Boo! You sailed through a ghost and your crew froze.', 4, true],
-    gift: [`A present from Santa. It's beer! That makes ${me.beer}.`, 3],
+    gift: [
+      food(
+        `A present from Santa. It's beer! That makes ${me.beer}.`,
+        `A present from Santa. It's fish and chips! That makes ${me.beer}.`,
+      ),
+      3,
+    ],
     naughty: ['You knocked Santa in! You owe one spin, and you can forget about a present.', 6, true],
   };
   const told = words[e.type];
@@ -659,12 +711,23 @@ function visitor(e: RaceEvent) {
   else if (e.type === 'boing')
     say(pick('boing2', ['Boing! You bounced off the flamingo.', 'Boing! The flamingo barely noticed.']), 4);
   else if (e.type === 'blessed')
-    say(e.owed ? 'Neptune has washed away your penalty.' : 'Neptune approves. He filled your cooler with beer.', 5);
+    say(
+      e.owed
+        ? 'Neptune has washed away your penalty.'
+        : food(
+            'Neptune approves. He filled your cooler with beer.',
+            'Neptune filled your lunch box with fish and chips. He seems uneasy about the fish.',
+          ),
+      5,
+    );
   else if (e.type === 'shaken')
     say(
       e.full
         ? 'You shook off the ghost. It tips its hat to you.'
-        : 'You shook off the ghost. It left you a beer out of respect.',
+        : food(
+            'You shook off the ghost. It left you a beer out of respect.',
+            'You shook off the ghost. It left you some fish and chips out of respect.',
+          ),
       4,
     );
   else return e.type === 'present' || e.type === 'tock';
@@ -678,7 +741,7 @@ function trouble(e: RaceEvent) {
     const a = wrap(Math.atan2(e.m.x - me.x, -(e.m.z - me.z)) - me.h) / D;
     const w = Math.abs(a) < 30 ? 'ahead' : Math.abs(a) > 150 ? 'behind you' : a > 0 ? 'on your right' : 'on your left';
     for (const k of [0, 0.28, 0.52]) tone(1500, 950, 0.22, 'sawtooth', 0.16, k, 1700);
-    say(`Beer delivery! A seagull is dropping one ${w}.`, 4);
+    say(`${food('Beer', 'Lunch')} delivery! A seagull is dropping ${food('one', 'fish and chips')} ${w}.`, 4);
     return true;
   }
   if (e.type === 'plop') {
@@ -792,8 +855,17 @@ function trouble(e: RaceEvent) {
     return true;
   }
   if (e.type === 'beer') {
-    glug();
-    say(pick('t6', ['Beer! 30 more seconds.', 'You swiped a beer. 30 more seconds!']), 3);
+    gulp();
+    say(
+      pick(
+        't6',
+        food(
+          ['Beer! 30 more seconds.', 'You swiped a beer. 30 more seconds!'],
+          ['Fish and chips! 30 more seconds.', 'You swiped some lunch. 30 more seconds!'],
+        ),
+      ),
+      3,
+    );
     $('clock').animate([{ transform: 'scale(1.35)', color: DUCK }, { transform: 'none' }], 900);
     return true;
   }
@@ -836,6 +908,7 @@ function barge(dt: number) {
     hornDue = false;
     horn();
   }
+  if (camT <= 0 && !me.finish && S.skiffs.some(s => s.on && s.by === me && s.t < 1.5)) filming(6); // lunch is about to arrive
   if (camT > 0 && ((camT -= dt) <= 0 || me.finish)) {
     camT = 0;
     show('cam', false);
@@ -922,6 +995,10 @@ function deal(e: RaceEvent) {
     );
   if (visitor(e)) return;
   if (!b) return;
+  if (e.type === 'spilled' && e.o === me) {
+    lunch(e);
+    return say(`You ran over the lunch ${b.name} sent! Grab it before they do.`, 4);
+  }
   if (!b.you) return report(e);
   if (e.type === 'flat') {
     tone(700, 60, 0.7, 'sawtooth', 0.35, 0, 700);
@@ -975,7 +1052,7 @@ function deal(e: RaceEvent) {
     wham();
     quack(3);
     return say(
-      `Hit by the plane! Torn sail, two spins${b.lost ? `, and your ${b.lost === 1 ? 'beer is' : 'beers are'} in the lake` : ''}.`,
+      `Hit by the plane! Torn sail, two spins${b.lost ? `, and your ${food(b.lost === 1 ? 'beer is' : 'beers are', 'lunch is')} in the lake` : ''}.`,
       7,
       true,
     );
@@ -1007,7 +1084,11 @@ function deal(e: RaceEvent) {
   }
   if (e.type === 'gull') {
     for (const k of [0, 0.28, 0.52]) tone(1500, 950, 0.22, 'sawtooth', 0.16, k, 1700);
-    return say(`A seagull stole one of your beers! ${me.beer ? me.beer + ' left' : 'None left'}.`, 5, true);
+    return say(
+      `A seagull stole ${food('one of your beers', 'your fish and chips')}! ${me.beer ? me.beer + ' left' : 'None left'}.`,
+      5,
+      true,
+    );
   }
   if (e.type === 'sighting') {
     if (!(note && note.bad && performance.now() < note.until))
@@ -1019,7 +1100,18 @@ function deal(e: RaceEvent) {
     quack(1);
   }
   if (e.type === 'beer') {
-    glug();
+    gulp();
+    if (S.kids)
+      return say(
+        me.owe
+          ? me.unfed
+            ? 'Fish and chips aboard. Save them for next time.'
+            : 'Fish and chips aboard. The committee can smell them.'
+          : me.beer >= S.T.crate
+            ? `Fish and chips aboard. That's ${me.beer}, and the lunch box is full.`
+            : 'Fish and chips aboard. Lunch can get you out of a spin.',
+        3,
+      );
     return say(
       me.beer >= S.T.crate
         ? `Beer aboard. That's ${me.beer}, and the cooler is full.`
@@ -1029,9 +1121,52 @@ function deal(e: RaceEvent) {
       3,
     );
   }
+  if (e.type === 'sent') {
+    lunch(e);
+    return say(
+      e.all
+        ? 'Lunch is on its way to the committee. Keep racing.'
+        : 'Lunch is on its way, but it only covers one spin. Do the other one.',
+      4,
+    );
+  }
+  if (e.type === 'spotted') {
+    lunch(e);
+    return say('The seagull has spotted your lunch!', 3, true);
+  }
+  if (e.type === 'eaten') {
+    lunch(e);
+    return say(
+      e.owed
+        ? `The seagull ate your delivery. You have to spin after all.`
+        : 'The seagull ate your delivery, but you were already forgiven.',
+      5,
+      e.owed,
+    );
+  }
+  if (e.type === 'spilled') {
+    lunch(e);
+    return say(
+      `${e.o.name} ran over your lunch! ${e.owed ? 'You have to spin after all.' : 'You were already forgiven.'}`,
+      5,
+      e.owed,
+    );
+  }
   if (e.type === 'bribe') {
-    glug();
+    gulp();
     tone(700, 1050, 0.2, 'triangle', 0.4, 0.45);
+    if (S.kids)
+      return say(
+        e.all
+          ? pick('mine2', [
+              'Mmf. Carry on.',
+              'What spin? The committee is eating.',
+              'The committee has dropped the charges, and a chip.',
+              'Case closed. Please send more tartar sauce.',
+            ])
+          : 'The committee will forget one spin. You still owe the other.',
+        4,
+      );
     return say(
       e.all
         ? pick('mine', [
@@ -1075,7 +1210,14 @@ function deal(e: RaceEvent) {
     };
     say(said[e.what] || 'Too shallow. Turn back to the lake.', 4, true);
   }
-  if (e.type === 'owing') say('You crossed, but the clock runs until you finish your spins.', 6, true);
+  if (e.type === 'owing')
+    say(
+      me.owe
+        ? 'You crossed, but the clock runs until you finish your spins.'
+        : 'You crossed, but the clock runs until your lunch gets there.',
+      6,
+      true,
+    );
   if (e.type === 'finish') {
     horn();
     if (music) music.finale();
@@ -1099,9 +1241,10 @@ function tease() {
   if (!me.auto && me.power < 0.72)
     return me.boom > bestBoom(rel) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.';
   if (left < 30)
-    return `${Math.ceil(left / 5) * 5} seconds left. ${S.beers.some(m => !(m.gone > 0)) ? 'Find a beer for 30 more!' : 'Make them count.'}`;
+    return `${Math.ceil(left / 5) * 5} seconds left. ${S.beers.some(m => !(m.gone > 0)) ? food('Find a beer for 30 more!', 'Find fish and chips for 30 more!') : 'Make them count.'}`;
   if (S.t > 6 && S.t < 16) return `Follow the orange ${remote ? 'pointer' : 'tag'} to the nearest victim.`;
-  if (S.t > 30 && S.t < 40 && S.free === 180) return 'Swipe a beer for 30 more seconds. Seagulls bring more.';
+  if (S.t > 30 && S.t < 40 && S.free === 180)
+    return `Swipe ${food('a beer', 'some fish and chips')} for 30 more seconds. Seagulls bring more.`;
   if (S.t > 42 && S.t < 52) return 'Leave the ducks alone. Each one costs 3 points.';
   if (S.t > 16 && S.t < 28)
     return pals().length
@@ -1266,6 +1409,17 @@ const setSpin = (v: boolean) => {
 };
 $('turn1').onclick = $('turn2').onclick = () => setSpin(!autoSpin);
 setSpin(autoSpin);
+const setKids = (v: boolean) => {
+  kids = v;
+  store.set(KIDS, v ? '1' : '0');
+  press('kids1', v);
+  text('kids1', `Kid friendly ${v ? 'on' : 'off'}`);
+};
+$('kids1').onclick = () => {
+  setKids(!kids);
+  menu(); // the boats behind the words change too
+};
+setKids(kids);
 const penance = createPenance();
 const thinking = () => penance.thinking(me, autoSpin);
 const spinning = () => penance.spinning(me, autoSpin);
@@ -1280,8 +1434,8 @@ const menuPad = createMenuPad();
 let gamepad: Pad | null = null;
 /** The last thing touched was a controller, so the words should be about that. */
 let padded = false;
-const PADHOW =
-  'Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry, gives a beer or throws bread. The top one is for the spinnaker, and rolls the boat as you turn through the wind. The right stick trims, and pressing it brings back auto trim.';
+const padHow = () =>
+  `Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry${kids ? '' : ', gives a beer'} or throws bread. The top one is for the spinnaker, and rolls the boat as you turn through the wind. The right stick trims, and pressing it brings back auto trim.`;
 const padSay = (t: string) => {
   for (const id of ['padsay1', 'padsay2']) {
     text(id, t);
@@ -1317,7 +1471,7 @@ function handlePads(dt: number) {
   }
   if (mine?.busy) {
     if (!padded || !gamepad)
-      padSay(PADHOW + (silent() ? ' Tap the screen or press a key once to turn the sound on.' : ''));
+      padSay(padHow() + (silent() ? ' Tap the screen or press a key once to turn the sound on.' : ''));
     if (!gamepad && mode === 'race') say('Controller connected.', 2);
     padded = true;
   }
@@ -1694,7 +1848,13 @@ function relay() {
   show('rsay', !crew?.tv);
   // in Fowl Play a beer turns into time as you pick it up
   show('rbeer', !S.free);
-  text('rbeer', `${me.beer || 'No'} ${me.beer === 1 ? 'beer' : 'beers'} aboard`);
+  text(
+    'rbeer',
+    food(
+      `${me.beer || 'No'} ${me.beer === 1 ? 'beer' : 'beers'} aboard`,
+      me.beer ? `Lunch for ${me.beer === 1 ? 'one spin' : `${me.beer} spins`}` : 'No lunch aboard',
+    ),
+  );
   const now = JSON.stringify([words, face(job), bad]);
   if (now === told) return;
   if (bad && !told.includes(JSON.stringify(words))) buzz(90, 60, 90);
@@ -2169,8 +2329,36 @@ function map() {
       g.restore();
     }
   }
+  for (const s of S.skiffs)
+    if (s.on) {
+      // a white sail on a hull in the colour of whoever sent it
+      g.save();
+      g.translate(X(s.x), Y(s.z));
+      const k = s.by === me ? 1.35 : 0.9;
+      g.scale(k, k);
+      g.fillStyle = '#fff';
+      g.strokeStyle = INK;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(0, -6.5);
+      g.lineTo(4.5, 1);
+      g.lineTo(-4.5, 1);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = s.by.color;
+      g.fillRect(-4.5, 1.6, 9, 2.8);
+      g.restore();
+    }
   for (const m of S.beers)
     if (!(m.gone > 0)) {
+      if (S.kids) {
+        g.fillStyle = '#ffd15c';
+        g.fillRect(X(m.x) - 2, Y(m.z) - 2.5, 4, 2.5);
+        g.fillStyle = '#e23d2e';
+        g.fillRect(X(m.x) - 2.5, Y(m.z), 5, 2.5);
+        continue;
+      }
       g.fillStyle = '#ffc933';
       g.fillRect(X(m.x) - 1.5, Y(m.z) - 2.5, 3, 5);
       g.fillStyle = '#e23d2e';
@@ -2469,12 +2657,21 @@ function hud(dt: number) {
   );
   if (shownBeer !== me.beer) {
     shownBeer = me.beer;
-    $('beer').setAttribute('aria-label', `${me.beer} of ${S.T.crate} beers`);
+    $('beer').setAttribute('aria-label', `${me.beer} of ${S.T.crate} ${food('beers', 'baskets of fish and chips')}`);
     [...$('beer').children].forEach((c, i) => c.classList.toggle('full', i < me.beer));
   }
   show('bread', S.canToss(me));
   text('bread', `Throw bread, ${me.bread}\u00a0left`);
-  show('debt', me.owe > 0);
+  show('debt', me.owe > 0 || me.held > 0);
+  if (me.held && !me.owe) {
+    // the penalty waits while lunch is on its way
+    const s = S.skiffs.find(s => s.by === me)!;
+    text('owe', me.held > 400 ? 'Two spins on hold' : 'Spin on hold');
+    for (const id of ['sorry', 'bribe', 'dry']) show(id, false);
+    show('spin', true);
+    text('how', S.gull.s === s && S.gull.mode === 'swoop' ? 'The seagull is after your lunch' : 'Lunch is on its way');
+    part('bar').style.width = `${clamp(1 - Math.max(0, s.t) / 17, 0.05, 1) * 100}%`;
+  }
   if (me.owe) {
     text(
       'owe',
@@ -2497,7 +2694,7 @@ function hud(dt: number) {
     {
       const c = S.price(me);
       const n = Math.min(c, me.beer);
-      show('bribe', me.sorry && n > 0);
+      show('bribe', !S.kids && me.sorry && n > 0); // fish and chips set off by themselves
       text(
         'bribe',
         (n < c
@@ -2507,7 +2704,14 @@ function hud(dt: number) {
       );
       // a beer still works once the spin starts, but the moment to choose has passed
       $('bribe').classList.toggle('quiet', spinning());
-      show('dry', me.sorry && !me.beer);
+      show('dry', me.sorry && (S.kids ? me.unfed || !(me.beer || me.held) : !me.beer));
+      text(
+        'dry',
+        food(
+          'No beer to bribe the committee',
+          me.unfed ? 'The committee never got its lunch' : 'No lunch to send the committee',
+        ),
+      );
     }
     text(
       'how',
@@ -2648,6 +2852,7 @@ function begin(robot: boolean, free = false, shared?: Go) {
     easy: raceEasy,
     night: night.id,
     free: free ? 180 : 0,
+    kids: shared ? shared.kids : link && crew ? crew.kids : kids,
     friends: shared ? shared.names.length - 1 : 0,
   });
   sync = null;
@@ -2657,6 +2862,8 @@ function begin(robot: boolean, free = false, shared?: Go) {
     sync = createSync(S, shared.you, m => link?.send(m), shared.seed);
   }
   show('beer', !S.free);
+  $('beer').classList.toggle('lunch', S.kids);
+  shownBeer = -1;
   part('call').textContent = S.free ? 'Lake gossip' : 'Race committee';
   me = S.boats[0];
   if (robot) Object.assign(me, { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
@@ -2719,6 +2926,7 @@ $('fnight').onclick = () => {
   markNight(crew!.night);
   openNights(true);
 };
+$('fkids').onclick = () => link?.send({ k: 'kids', on: !crew!.kids });
 $('nback').onclick = () => openNights(false);
 window.duckNight = choose;
 /** Computer boats already under way, to sail behind the words. */
@@ -2775,11 +2983,15 @@ const sticker = (p: number | 'black') => {
 let runId = '';
 let shown: BoardKind = 'easy';
 let from = 'menu';
-const teach = createSchool($('school'), (at, end) => {
-  show('school', false);
-  if (end && at === 'menu') race();
-  else show(at, true);
-});
+const teach = createSchool(
+  $('school'),
+  (at, end) => {
+    show('school', false);
+    if (end && at === 'menu') race();
+    else show(at, true);
+  },
+  () => S.kids,
+);
 const school = (at: string) => {
   show(at, false);
   teach(at);
@@ -2807,7 +3019,7 @@ const line = (r: Run, i: number) => {
   s.textContent = r.name;
   m.textContent =
     shown === 'black'
-      ? r.why + (r.free ? ' (Fowl Play)' : '')
+      ? sober(r.why, kids) + (r.free ? ' (Fowl Play)' : '')
       : `${nth(r.place)} place${r.at ? ', ' + new Date(r.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''}${r.night in NIGHTS && r.night !== 'classic' ? ', ' + NIGHTS[r.night as NightId].name : ''}`;
   v.textContent = shown === 'black' ? points(r.pts) : mmss(r.time);
   s.append(m);
@@ -3139,7 +3351,12 @@ function drawFriends() {
   $<HTMLButtonElement>('fgo').disabled = !!link && (cut || here < (tv ? 1 : 2) || !!crew?.racing);
   show('ffowl', !!link);
   show('fnight', !!crew);
-  if (crew) text('fnight0', NIGHTS[crew.night].name);
+  show('fkids', !!crew);
+  if (crew) {
+    text('fnight0', NIGHTS[crew.night].name);
+    press('fkids', crew.kids);
+    text('fkids', `Kid friendly ${crew.kids ? 'on' : 'off'}`);
+  }
   $<HTMLButtonElement>('ffowl').disabled = $<HTMLButtonElement>('fgo').disabled;
   text('fback', link ? 'Leave' : 'Back');
 }
@@ -3156,7 +3373,7 @@ function connect(code: string, make: boolean) {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
-        if (mode === 'menu' && night.id !== m.night) backdrop();
+        if (mode === 'menu' && (night.id !== m.night || S.kids !== m.kids)) backdrop();
         typing = false;
         remember(code);
         stayOn();
@@ -3197,7 +3414,7 @@ function connect(code: string, make: boolean) {
       if (sailing) menu();
       if (mode === 'end') sync?.over();
       else {
-        if (night !== picked) backdrop(); // the room was dressed for another one
+        if (night !== picked || S.kids !== kids) backdrop(); // the room was dressed for another one
         show('menu', false);
         show('friends', true);
       }

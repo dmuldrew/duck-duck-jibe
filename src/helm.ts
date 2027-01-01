@@ -107,7 +107,7 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
         : say('You startled a duck', 'Bottom button: sorry, duck', true);
     return say(
       b.owe > 400 ? 'Two full spins' : 'One full spin',
-      b.beer ? 'Bottom button: give a beer to skip it' : '',
+      b.beer && !S.kids ? 'Bottom button: give a beer to skip it' : '',
       true,
     );
   }
@@ -123,6 +123,10 @@ export function advice(S: Race, b: Boat, sideways = false): { t: string; act: st
   if (b.twa < 33) return say('Pointing into the wind. Turn until the sail fills.');
   if (!b.auto && b.power < 0.72)
     return say(b.boom > bestBoom(b.twa) ? 'Sail is flapping. Pull it in.' : 'Sail is too tight. Let it out.');
+  if (b.held)
+    return S.gull.s?.by === b && S.gull.mode === 'swoop'
+      ? say('The seagull has spotted your lunch!', '', true)
+      : say('Your lunch is on its way to the committee. Keep racing.');
   const t = news(S, b);
   const o = S.t > 0 ? thief(b) : null;
   const v = S.t > 0 ? victim(S, b) : null;

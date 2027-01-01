@@ -17,6 +17,7 @@ import type {
   Race,
   RaceEvent,
   Slice,
+  Skiff,
 } from './types.ts';
 
 /** Moves in one step, 60 to a second: when, tiller, sail, 1 = easing + 2 = auto trim, and something done on that step (see DO). */
@@ -26,13 +27,24 @@ export type Act = (typeof DO)[keyof typeof DO];
 
 /** From the player's device to the room. */
 export type ToRoom =
-  /** night = the one that a new room starts with. back = the connection was lost, so this device may still show a race that has ended since. */
-  | { k: 'hi'; name: string; key: string; make: boolean; easy: boolean; back?: boolean; night?: NightId }
+  /** night and kids = what a new room starts with. back = the connection was lost, so this device may still show a race that has ended since. */
+  | {
+      k: 'hi';
+      name: string;
+      key: string;
+      make: boolean;
+      easy: boolean;
+      back?: boolean;
+      night?: NightId;
+      kids?: boolean;
+    }
   /** Only wants to look on, instead of hi. make = a big screen setting up a game for others to join. */
-  | { k: 'watch'; make?: boolean; back?: boolean; night?: NightId }
+  | { k: 'watch'; make?: boolean; back?: boolean; night?: NightId; kids?: boolean }
   | { k: 'name'; name: string }
   /** Pick the night for the next race. Whoever can start one can do this. */
   | { k: 'night'; night: NightId }
+  /** Fish and chips or beer, for the next race. The same people can change this. */
+  | { k: 'kids'; on: boolean }
   /** Start a race, or Fowl Play. A screen can do this too, in a room set up from the watch page. */
   | { k: 'go'; fowl?: boolean }
   /** Moves up to step n. Steps that are left out were the same as the one before. */
@@ -53,9 +65,10 @@ export type ToPlayer =
       racing: boolean;
       tv: boolean;
       night: NightId;
+      kids: boolean;
     }
   /** free = seconds of Fowl Play, or 0 for a race. */
-  | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; names: string[]; you: number }
+  | { k: 'go'; seed: number; easy: boolean; free: number; night: NightId; kids: boolean; names: string[]; you: number }
   /** The lake after step n, what happened, and how many steps early your last moves came. f = everything, not only changes. */
   | { k: 's'; m: number | null; f?: 1; n: number; w: unknown[]; e?: unknown[] }
   /** What the player of boat b should know, for a screen that watches. */
@@ -88,7 +101,21 @@ const BOAT = [
     'thief',
   ] as const),
   ...(['tackV', 'rollT', 'rollTo', 'rollAt', 'push', 'rollV'] as const),
-  ...(['robot', 'tackEnd', 'hold', 'started', 'below', 'leg', 'crossed', 'finish', 'place', 'owe', 'spun'] as const),
+  ...([
+    'robot',
+    'tackEnd',
+    'hold',
+    'started',
+    'below',
+    'leg',
+    'crossed',
+    'finish',
+    'place',
+    'owe',
+    'held',
+    'unfed',
+    'spun',
+  ] as const),
   ...([
     'still',
     'sorry',
@@ -122,7 +149,8 @@ const PUFF = ['on', 'next', 'hit', 'at'] as const satisfies (keyof Puff)[];
 const BEER = ['x', 'z', 'gone', 'drop', 'fall'] as const satisfies (keyof Beer)[];
 const SLICE = ['x', 'z', 'left', 'by', 'at'] as const satisfies (keyof Slice)[];
 const MAIL = ['on', 'x', 'y', 'z', 'h', 'climb', 'can', 'm', 't', 'n'] as const satisfies (keyof Courier)[];
-const GULL = ['mode', 'x', 'y', 'z', 'h', 't', 'a', 'climb', 'can', 'b'] as const satisfies (keyof Gull)[];
+const GULL = ['mode', 'x', 'y', 'z', 'h', 't', 'a', 'climb', 'can', 'b', 's'] as const satisfies (keyof Gull)[];
+const SKIFF = ['on', 'x', 'z', 'h', 'v', 'n', 't', 'tack'] as const satisfies (keyof Skiff)[];
 const GOOSE = ['mode', 'x', 'y', 'z', 'h', 't', 'climb', 'honk', 'p'] as const satisfies (keyof Goose)[];
 const PLANE = [
   ...(['mode', 't', 'x', 'y', 'z', 'h', 'v', 'held', 'hot', 'hurt', 'ok', 'told'] as const),
@@ -156,6 +184,7 @@ export function createWire(S: Race) {
   add(S.puff, PUFF);
   for (const m of S.beers) add(m, BEER);
   for (const s of S.slices) add(s, SLICE);
+  for (const s of S.skiffs) add(s, SKIFF);
   add(S.mail, MAIL);
   add(S.gull, GULL);
   add(S.goose, GOOSE);
@@ -169,6 +198,7 @@ export function createWire(S: Race) {
     p: S.boarders,
     m: S.beers,
     s: S.slices,
+    v: S.skiffs,
     k: S.COURSE.marks,
   };
   const out = (v: unknown): unknown => {

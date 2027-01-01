@@ -54,6 +54,17 @@ export const ownNight = (): NightId => {
   }
 };
 
+/** Where a device keeps its choice between beer and fish and chips. */
+export const KIDS = 'duck-kids';
+/** The kid friendly version is picked on this device's start screen. */
+export const ownKids = () => {
+  try {
+    return localStorage.getItem(KIDS) === '1';
+  } catch {
+    return false; // private browsing
+  }
+};
+
 const random = (letters: string, n: number) =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), b => letters[b % letters.length]).join('');
 /** No vowels, so a code never spells anything. */
@@ -109,7 +120,8 @@ export function openLink(
 export const openWatch = (rooms: string, code: string, make: NightId | null, on: Hopes) =>
   dial(rooms, code, met => ({ k: 'watch', back: met, ...fresh(make, met) }), on);
 /** A room is only set up once, so not after the connection comes back. */
-const fresh = (night: NightId | null, met: boolean) => (night && !met ? { make: true, night } : { make: false });
+const fresh = (night: NightId | null, met: boolean) =>
+  night && !met ? { make: true, night, kids: ownKids() } : { make: false };
 
 /** hello is what to say first. It hears whether the room has let us in before. renew = connect again after the device was asleep. */
 function dial(rooms: string, code: string, hello: (met: boolean) => ToRoom, on: Hopes, renew = false): Link {

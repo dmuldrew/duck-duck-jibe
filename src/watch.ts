@@ -12,6 +12,7 @@ import {
   newCode,
   openLink,
   openWatch,
+  ownKids,
   ownNight,
   readCode,
 } from './friends.ts';
@@ -175,6 +176,7 @@ $('wnight').onclick = () => {
   openNights(true);
   $('nights').scrollTop = 0;
 };
+$('wkids').onclick = () => link?.send({ k: 'kids', on: !crew!.kids });
 $('nback').onclick = () => openNights(false);
 
 /** Computer boats, for something to look at until the race starts. */
@@ -184,7 +186,7 @@ function idle() {
   views = [];
   $('views').replaceChildren();
   dress(crew?.night ?? ownNight());
-  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: night.id });
+  S = create({ seed: (Math.random() * 1e9) | 0, easy: true, night: night.id, kids: crew?.kids ?? ownKids() });
   Object.assign(S.boats[0], { robot: true, tack: -1, lastTack: -99, stage: 0, corridor: 45 });
   scene.load(S);
   window.duck = { S, scene };
@@ -193,7 +195,7 @@ function begin(m: Extract<ToPlayer, { k: 'go' }>) {
   if (sync?.seed === m.seed) return sync.fresh(); // the same race, after the connection came back
   dress(m.night);
   show('nights', false);
-  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: m.night, friends: m.names.length - 1 });
+  S = create({ seed: m.seed, easy: m.easy, free: m.free, night: m.night, kids: m.kids, friends: m.names.length - 1 });
   dressPeople(S.boats, m.names);
   ended = false;
   sync = createSync(S, m.you, () => {}, m.seed);
@@ -239,7 +241,7 @@ function join(race: string, make = false) {
     hear(m) {
       if (m.k === 'room') {
         crew = m;
-        if (!sync && night.id !== m.night) idle();
+        if (!sync && (night.id !== m.night || S.kids !== m.kids)) idle();
         if (eager !== null && m.tv) sit(eager);
         eager = null;
         history.replaceState(null, '', `${location.pathname}?race=${race}`); // so a reload comes back to it
@@ -271,7 +273,7 @@ function join(race: string, make = false) {
       link = crew = null;
       snag = APART[why];
       show('nights', false);
-      if (sync || night.id !== ownNight()) idle();
+      if (sync || night.id !== ownNight() || S.kids !== ownKids()) idle();
       history.replaceState(null, '', location.pathname);
       words();
     },
@@ -450,7 +452,11 @@ function words() {
   show('wsound', !!crew?.tv);
   show('wstart', !!crew?.tv && !crew.racing && names.length > 0);
   show('wrow', !!crew?.tv && !crew.racing);
-  if (crew) text('wnight0', NIGHTS[crew.night].name);
+  if (crew) {
+    text('wnight0', NIGHTS[crew.night].name);
+    text('wkids', `Kid friendly ${crew.kids ? 'on' : 'off'}`);
+    $('wkids').setAttribute('aria-pressed', String(crew.kids));
+  }
   text('wgo', done ? 'Play again' : 'Start race');
   text('wfowl', done && S.free ? 'Start race' : 'Fowl Play');
   $('watch').classList.toggle('done', done);
@@ -511,6 +517,7 @@ function doing(b: Boat) {
   if (b.finish) return `Finished in ${mmss(b.finish)}`;
   if (S.t < 0) return knots;
   if (b.owe) return b.sorry ? (b.owe > 400 ? 'Owes two spins' : 'Owes a spin') : 'Owes an apology';
+  if (b.held) return 'Lunch is on its way';
   const lap = `Lap ${Math.min(S.T.laps, Math.floor(b.leg / 3) + 1)} of ${S.T.laps}`;
   if (crew?.tv && !b.robot) {
     const m = S.target(b);

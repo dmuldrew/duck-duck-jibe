@@ -39,7 +39,7 @@ export function createSync(S: Race, you: number, send: (m: ToRoom) => void, seed
   const slides = [
     ...S.boats.map(o => ({ o, keys: ['x', 'z', 'h', 'heel', 'boom'] })),
     ...[...S.ducks, S.plane, S.gull, S.goose, S.mail].map(o => ({ o, keys: ['x', 'y', 'z', 'h'] })),
-    ...S.boarders.map(o => ({ o, keys: ['x', 'z', 'h'] })),
+    ...[...S.boarders, ...S.skiffs].map(o => ({ o, keys: ['x', 'z', 'h'] })),
     ...(S.guest ? [{ o: S.guest, keys: ['x', 'z', 'h'] }] : []),
   ].map(({ o, keys }) => ({
     o: o as unknown as Record<string, number>,

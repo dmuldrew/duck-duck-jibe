@@ -28,6 +28,10 @@ Got a game controller? Pair it and press a button. [Here's what the buttons do](
 
 ![A yellow float plane about to take off across the course in front of your boat](itch/screenshot-3.png)
 
+## Kid friendly
+
+Playing with kids? Turn on "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
+
 ## Fowl Play
 
 Too well behaved to win? Skip the race. You get three minutes on the lake, no spins and no apologies, and every bad deed scores.
@@ -131,6 +135,8 @@ Play with up to three friends, or on a TV with your phones as the controllers. T
 ![The phone as a controller: a wind dial, a pad to say sorry or give a beer, a spinnaker pad, a pad to steer, and a pad to ease or trim the sail, with auto trim on](docs/pictures/phone-controller.svg)
 
 The watch page can also show a game that already exists. Type its code there. In Fowl Play, ramming a friend scores every time. Their scores don't go on the leaderboards.
+
+"Kid friendly" is one setting for everyone in the game. A new game starts with the one on your start screen, and anyone can change it before a race.
 
 Every [race night](#pick-a-race-night) works here too. Tap "Race night" before you start, on a phone or on the TV, and everyone gets the same costumes, scenery, music and surprise. A new game starts on the night picked on your start screen, and "Play again" keeps it. The flamingo, Neptune and the ghost boat visit each player in turn.
 

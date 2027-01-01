@@ -9,7 +9,7 @@ export interface Speaker {
   birds?: Quack;
 }
 /** speaker is asked each time, because sound starts late and is sometimes rebuilt. */
-export function createEffects(speaker: () => Speaker | null) {
+export function createEffects(speaker: () => Speaker | null, kids: () => boolean) {
   const tone = (f0: number, f1: number, len: number, type: OscillatorType, vol: number, at = 0, band = 0) => {
     const to = speaker();
     if (!to) return;
@@ -39,6 +39,21 @@ export function createEffects(speaker: () => Speaker | null) {
   };
   const glug = () => {
     for (let i = 0; i < 4; i++) tone(170 + i * 45, 330 + i * 55, 0.1, 'sine', 0.5, i * 0.11);
+  };
+  const munch = () => {
+    for (let i = 0; i < 4; i++) tone(1500 - i * 130, 420, 0.07, 'sawtooth', 0.4, i * 0.15, 1900);
+  };
+  /** Something has been picked up or handed over: a glug of beer, or a mouthful of chips. */
+  const gulp = () => (kids() ? munch() : glug());
+  const cry = () => {
+    for (const k of [0, 0.28, 0.52]) tone(1500, 950, 0.22, 'sawtooth', 0.16, k, 1700);
+  };
+  /** What happens to lunch on its way to the committee. */
+  const lunch = (e: RaceEvent) => {
+    if (e.type === 'sent') for (const k of [0, 0.16]) tone(1180, 1170, 0.3, 'triangle', 0.3, k);
+    if (e.type === 'spotted' || e.type === 'eaten') cry();
+    if (e.type === 'eaten') munch();
+    if (e.type === 'spilled') tone(900, 90, 0.5, 'sine', 0.5);
   };
   const wham = () => {
     tone(150, 32, 0.9, 'triangle', 1);
@@ -109,7 +124,7 @@ export function createEffects(speaker: () => Speaker | null) {
     }
     if (e.type === 'boarded') tone(110, 60, 0.3, 'triangle', 0.9);
     if (e.type === 'treasure') {
-      glug();
+      gulp();
       notes(0.25, 0.35, [
         [523, 0.1],
         [659, 0.22],
@@ -130,9 +145,9 @@ export function createEffects(speaker: () => Speaker | null) {
     }
     if (e.type === 'shaken') {
       tone(500, 800, 0.25, 'triangle', 0.4);
-      if (!e.full) glug();
+      if (!e.full) gulp();
     }
-    if (e.type === 'gift') glug();
+    if (e.type === 'gift') gulp();
     if (e.type === 'naughty') {
       quack(3);
       tone(900, 90, 0.5, 'sine', 0.5);
@@ -174,8 +189,9 @@ export function createEffects(speaker: () => Speaker | null) {
       else tone(180, 120, 0.5, 'square', 0.3);
     }
     if (e.type === 'brace' || e.type === 'finish') horn();
-    if (e.type === 'gull') for (const k of [0, 0.28, 0.52]) tone(1500, 950, 0.22, 'sawtooth', 0.16, k, 1700);
-    if (e.type === 'beer' || e.type === 'bribe') glug();
+    if (e.type === 'gull') cry();
+    if (e.type === 'beer' || e.type === 'bribe') gulp();
+    lunch(e);
     if (e.type === 'mark') {
       tone(520, 520, 0.12, 'triangle', 0.5);
       tone(780, 780, 0.22, 'triangle', 0.5, 0.12);
@@ -183,5 +199,5 @@ export function createEffects(speaker: () => Speaker | null) {
     if (e.type === 'cleared') tone(600, 900, 0.25, 'triangle', 0.5);
     if (e.type === 'aground') tone(120, 60, 0.22, 'triangle', 0.8);
   }
-  return { tone, roll, glug, wham, quack, honk, horn, thud, firework, surprise, cue };
+  return { tone, roll, gulp, lunch, wham, quack, honk, horn, thud, firework, surprise, cue };
 }

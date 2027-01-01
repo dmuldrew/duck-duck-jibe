@@ -23,6 +23,14 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - With a beer aboard, auto spin waits three seconds so you can bribe the committee instead. The beer button counts down while it waits, then stops being highlighted once the spin starts. It still works.
 - Beer can't buy off an apology. Sorry buttons press themselves after three seconds.
 
+### Kid friendly
+
+- A switch on the start screen, off by default. It changes beer to fish and chips everywhere, so nothing it shows or says may mention beer. In code, `S.kids` is on and food still counts as `beer`.
+- With beer you throw the bribe and are forgiven at once. Lunch goes by toy sailboat instead. It sets off by itself once you have said sorry and got clear, with no button, and the penalty waits until it arrives, within 20 seconds.
+- The seagull can eat it, and any other boat can run it over and leave the basket floating. Then the penalty is back, and you spin even if you have more lunch aboard.
+- You can't finish while lunch is on its way.
+- In Fowl Play only the food changes.
+
 ### Fowl Play
 
 - It lasts three minutes. Each beer adds 30 seconds, and seagulls bring more.
