@@ -2107,6 +2107,10 @@ button:active {
     right: 10px;
     bottom: calc(222px + env(safe-area-inset-bottom));
   }
+  /* higher up while a spin is on hold, because the tips move up too */
+  #hud:has(#debt:not([hidden])) #bread {
+    bottom: calc(292px + env(safe-area-inset-bottom));
+  }
   #debt {
     top: auto;
     bottom: 148px;

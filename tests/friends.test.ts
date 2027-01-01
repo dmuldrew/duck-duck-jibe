@@ -181,6 +181,33 @@ test('a roll tack timed on your own device counts as just as good on the server'
   assert.equal(b.events.filter(e => e.type === 'roll').length, mine);
 });
 
+test('bread, roll tacks and lunch deliveries all reach a friend in the same kid friendly race', () => {
+  const { run, player } = world(60, 30);
+  const a = player('Ann');
+  run(0.5, []);
+  const b = player('Bo');
+  run(1, []);
+  a.send({ k: 'kids', on: true });
+  a.send({ k: 'go' });
+  run(1, [a, b]);
+  for (const p of [a, b])
+    p.steer = (me, sync, now, wobble) => {
+      helm(me, sync, now, wobble);
+      const { S } = sync;
+      if (S.rollNow(me)) sync.act(DO.roll);
+      if (S.canToss(me) && S.chased(me)) sync.act(DO.bread);
+    };
+  run(240, [a, b]);
+  assert.ok(a.sync!.S.kids && b.sync!.S.kids);
+  for (const type of ['bread', 'roll', 'sent'] as const) {
+    const [mine, theirs] = [a, b].map(p => p.events.filter(e => e.type === type).length);
+    assert.ok(mine > 0, `no ${type}`);
+    assert.equal(mine, theirs, type);
+  }
+  const loaves = (p: typeof a) => p.sync!.S.boats.filter(q => q.human).reduce((n, q) => n + q.bread, 0);
+  assert.equal(loaves(a), loaves(b));
+});
+
 test('a boat sails itself while its player is away, and comes back with them', () => {
   const { run, a, b } = start(40);
   run(20, [a, b]);
