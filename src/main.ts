@@ -2203,10 +2203,11 @@ function wander(dt: number) {
   scene.setLost(lost, clamp(lostOff, -4.2, 4.2));
   return lost; // once it has said left, it sticks with left
 }
+// The yellow arrow is drawn on the water in the full game. On a TV, the dial points the way.
 const wayBack = () => {
   const side = lostOff > 0 ? 'right' : 'left';
   return Math.abs(lostOff) > 120 * D
-    ? `You're heading away from the ${S.target(me).name}. Follow the yellow arrow and turn ${side}.`
+    ? `You're heading away from the ${S.target(me).name}. Follow the ${remote ? 'orange pointer' : 'yellow arrow'} and turn ${side}.`
     : `Off course for the ${S.target(me).name}. Turn ${side}.`;
 };
 // A label that floats over the next buoy, or sits at the edge of the screen pointing towards it.
