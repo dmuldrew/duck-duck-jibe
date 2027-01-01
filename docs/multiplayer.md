@@ -78,6 +78,8 @@ Phones ask to stay awake for as long as they are in a room on a TV. One that loc
 
 The room keeps the night for its next race (`night` in `worker/room.ts`). It starts with the one picked on the start screen of whoever set the room up. Anyone who can start a race can change it (`night` in `src/wire.ts`), and it stays until somebody does. One picked during a race counts for the next.
 
+Fish and chips or beer (`kids`, the "Kid friendly" switch) works the same way. It is for the whole room, because the delivery boats change the race.
+
 Each device builds the night's scenery itself, so only the visitor has to be sent: where it is, what it has dropped, and whose turn it is (`GUEST` in `src/wire.ts`). That adds less than 2% to an update. A device moves the visitor along between updates but never decides when it comes or where a cannonball goes, because that takes the server's dice (`calm` in `src/sync.ts`).
 
 The flamingo, Neptune and the ghost boat each come to one person, and take turns (`turn` in `src/nights.ts`). On New Year's Eve, midnight strikes when the first person starts lap two.
@@ -86,7 +88,7 @@ On a TV, the snow and the ghost look different from each view, so `look` in `src
 
 ## A phone as the controller
 
-In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has four big pads that never move, so nobody has to look at it: steer and ease the sail at the bottom, where thumbs rest, and sorry (or a beer) and the spinnaker above them.
+In a room set up from the watch page, one player is enough, and phones and tablets show only a controller (`remote` in `src/main.ts`). It has four big pads that never move, so nobody has to look at it: steer and ease the sail at the bottom, where thumbs rest, and sorry (or a beer) and the spinnaker above them. In the kid friendly version lunch sends itself, so that pad only says sorry.
 
 The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. The TV makes the sound and the phone stays quiet.
 

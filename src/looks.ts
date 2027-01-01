@@ -458,6 +458,53 @@ function cat(s: Solid) {
   s.tube([0.1, 0.27, z + 0.24], [0.24, 0.25, z + 0.02], 0.038, 0.034, 6, f);
   s.tube([0.24, 0.25, z + 0.02], [0.17, 0.25, z - 0.16], 0.036, 0.028, 6, d);
 }
+// A paper basket of fish and chips standing on y, about a metre wide when k is 1.
+function basket(s: Solid, x: number, y: number, z: number, k: number) {
+  const RED = [222, 52, 40];
+  const PAPER = [255, 250, 238];
+  const at = (a: number, h: number, b: number): Vec3 => [x + a * k, y + h * k, z + b * k];
+  // four sides that lean out, checked like a picnic cloth
+  const N = 5;
+  for (let side = 0; side < 4; side++) {
+    const turn = (u: number, h: number) => {
+      const w = 0.36 + 0.14 * h;
+      const a = (u * 2 - 1) * w;
+      const [p, q] = [
+        [a, w],
+        [w, -a],
+        [-a, -w],
+        [-w, a],
+      ][side];
+      return at(p, h * 0.42, q);
+    };
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < 2; j++)
+        s.quad(
+          turn(i / N, j / 2),
+          turn((i + 1) / N, j / 2),
+          turn((i + 1) / N, (j + 1) / 2),
+          turn(i / N, (j + 1) / 2),
+          (i + j) % 2 ? PAPER : RED,
+        );
+  }
+  s.quad(at(-0.47, 0.34, 0.47), at(0.47, 0.34, 0.47), at(0.47, 0.34, -0.47), at(-0.47, 0.34, -0.47), [196, 130, 30]);
+  const GOLD = [
+    [255, 206, 74],
+    [246, 184, 48],
+    [255, 222, 112],
+  ];
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.4;
+    const r = 0.14 + (i % 4) * 0.09;
+    const [u, v] = [Math.sin(a) * r, Math.cos(a) * r];
+    s.tube(at(u, 0.3, v), at(u * 1.5, 0.72 + (i % 3) * 0.1, v * 1.5), 0.055 * k, 0.05 * k, 4, GOLD[i % 3]);
+  }
+  // the fish lies across the top, with its tail over the edge
+  s.ball(x - 0.02 * k, y + 0.78 * k, z + 0.12 * k, 0.44 * k, 0.15 * k, 0.2 * k, [178, 94, 26], 9);
+  for (const h of [1, -1])
+    s.tube(at(0.36, 0.8, 0.12), at(0.64, 0.8 + h * 0.15, 0.12), 0.05 * k, 0.1 * k, 5, [152, 76, 20]);
+  s.ball(x - 0.3 * k, y + 0.66 * k, z + 0.42 * k, 0.13 * k, 0.13 * k, 0.07 * k, [255, 240, 90], 7);
+}
 // A seagull standing at the origin, facing -z. Wings are drawn separately.
 function gull(s: Solid) {
   s.ball(0, 0.3, 0, 0.13, 0.13, 0.27, WHITE, 10);
@@ -632,4 +679,22 @@ function board(s: Solid, col: Colour, bag = true) {
   );
   if (bag) s.ball(0, 0.24, -1.35, 0.16, 0.07, 0.2, [226, 61, 46], 7); // dry bag
 }
-export { head, limb, crew, hull, tiller, rider, board, dog, dogTail, cat, gull, goose, parrot, otter, raccoon, wing };
+export {
+  head,
+  limb,
+  crew,
+  hull,
+  tiller,
+  rider,
+  board,
+  basket,
+  dog,
+  dogTail,
+  cat,
+  gull,
+  goose,
+  parrot,
+  otter,
+  raccoon,
+  wing,
+};

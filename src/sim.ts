@@ -26,6 +26,7 @@ import type {
   RaceEvent,
   RaceOptions,
   Rule,
+  Skiff,
   Target,
   Tuning,
 } from './types.ts';
@@ -84,6 +85,7 @@ const T: Tuning = {
   beers: 6,
   crate: 3,
   grab: 4.5,
+  smell: 50,
   kite: 0.3,
   mend: 20,
 };
@@ -166,6 +168,7 @@ function create(opt: RaceOptions = {}): Race {
     t: opt.free ? (friends ? -8 : -4) : -T.countdown, // friends need a moment to load
     free: opt.free || 0,
     night: opt.night ?? 'classic',
+    kids: !!opt.kids,
     boats: [],
     ducks: [],
     gusts: [],
@@ -196,6 +199,8 @@ function create(opt: RaceOptions = {}): Race {
     crossed: false,
     finish: 0,
     owe: 0,
+    held: 0,
+    unfed: false,
     spun: 0,
     still: 0,
     sorry: true,
@@ -377,6 +382,7 @@ function create(opt: RaceOptions = {}): Race {
     climb: 0,
     can: false,
     b: null,
+    s: null,
   };
   S.goose = { p: null, mode: 'away', x: 0, y: 0, z: 0, h: 0, t: 34 + G() * 8, climb: 0, honk: -99 };
   S.plane = { mode: 'away', t: 26 + R() * 14, x: LANE.x, z: 700, y: 60, h: 0, v: 0, held: 0, hot: false, hurt: 0 };
@@ -601,18 +607,20 @@ function create(opt: RaceOptions = {}): Race {
     S.beers.push(m);
     float(m);
   }
+  // Kid friendly: room for lunch that falls off a delivery boat
+  if (S.kids && !S.free)
+    for (let i = 0; i < 4; i++) S.beers.push({ x: 0, z: 0, gone: 1e9, drop: 0, fall: 0, spare: true });
   function drinks(dt: number) {
     for (const m of S.beers) {
       if (m.gone > 0) {
-        m.gone -= dt;
-        if (m.gone <= 0) float(m);
+        if (!m.spare && (m.gone -= dt) <= 0) float(m);
         continue;
       }
       if (S.t > 0)
         for (const b of S.boats)
           if (!b.finish && (!S.free || loose(b)) && b.beer < T.crate && Math.hypot(b.x - m.x, b.z - m.z) < T.grab) {
             b.beer++;
-            m.gone = 40;
+            m.gone = m.spare ? 1e9 : 40;
             if (S.free) {
               S.free += 30;
               m.gone = 1e9;
@@ -690,8 +698,9 @@ function create(opt: RaceOptions = {}): Race {
     }
   }
   S.price = b => Math.max(1, Math.ceil((b.owe - Math.abs(b.spun)) / 360 - 0.02)); // one beer for each spin still to do
-  S.bribe = b => {
-    if (!(b.owe > 0) || !b.sorry || !b.beer) return false; // an apology to a duck cannot be bought
+  S.bribe = b => !S.kids && pay(b); // lunch sends itself
+  const pay = (b: Boat) => {
+    if (!(b.owe > 0) || b.held || !b.sorry || !b.beer) return false; // an apology to a duck cannot be bought
     const need = S.price(b);
     const n = Math.min(need, b.beer);
     const all = n === need;
@@ -702,9 +711,87 @@ function create(opt: RaceOptions = {}): Race {
       b.rate *= 0.3;
       b.cool = S.t + 4;
     } else b.owe -= 360 * n;
-    emit('bribe', { b, n, all });
+    if (S.kids) {
+      b.held = 360 * n;
+      launch(b, n);
+      emit('sent', { b, n, all });
+    } else emit('bribe', { b, n, all });
     return true;
   };
+
+  // Kid friendly: lunch goes to the committee on a toy sailboat. It sets off by itself as soon as somebody owes a spin and has said sorry,
+  // and the penalty waits until it gets there. The seagull can eat it on the
+  // way, and any other boat can run it over. Then the penalty is back, and the spins have to be done.
+  S.skiffs = S.kids ? S.boats.map(by => ({ on: false, by, x: 0, z: 0, h: 0, v: 0, n: 0, t: 0, tack: 1 })) : [];
+  const bar = COURSE.barge;
+  function launch(b: Boat, n: number) {
+    const s = S.skiffs.find(s => s.by === b)!;
+    const at = Math.atan2(bar.x - b.x, -(bar.z - b.z));
+    const side = wrap(at - b.h) < 0 ? -1 : 1; // off the stern, on the side it is going to
+    const x = b.x - Math.sin(b.h) * 2.8 + Math.cos(b.h) * side * 2.2;
+    const z = b.z + Math.cos(b.h) * 2.8 + Math.sin(b.h) * side * 2.2;
+    const t = clamp(Math.hypot(bar.x - x, bar.z - z) / 11, 7, 17); // never long to wait, however far it is
+    Object.assign(s, { on: true, x, z, h: at, v: b.v, n, t, tack: Math.sin(at - S.windDir) < 0 ? -1 : 1 });
+  }
+  /** The lunch is lost, so the penalty is back. True when there was still one to come back. */
+  const sink = (s: Skiff) => {
+    const b = s.by;
+    const owed = b.held > 0;
+    s.on = false;
+    if (owed) {
+      if (!b.owe) b.spun = 0;
+      b.owe = Math.min(720, b.owe + b.held);
+      b.held = 0;
+      b.unfed = true;
+    }
+    return owed;
+  };
+  function ferry(s: Skiff, dt: number) {
+    if (!s.on) return;
+    s.t -= dt;
+    const dx = bar.x - s.x;
+    const dz = bar.z - s.z;
+    const d = Math.hypot(dx, dz);
+    if (d < bar.wide + 2.6) {
+      s.on = false;
+      s.by.held = 0;
+      emit('bribe', { b: s.by, n: s.n, all: !s.by.owe });
+      return;
+    }
+    let want = Math.atan2(dx, -dz);
+    const off = wrap(want - S.windDir);
+    const beat = Math.abs(off) < 42 * D; // a toy can't sail into the wind either
+    if (beat) {
+      if (off * s.tack < -22 * D) s.tack = -s.tack;
+      want = S.windDir + s.tack * 45 * D;
+    }
+    s.v += clamp(clamp(d / Math.max(s.t, 1.2), 5, 20) * (beat ? 1.35 : 1) - s.v, -12 * dt, 12 * dt);
+    s.h = wrap(s.h + clamp(wrap(want - s.h), -2.6 * dt, 2.6 * dt));
+    s.x += Math.sin(s.h) * s.v * dt;
+    s.z -= Math.cos(s.h) * s.v * dt;
+    for (const b of S.boats) {
+      const ex = s.x - b.x;
+      const ez = s.z - b.z;
+      const q = Math.hypot(ex, ez) || 0.01;
+      const gap = b === s.by ? 3 : 2.6;
+      if (q > gap) continue;
+      if (b === s.by || b.finish || Math.hypot(s.x - s.by.x, s.z - s.by.z) < 8) {
+        // it slips past its own boat, anyone who has finished, and whoever is still alongside after a bump
+        s.x = b.x + (ex / q) * gap;
+        s.z = b.z + (ez / q) * gap;
+        continue;
+      }
+      for (let i = 0; i < s.n; i++) {
+        // thrown clear of whoever hit it, so that anyone nearby can get there first
+        const m = S.beers.find(m => m.spare && m.gone > 0);
+        if (!m) break;
+        const a = Math.atan2(ex, ez) + (i ? 0.7 : 0);
+        Object.assign(m, { x: s.x + Math.sin(a) * 9, z: s.z + Math.cos(a) * 9, gone: 0 });
+      }
+      emit('spilled', { b: s.by, o: b, owed: sink(s) });
+      return;
+    }
+  }
 
   // After any contact both boats get clear of each other first. Nobody's spin starts, or counts, until there is water between them.
   const part = (a: Boat, b: Boat) => {
@@ -816,7 +903,7 @@ function create(opt: RaceOptions = {}): Race {
     if (b.owe > 0) {
       if (b.ai && !b.asked) {
         b.asked = true;
-        if (b.beer >= S.price(b) && Q() < 0.5 && S.bribe(b)) return;
+        if (b.beer >= S.price(b) && Q() < 0.5 && pay(b)) return;
       }
       b.rudder = 1;
       return;
@@ -1107,9 +1194,9 @@ function create(opt: RaceOptions = {}): Race {
       }
     } else if (up && inside && !b.crossed) {
       b.crossed = true;
-      if (b.owe > 0) emit('owing', { b });
+      if (b.owe > 0 || b.held) emit('owing', { b });
     }
-    if (b.crossed && b.owe <= 0) {
+    if (b.crossed && b.owe <= 0 && !b.held) {
       b.finish = S.t;
       S.results.push(b);
       b.place = S.results.length;
@@ -1514,7 +1601,25 @@ function create(opt: RaceOptions = {}): Race {
       Object.assign(g, { x: sx, y: 0.24, z: sz, h: p.h, climb: 0 });
       if (S.t > 0 && g.t <= 0) {
         const b = S.boats.find(b => b.beer > 0 && !b.finish && !(b.owe > 0) && Math.hypot(b.x - g.x, b.z - g.z) < 10);
-        if (b) Object.assign(g, { mode: 'swoop', b, t: 5 });
+        if (b) Object.assign(g, { mode: 'swoop', b, s: null, t: 5 });
+        else {
+          // it can smell lunch from much further away
+          const s = S.skiffs.find(s => s.on && Math.hypot(s.x - g.x, s.z - g.z) < T.smell);
+          if (s) {
+            Object.assign(g, { mode: 'swoop', b: null, s, t: 7 });
+            emit('spotted', { b: s.by });
+          }
+        }
+      }
+    } else if (g.mode === 'swoop' && g.s) {
+      const s = g.s;
+      if (!s.on || g.t < 0) g.mode = 'back';
+      else if (to(s.x, 1, s.z, 9 + s.v) < 1) {
+        emit('eaten', { b: s.by, owed: sink(s) });
+        g.can = true;
+        g.mode = 'flee';
+        g.t = 8;
+        g.a = s.h + 1.2;
       }
     } else if (g.mode === 'swoop') {
       const b = g.b!;
@@ -1902,6 +2007,12 @@ function create(opt: RaceOptions = {}): Race {
     }
     meet(dt);
     drinks(dt);
+    for (const s of S.skiffs) {
+      const b = s.by;
+      if (!b.owe) b.unfed = false;
+      if (b.human && !b.unfed && !b.part && !b.finish) pay(b); // computer boats make up their own minds, in pilot
+      ferry(s, dt);
+    }
     if (S.free) deliver(S.mail, dt);
     if (S.guest) S.guest.step(dt);
     if (S.free) {

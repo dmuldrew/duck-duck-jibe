@@ -96,6 +96,10 @@ export interface Boat extends Point {
   // Penalties
   /** Degrees of penalty spin still owed. */
   owe: number;
+  /** Degrees on hold while a delivery boat takes lunch to the committee. Only in the kid friendly version. */
+  held: number;
+  /** Lunch was lost on the way, so this penalty has to be spun off. */
+  unfed: boolean;
   /** Degrees spun so far. */
   spun: number;
   still: number;
@@ -271,6 +275,8 @@ export interface Gull extends Point {
   climb: number;
   can: boolean;
   b: Boat | null;
+  /** The delivery boat it is after, when it isn't after a sailboat. */
+  s: Skiff | null;
 }
 /** The Canada goose. It flies in, takes somebody's paddle board for a while, and leaves. */
 export interface Goose extends Point {
@@ -291,6 +297,22 @@ export interface Beer extends Point {
   /** Height above the water while a seagull's delivery falls. */
   drop: number;
   fall: number;
+  /** Only used for lunch that fell off a delivery boat, so it doesn't come back once somebody has it. */
+  spare?: boolean;
+}
+/** A toy sailboat with a duck at the helm. In the kid friendly version it takes lunch to the committee. Every boat has one. */
+export interface Skiff extends Point {
+  on: boolean;
+  /** Whose lunch it carries. */
+  by: Boat;
+  h: number;
+  v: number;
+  /** How many baskets are aboard. */
+  n: number;
+  /** Seconds until it should be there. */
+  t: number;
+  /** Which way it zigzags when the committee is upwind: 1 or -1. */
+  tack: number;
 }
 export interface Courier extends Point {
   on: boolean;
@@ -449,6 +471,14 @@ export type RaceEvent =
   | { type: 'evict'; p: Boarder }
   | { type: 'plane'; b: Boat; why: PlaneTrouble }
   | { type: 'bribe'; b: Boat; n: number; all: boolean }
+  /** Kid friendly: lunch has set off for the committee. The bribe comes when it arrives. */
+  | { type: 'sent'; b: Boat; n: number; all: boolean }
+  /** The seagull is after the lunch that b sent. */
+  | { type: 'spotted'; b: Boat }
+  /** The seagull ate it. owed = the penalty is back. */
+  | { type: 'eaten'; b: Boat; owed: boolean }
+  /** o sailed over it, and the baskets are floating about. */
+  | { type: 'spilled'; b: Boat; o: Boat; owed: boolean }
   | { type: 'aground'; b: Boat; what: Bank }
   | { type: 'mark' | 'wrongway'; b: Boat; m: Mark }
   | {
@@ -517,6 +547,8 @@ export interface RaceOptions {
   night?: NightId;
   /** Seconds of Fowl Play. 0 or missing = a normal race. */
   free?: number;
+  /** Fish and chips instead of beer, and a toy sailboat that delivers them. */
+  kids?: boolean;
   /** How many other people are sailing. They take the place of computer boats. */
   friends?: number;
 }
@@ -525,6 +557,8 @@ export interface Race {
   /** Seconds since the start signal. Negative during the countdown. */
   t: number;
   free: number;
+  /** The kid friendly version: fish and chips instead of beer. */
+  kids: boolean;
   /** The player on this device is always boats[0]. */
   boats: Boat[];
   ducks: Duck[];
@@ -532,7 +566,10 @@ export interface Race {
   gangs: Gang[];
   gusts: Gust[];
   puff: Puff;
+  /** Beer, or baskets of fish and chips. */
   beers: Beer[];
+  /** One for each boat in the kid friendly version, otherwise none. */
+  skiffs: Skiff[];
   gull: Gull;
   goose: Goose;
   mail: Courier;
@@ -590,6 +627,8 @@ export interface Tuning {
   beers: number;
   crate: number;
   grab: number;
+  /** How far off the seagull notices a delivery boat. */
+  smell: number;
   kite: number;
   mend: number;
 }
