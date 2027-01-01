@@ -1483,6 +1483,8 @@ hush();
 let remote = false;
 let easing = false; // a thumb is holding the ease pad
 let trimming = false; // or sliding on it
+const HOLD = 0.7; // seconds of holding still on the steering pad to set tilt steering straight
+let resting = 0; // how much of that is left, counted in frames so a slow phone doesn't take a tap for a hold
 type Job = '' | 'sorry' | 'bribe' | 'ease' | 'kite';
 let job: Job = ''; // the button of the full game that matters most now
 let told = '';
@@ -1595,12 +1597,10 @@ function relay() {
   const el = $('rsteer');
   const REACH = 70; // pixels from straight to hard over
   let id: number | null = null;
-  const HOLD = 700; // milliseconds of holding still to set tilt steering straight
   let from = 0;
-  let still = 0;
   const end = (e: PointerEvent) => {
     if (e.pointerId !== id) return;
-    clearTimeout(still);
+    resting = 0;
     id = null;
     input.held = false;
     input.tiller = 0;
@@ -1611,12 +1611,7 @@ function relay() {
     id = e.pointerId;
     from = e.clientX;
     el.setPointerCapture(id);
-    clearTimeout(still);
-    if (tilt.on)
-      still = window.setTimeout(() => {
-        straighten();
-        buzz(20, 60, 20);
-      }, HOLD);
+    resting = HOLD;
   });
   el.addEventListener('pointermove', e => {
     if (e.pointerId !== id) return;
@@ -1627,7 +1622,7 @@ function relay() {
       v = Math.sign(v);
     }
     input.held ||= Math.abs(v) > 0.08; // a resting thumb leaves auto spin and tilt alone
-    if (input.held) clearTimeout(still);
+    if (input.held) resting = 0;
     input.tiller = Math.sign(v) * Math.pow(Math.abs(v), 1.3);
     el.style.setProperty('--turn', String(v));
   });
@@ -3146,7 +3141,11 @@ scene.app.on('update', (raw: number) => {
   const dt = Math.min(raw, 0.1);
   handlePads(dt);
   if (tilt.on) {
-    aim.step(dt);
+    aim.step(Math.min(raw, 1)); // in real time, or a slow device would take longer to set straight
+    if (resting > 0 && (resting -= dt) <= 0) {
+      straighten();
+      buzz(20, 60, 20);
+    }
     if (mode === 'pause') tuner?.show();
   }
   if (mode === 'pause' && !sync) return;

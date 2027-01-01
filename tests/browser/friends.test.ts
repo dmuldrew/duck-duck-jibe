@@ -351,8 +351,12 @@ test('a phone that is a controller steers by leaning, and holding a thumb still 
     await bo.locator('#fgo:enabled', { hasText: 'Start race' }).click();
     await bo.locator('#rsteer', { hasText: 'Hold to set straight' }).waitFor();
     await tv.locator('.pane .note', { hasText: 'Lean your phone' }).waitFor();
-    const settle = async () =>
-      bo.waitForFunction(t => window.duck.S.t > t + 1, await bo.evaluate(() => window.duck.S.t));
+    /** Long enough to set straight and turn the rudder, however slowly the phone draws. */
+    const settle = () =>
+      bo.evaluate(async () => {
+        const from = performance.now();
+        for (let n = 0; n < 8 || performance.now() - from < 1000; n++) await new Promise(requestAnimationFrame);
+      });
     await settle();
     await bo.evaluate(() => {
       (window as unknown as { gamma: number }).gamma = 25;
@@ -361,8 +365,7 @@ test('a phone that is a controller steers by leaning, and holding a thumb still 
     const at = (await bo.locator('#rsteer').boundingBox())!;
     await bo.mouse.move(at.x + 60, at.y + 60);
     // A short touch changes nothing
-    await bo.mouse.down();
-    await bo.mouse.up();
+    await bo.tap('#rsteer');
     await settle();
     assert.ok(await bo.evaluate(() => window.duck.S.boats[0].rudder > 0.9));
     await bo.mouse.down();
