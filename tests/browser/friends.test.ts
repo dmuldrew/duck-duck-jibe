@@ -213,11 +213,36 @@ test('a TV stacks three wide views, with nothing on top of anything else', () =>
     const lines = PEOPLE.slice(0, 3).map(name => crew(room, name, 'join'));
     lines[0].hear('{"k":"go"}', Date.now());
     await tv.locator('.pane').nth(2).waitFor();
+    // Pictures of the controls come up for whoever steers with a phone, clear of the words, the dial and the clock
+    const hint = 'Slide your left thumb to steer. Hold your right thumb down to ease the sail in a gust.';
+    for (const line of lines) line.hear(JSON.stringify({ k: 'tell', t: hint, act: '', bad: false }), Date.now());
+    // measured inside the page the moment they show, because a slow test computer could miss them
+    const spots = await tv.waitForFunction(() => {
+      if (document.querySelectorAll('.guide:not([hidden])').length < 3) return null;
+      const at = (e: Element) => e.getBoundingClientRect().toJSON() as DOMRect;
+      return {
+        clock: at(document.querySelector('#wclock')!),
+        views: [...document.querySelectorAll('.pane')].map(p => ({
+          pane: at(p),
+          tell: at(p.querySelector('.tell')!),
+          guide: at(p.querySelector('.guide')!),
+          dial: at(p.querySelector('canvas')!),
+        })),
+      };
+    });
+    const { clock: top, views } = (await spots.jsonValue())!;
+    for (const { pane, tell, guide, dial } of views) {
+      assert.ok(tell.right <= guide.left && guide.right <= dial.left);
+      assert.ok(guide.bottom <= pane.bottom);
+    }
+    assert.ok(views[0].guide.top >= top.bottom);
+    // and make way for trouble
     for (const line of lines) {
       const t = 'Hit by the plane! Torn sail, two spins, and your 2 beers are in the lake.';
       line.hear(JSON.stringify({ k: 'tell', t, act: 'Bottom button: so sorry!', bad: true }), Date.now());
     }
     await tv.locator('.pane .act:visible').nth(2).waitFor();
+    await tv.waitForFunction(() => !document.querySelector('.guide:not([hidden])'));
     const box = async (q: string, i = 0) => (await tv.locator(q).nth(i).boundingBox())!;
     const clock = await box('#wclock');
     for (const i of [0, 1, 2]) {
@@ -383,6 +408,7 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await bo.click('#pad2');
     await bo.locator('#hud').waitFor();
     assert.equal(await bo.locator('#remote').isVisible(), false);
+    await bo.locator('#guide').waitFor(); // with pictures of the controls there, which are not the four pads
   }));
 
 test('a phone that is a controller steers by leaning, and holding a thumb still sets straight', () =>
@@ -576,6 +602,7 @@ test('two people share a pair of Joy-Cons on the TV', () =>
     await hold([1]);
     await tv.locator('.pane').nth(1).waitFor();
     await tv.locator('.pane .note', { hasText: 'The stick steers' }).first().waitFor();
+    assert.equal(await tv.locator('.guide:visible').count(), 2);
     await hold([4, 5, 18, 19], [0, 1, 0, 1]); // and nothing splits or joins them now
     await tv.waitForFunction(() => {
       const [a, b] = window.duck.S.boats;

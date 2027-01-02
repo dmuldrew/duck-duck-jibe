@@ -26,7 +26,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 ### Levels
 
 - The start screen picks one of three: Kid friendly, Normal (the default) or Advanced (`src/levels.ts`, `S.level`). Fowl Play follows it too, and everyone in a room shares one.
-- Only Advanced has wind shifts on the dial, roll tacks, stolen wind and room at the buoys. Their lessons have a section of their own in "How to sail". Bread is on every level.
+- Only Advanced has wind shifts on the dial, roll tacks, stolen wind and room at the buoys. Their lessons have a section of their own in "How to play". Bread is on every level.
 - All levels share the same leaderboards.
 
 ### Bread
@@ -35,6 +35,13 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - Each person gets two slices a race. There is none in Fowl Play.
 - It is in the air for 2.5 seconds, so a boat that turns hard can dodge it. Computer boats neither throw nor dodge.
 - On the water, the ducks are in everyone's way as usual. On a deck, they slow that boat by 40% until the slice is gone, about 8 seconds, and nobody can startle them.
+
+### Fowl Play
+
+- It lasts three minutes. Each beer adds 30 seconds, and seagulls bring more.
+- There are no spins and no apologies.
+- Each boat scores once.
+- With friends, each of you can score a computer boat once, but you can ram each other for points every five seconds. The clock is shared, so a beer adds time for everyone.
 
 ### Kid friendly
 
@@ -45,13 +52,6 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - Kid help comes on with it: the boat turns itself out of the wind when nobody is steering, without getting in the way of a tack, and a person never owes more than one spin. Computer boats still owe two. Each player can turn off their own help. The food is for everyone.
 - Everybody wins a silly award at the end (`src/awards.ts`), and no two boats get the same one. Awards are kind, and they say nothing untrue.
 - In Fowl Play there are no penalties to change, but the rest still applies.
-
-### Fowl Play
-
-- It lasts three minutes. Each beer adds 30 seconds, and seagulls bring more.
-- There are no spins and no apologies.
-- Each boat scores once.
-- With friends, each of you can score a computer boat once, but you can ram each other for points every five seconds. The clock is shared, so a beer adds time for everyone.
 
 ### Playing with friends
 
@@ -67,12 +67,13 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 - A and D always steer. The arrow keys steer and trim by default, and turning the view with them is an option.
 - Game controllers work too. Buttons go by where they are, not by their letter, because Nintendo swaps A with B and X with Y. `src/pad.ts` says what each one does.
 - Everything must work by touch as well as by keyboard.
-- Tilt steering is a choice, off until a player turns it on, and only on the Cloudflare site. Touch and keys always win over it. `FEEL` in `src/tilt.ts` sets how it feels.
+- Tilt steering is a choice, off until a player turns it on, and only on the Cloudflare site. Leaning steers, and tipping up or down moves the sail. Touch and keys always win over it. `FEEL` in `src/tilt.ts` sets how it feels.
 
 ## Words
 
-- The duck teaches "How to sail" in short, dry, funny lines. The best joke also explains something true about sailing: "There are no brakes. I checked. So did several docks."
+- The duck teaches "How to play" in short, dry, funny lines. The best joke also explains something true about sailing: "There are no brakes. I checked. So did several docks."
 - In a lesson, the plain text (`p`) teaches and the duck's line (`q`) jokes. A reader who skips the joke should still learn the skill.
+- The lessons come in three sections: "Play the game", "Learn to sail" and "Advanced". Keep the first one to about seven pages, so a new player is soon racing. When you add a lesson, look for one to merge or cut.
 - Messages during a race are read while steering. Keep them to a sentence or two, and say what to do: "Too shallow. Turn back to the lake."
 - Use plain words and American spelling for anything players read. Explain a sailing term or leave it out.
 - Daniel edits the wording closely. Don't reword existing lines in passing, and list new or changed lines in the pull request.
@@ -115,7 +116,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 
 If players will notice the change, update these too:
 
-- The How to sail lessons in `src/school.ts`.
+- The How to play lessons in `src/school.ts`.
 - The README and `itch/page-text.md`, which share the same description. Change `itch/page-text.html` to match, because that is the one to paste. The itch.io page doesn't update itself, so remind Daniel to paste the new text in.
 - [`docs/multiplayer.md`](docs/multiplayer.md), if playing with friends or on a TV works differently.
 - `public/CREDITS.txt`, for any new sound, font, tune or data. Check that its license allows it.

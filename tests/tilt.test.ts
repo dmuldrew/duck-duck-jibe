@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rolled } from '../src/helm.ts';
 import { D, clamp } from '../src/sim.ts';
-import { FEEL, FULL, createTilt, leanOf } from '../src/tilt.ts';
+import { FEEL, FULL, createTilt, leanOf, tipOf } from '../src/tilt.ts';
 import type { Feel } from '../src/tilt.ts';
 import { happened, put, quiet } from './helpers.ts';
 
@@ -29,6 +29,55 @@ test('leaning right is right, whichever way round the device is', () => {
   near(leanOf(-20, 0, 270), 20); // the same, as Android says it
   near(leanOf(0, -20, 180), 20); // upside down
   near(leanOf(90, 0, 0), 0); // held straight up, where gamma is unsteady
+});
+
+test('raising the top of the screen is up, whichever way round the device is', () => {
+  near(tipOf(0, 0, 0), 0); // flat
+  near(tipOf(50, 0, 0), 50);
+  near(tipOf(110, 0, 0), 110); // past upright
+  near(tipOf(70, 180, 0), 110); // the same, as some phones say it
+  near(tipOf(0, -50, 90), 50); // turned left
+  near(tipOf(0, 50, -90), 50); // turned right
+  near(tipOf(-50, 0, 180), 50); // upside down
+});
+
+/** A phone set straight at 50 degrees, then tipped to `beta`. */
+const tipped = (beta: number, gamma = 0, change: Partial<Feel> = {}, from = 50) => {
+  const aim = createTilt({ ...FEEL, ...change });
+  for (let i = 0; i < 120; i++) {
+    aim.read(i < 60 ? from : beta, i < 60 ? 0 : gamma, 0);
+    aim.step(1 / 60);
+  }
+  return aim;
+};
+
+test('tipping up lets the sail out and tipping down pulls it in, from however it was held', () => {
+  for (const from of [0, 50, 90, 175]) {
+    near(tipped(from + FEEL.tip, 0, {}, from).trim(), 1);
+    near(tipped(from - FEEL.tip, 0, {}, from).trim(), -1);
+    assert.equal(tipped(from, 0, {}, from).trim(), 0);
+    assert.equal(tipped(from + FEEL.tip, 0, {}, from).rudder(), 0);
+  }
+  near(tipped(50 + FEEL.tip, 0, { upIn: true }).trim(), -1);
+  assert.equal(tipped(50 + FEEL.still - 0.5).trim(), 0);
+});
+
+test('leaning hard to steer leaves the sail alone', () => {
+  for (const pitch of [30, 50, 70])
+    for (const roll of [-1, 1])
+      for (const way of ['wheel', 'edge']) {
+        // which way is up as the phone sees it, for a lean like a steering wheel or over its long edge
+        const [p, full] = [pitch * D, FEEL.full * D];
+        const turn = roll * Math.asin(Math.sin(full) / (way === 'wheel' ? Math.sin(p) : Math.cos(p)));
+        if (Number.isNaN(turn) || Math.abs(turn) > 1) continue; // nobody steers that way from there
+        const [x, y, z] =
+          way === 'wheel'
+            ? [-Math.sin(p) * Math.sin(turn), Math.sin(p) * Math.cos(turn), Math.cos(p)]
+            : [-Math.cos(p) * Math.sin(turn), Math.sin(p), Math.cos(p) * Math.cos(turn)];
+        const aim = tipped(Math.asin(y) / D, Math.atan2(-x, z) / D, {}, pitch);
+        near(aim.rudder(), roll, 0.03);
+        assert.equal(Math.abs(aim.trim()), 0, `${way} from ${pitch} degrees tips by ${aim.tip}`);
+      }
 });
 
 test('however it is held at the start is straight ahead', () => {

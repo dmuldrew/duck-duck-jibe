@@ -7,6 +7,8 @@ const SLIDERS = [
   ['slack', 'Dead zone', 0, 8, 0.5, '°'],
   ['smooth', 'Smoothing', 0, 10, 1, ''],
   ['soft', 'Softness near the middle', 1, 2.5, 0.1, ''],
+  ['tip', 'Tip for full sail speed', 8, 45, 1, '°'],
+  ['still', 'Tip that leaves the sail alone', 0, 15, 1, '°'],
 ] as const;
 
 export const tuning = () =>
@@ -72,7 +74,7 @@ export function createTuner(box: HTMLElement, feel: Feel, wheel: Tilt, changed: 
   });
   const draw = () => {
     for (const d of draws) d();
-    said.textContent = `Tilt: lean ${feel.full}, dead zone ${feel.slack}, smoothing ${feel.smooth}, softness ${feel.soft}, ${feel.flip ? 'swapped' : 'normal'}`;
+    said.textContent = `Tilt: lean ${feel.full}, dead zone ${feel.slack}, smoothing ${feel.smooth}, softness ${feel.soft}, ${feel.flip ? 'swapped' : 'normal'}, tip ${feel.tip}, sail still ${feel.still}, up ${feel.upIn ? 'pulls in' : 'lets out'}`;
   };
   draw();
   return {
@@ -80,7 +82,8 @@ export function createTuner(box: HTMLElement, feel: Feel, wheel: Tilt, changed: 
     /** Shows what the sensor says right now. */
     show() {
       const r = wheel.rudder();
-      now.textContent = `Lean ${Math.round(wheel.lean)}°, rudder ${Math.round(r * 100)}%`;
+      const t = Math.round(wheel.trim() * 100);
+      now.textContent = `Lean ${Math.round(wheel.lean)}°, rudder ${Math.round(r * 100)}%. Tip ${Math.round(wheel.tip)}°, sail ${t ? `${t > 0 ? 'out' : 'in'} ${Math.abs(t)}%` : 'still'}`;
       mark.style.left = 50 + r * 45 + '%';
     },
   };

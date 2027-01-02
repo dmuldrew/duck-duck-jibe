@@ -29,6 +29,7 @@ import {
   watchPage,
 } from './friends.ts';
 import type { Link } from './friends.ts';
+import { drawGuide, guideEnd } from './guide.ts';
 import { DODGE, GENTLY, HOLD, MOBBED, aimWords, rolled } from './helm.ts';
 import { three } from './leaders.ts';
 import { LEVELS } from './levels.ts';
@@ -1407,9 +1408,15 @@ drag(
     input.tiller = 0;
   },
 );
-drag($('rope'), (u: number) => {
-  me.sheet = clamp((u - 0.09) / 0.82, 0, 1);
-});
+let roping = false; // a finger is on the sail slider
+drag(
+  $('rope'),
+  (u: number) => {
+    roping = true;
+    me.sheet = clamp((u - 0.09) / 0.82, 0, 1);
+  },
+  () => (roping = false),
+);
 // Auto spin: once you've said sorry, the boat does its own penalty spins. Steering by hand takes over for as long as you hold on.
 // What the arrow keys do: steer and trim, like W A S D, or turn the view. Only offered where there is likely to be a keyboard.
 let arrowsLook = store.get('duck-arrows') === 'look';
@@ -1561,6 +1568,12 @@ const menuPad = createMenuPad();
 let gamepad: Pad | null = null;
 /** The last thing touched was a controller, so the words should be about that. */
 let padded = false;
+/** And this is for everything else: a finger, or a mouse or a key. */
+let fingers = matchMedia('(pointer: coarse)').matches;
+addEventListener('pointerdown', e => (fingers = e.pointerType === 'touch'), true);
+addEventListener('keydown', () => (fingers = false), true);
+/** The pictures of the controls stay up until this time on the race clock. */
+let guideT = 0;
 const padHow = () =>
   `Controller: the left stick steers. Hold a shoulder button to ease the sail. The bottom button says sorry${level === 'kids' ? '' : ', gives a beer'} or throws bread. The top one is for the spinnaker. The right stick trims, and pressing it brings back auto trim. Hold the bottom button to aim bread with the right stick.`;
 const padSay = (t: string) => {
@@ -1630,7 +1643,7 @@ function handlePads(dt: number) {
   if (hold?.how === 'pad' && !gamepad.down.has('sorry')) letFly();
 }
 
-// Tilt steering: lean the device like a steering wheel. Only on the Cloudflare site, because itch.io's frame can block the sensor.
+// Tilt steering: lean the device like a steering wheel, and tip it up or down to move the sail. Only on the Cloudflare site, because itch.io's frame can block the sensor.
 const TILT = !!findRooms() && 'DeviceOrientationEvent' in window && matchMedia('(any-pointer: coarse)').matches;
 const tilt = {
   on: false,
@@ -1640,7 +1653,7 @@ const tilt = {
   sense: (store.get('duck-sense') || 'medium') as Sense,
 };
 if (!(tilt.sense in FULL)) tilt.sense = 'medium';
-const feel: Feel = { ...FEEL, full: FULL[tilt.sense] };
+const feel: Feel = { ...FEEL, full: FULL[tilt.sense], upIn: store.get('duck-tip') === 'in' };
 /** Named for what it feels like, because aim is for bread. */
 const wheel = createTilt(feel);
 const tiltSay = (t: string) => {
@@ -1658,6 +1671,8 @@ const drawTilt = () => {
     text('tilt' + i, `Tilt steering ${tilt.want ? 'on' : 'off'}`);
     show('sense' + i, tilt.want);
     text('sense' + i, `Tilt sensitivity: ${feel.full === FULL[tilt.sense] ? tilt.sense : 'your own'}`);
+    show('tip' + i, tilt.want);
+    text('tip' + i, `Tip up: ${feel.upIn ? 'pull sail in' : 'let sail out'}`);
   }
   show('straight', tilt.on);
   part('rsteer', 1).textContent = tilt.on ? 'Hold to set straight' : 'Slide to steer';
@@ -1691,7 +1706,7 @@ async function startTilt() {
     tiltSay(
       mode === 'race'
         ? ''
-        : "Tilt is working. Lean left or right to steer. However you hold it when you start is straight ahead. Lock your screen's rotation so the picture doesn't flip.",
+        : `Tilt is working. Lean left or right to steer. Raise the top of the screen to ${feel.upIn ? 'pull the sail in' : 'let the sail out'}, and lower it to ${feel.upIn ? 'let it out' : 'pull it in'}. However you hold it when you start is straight ahead. Lock your screen's rotation so the picture doesn't flip.`,
     );
   } else if (heard === 'untapped') stopTilt('To steer by tilting, pause and turn on tilt steering.', false);
   else
@@ -1715,6 +1730,22 @@ $('sense1').onclick = $('sense2').onclick = () => {
   store.set('duck-sense', tilt.sense);
   tuner?.draw();
   drawTilt();
+};
+$('tip1').onclick = $('tip2').onclick = () => {
+  feel.upIn = !feel.upIn;
+  store.set('duck-tip', feel.upIn ? 'in' : 'out');
+  if (tilt.on) tiltSay('');
+  tuner?.draw();
+  drawTilt();
+};
+/** How fast tipping the device moves the sail now. A finger on the sail wins, and auto trim only lets go for a clear tip. */
+const tipping = () => {
+  if (!tilt.on || roping || easing || trimming || input.ease || aim.on || me.finish) return 0;
+  const t = wheel.trim();
+  if (!me.auto) return t;
+  if (Math.abs(t) < 0.25) return 0;
+  say('You are trimming the sail now. Auto trim is off.', 3);
+  return t;
 };
 const straighten = () => {
   wheel.straight();
@@ -1916,7 +1947,15 @@ function relay() {
   // under a sliding thumb the words stay put
   pad(
     'rease',
-    trimming ? 'Up lets out, down pulls in' : easing ? 'Sail is out' : me.auto ? 'Hold to ease sail' : 'Slide to trim',
+    trimming
+      ? 'Up lets out, down pulls in'
+      : easing
+        ? 'Sail is out'
+        : me.auto
+          ? 'Hold to ease sail'
+          : tilt.on
+            ? 'Tip or slide to trim'
+            : 'Slide to trim',
     job === 'ease' || easing || trimming,
   );
   $('rease').classList.toggle('hand', !me.auto);
@@ -1926,7 +1965,7 @@ function relay() {
   const bad = seen('say') && $('say').classList.contains('bad');
   const words =
     S.t < (S.free ? -4 : -9)
-      ? `${tilt.on ? 'Lean your phone to steer. Hold your left thumb down to set straight.' : 'Slide your left thumb to steer.'} Hold your right thumb down to ease the sail in a gust.`
+      ? `${tilt.on ? 'Lean your phone to steer, and tip it up or down to trim. Hold your left thumb down to set straight.' : 'Slide your left thumb to steer.'} Hold your right thumb down to ease the sail in a gust.`
       : seen('say')
         ? $('head').textContent!
         : seen('debt') && !seen('sorry')
@@ -2055,6 +2094,7 @@ function relay() {
     const on = !remote;
     pause(false);
     setRemote(on);
+    if (!on) guideT = Math.max(guideT, S.t + 10); // the lake has other controls than the pads
     store.set('duck-pad', on ? '1' : '0');
   };
 }
@@ -2837,6 +2877,21 @@ function hud(dt: number) {
     $('beer').setAttribute('aria-label', `${me.beer} of ${S.T.crate} ${food('beers', 'baskets of fish and chips')}`);
     [...$('beer').children].forEach((c, i) => c.classList.toggle('full', i < me.beer));
   }
+  drawGuide(
+    $('guide'),
+    remote || me.finish || S.t >= guideT
+      ? null
+      : padded && gamepad
+        ? 'pad'
+        : !fingers
+          ? 'keys'
+          : tilt.on
+            ? 'tilt'
+            : 'touch',
+    S.free > 0,
+    !arrowsLook,
+    feel.upIn,
+  );
   show('bread', S.armed(me));
   const ring = mode === 'race' ? aim.ring(S, me) : null;
   scene.aim(ring ? [ring] : []);
@@ -3143,6 +3198,7 @@ function race(free = false, shared?: Go) {
   for (const i of ['menu', 'end', 'pause', 'friends', 'nights', 'board']) show(i, false);
   for (const i of ['who', 'board2']) show(i, !sync); // a friend's race has no score to save
   setRemote(!!shared && wantsRemote());
+  guideT = guideEnd(S.free);
 }
 const sticker = (p: number | 'black') => {
   const c =
@@ -3735,7 +3791,8 @@ scene.app.on('update', (raw: number) => {
     me.easing = !!(input.ease || key('e') || gamepad?.ease);
     const s =
       (key('w') || (!arrowsLook && key('arrowup')) ? 1 : 0) - (key('s') || (!arrowsLook && key('arrowdown')) ? 1 : 0) ||
-      (gamepad?.trim ?? 0);
+      gamepad?.trim ||
+      tipping();
     if (aim.on && hold) {
       // the keys and the stick that trim the sail push the ring instead, and so do the ones that look left and right
       const side = (key('x') ? 1 : 0) - (key('z') ? 1 : 0) || (gamepad?.slide ?? 0);

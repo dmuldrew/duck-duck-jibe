@@ -94,7 +94,9 @@ In a room set up from the watch page, one player is enough, and phones and table
 
 The phone still sails its own copy of the race, but doesn't draw it. It works out the advice as usual and sends the words to the room (`tell`), which passes them to the TV. While somebody aims bread, the same message says where, so the TV can draw the ring. The TV makes the sound and the phone stays quiet.
 
-With tilt steering on, leaning the phone steers, and holding a thumb still on the steering pad sets straight. Sliding the thumb still wins.
+As a game begins, each view on the TV shows small pictures of its player's controls: a phone, a controller or half a pair of Joy-Cons (`src/guide.ts`). They go away five seconds before a race starts. Somebody who chose to see the lake on their own device gets them there instead.
+
+With tilt steering on, leaning the phone steers, tipping it up or down moves the sail, and holding a thumb still on the steering pad sets straight. Sliding a thumb still wins.
 
 ## Controllers plugged into the TV
 

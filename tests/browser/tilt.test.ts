@@ -10,18 +10,25 @@ import { build, preview } from 'vite';
 
 /** Holds the pretend phone at an angle, telling the page as often as a real one would. `answer` is what an iPhone's owner says when asked. */
 const sensor = (answer: string) => {
-  const w = window as unknown as { gamma: number | null; asked: number };
+  const w = window as unknown as { gamma: number | null; beta: number; asked: number };
   w.gamma = 5;
+  w.beta = 0;
   w.asked = 0;
   Object.assign(DeviceOrientationEvent, { requestPermission: async () => (w.asked++, answer) });
   setInterval(() => {
-    if (w.gamma !== null) dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 0, gamma: w.gamma }));
+    if (w.gamma !== null)
+      dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: w.beta, gamma: w.gamma }));
   }, 16);
 };
 const hold = (page: Page, deg: number) =>
   page.evaluate(g => {
     (window as unknown as { gamma: number }).gamma = g;
   }, deg);
+const tip = (page: Page, deg: number) =>
+  page.evaluate(b => {
+    (window as unknown as { beta: number }).beta = b;
+  }, deg);
+const sail = (page: Page, test: string) => page.waitForFunction(`(b => ${test})(window.duck.S.boats[0])`);
 const rudder = (page: Page, test: string) => page.waitForFunction(`(r => ${test})(window.duck.S.boats[0].rudder)`);
 /** Waits a second of race time, however slowly it is drawn. */
 const settle = async (page: Page) =>
@@ -81,6 +88,36 @@ test('tilt steers, sets straight, gives way to touch and is remembered', () =>
     await page.tap('#start');
     await page.locator('#straight').waitFor();
     assert.equal(await page.evaluate('asked'), 1);
+  }));
+
+test('tipping up lets the sail out, down pulls it in, and a button swaps them', () =>
+  phone('cloudflare', 'granted', async page => {
+    await page.tap('#tilt1');
+    await page.locator('#tiltsay1', { hasText: 'let the sail out' }).waitFor();
+    await page.tap('#start');
+    await page.locator('#guide', { hasText: 'Tip up: sail out' }).waitFor();
+    await settle(page);
+    await tip(page, 8); // not enough to take over from auto trim
+    await settle(page);
+    await sail(page, 'b.auto');
+    await tip(page, 25);
+    await sail(page, '!b.auto && b.sheet === 1');
+    await tip(page, 0);
+    await settle(page);
+    await tip(page, -25);
+    await sail(page, 'b.sheet === 0');
+    await tip(page, 0);
+    await settle(page);
+    await sail(page, 'b.sheet < 0.05'); // it stays where you leave it
+    await page.tap('#stop');
+    await page.tap('#tip2');
+    assert.equal(await page.locator('#tip2').innerText(), 'Tip up: pull sail in');
+    await page.tap('#resume');
+    await settle(page); // carrying on sets straight again
+    await tip(page, -25);
+    await sail(page, 'b.sheet === 1');
+    await page.reload();
+    assert.equal(await page.locator('#tip1').innerText(), 'Tip up: pull sail in');
   }));
 
 test('tilt says so when motion access is refused', () =>

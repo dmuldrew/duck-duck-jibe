@@ -25,7 +25,7 @@ Race twice round the buoys, zigzag into the wind, and hoist a giant duck-faced s
 
 A race takes about five minutes, and Fowl Play takes three to ten. Your best times and worst behavior are saved on your own device.
 
-**New to sailing?** Tap "How to sail" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
+**New to sailing?** Tap "How to play" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
 
 **On the water**
 
@@ -37,12 +37,6 @@ A race takes about five minutes, and Fowl Play takes three to ten. Your best tim
 - **A float plane.** When the lights flash, get out of the lane.
 - **The race committee.** They can be bribed.
 
-**Kid friendly**
-
-Playing with kids? Pick "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
-
-The boat also turns itself out of the wind when a young sailor gets stuck, a penalty is never more than one spin, and everybody wins a silly award at the end. Want to race without the help? Turn off "Kid help".
-
 **Fowl Play**
 
 Too well behaved to win? Skip the race. You get three minutes on the lake, no spins and no apologies, and every bad deed scores.
@@ -52,6 +46,12 @@ Too well behaved to win? Skip the race. You get three minutes on the lake, no sp
 - The other boats see you coming and dodge. Each one only scores once.
 - Every beer you swipe adds 30 seconds, and seagulls fly in with more.
 - Your crimes go on the black duck leaderboard. Get enough points and you're banned from the lake.
+
+**Kid friendly**
+
+Playing with kids? Pick "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
+
+The boat also turns itself out of the wind when a young sailor gets stuck, a penalty is never more than one spin, and everybody wins a silly award at the end. Want to race without the help? Turn off "Kid help".
 
 **Pick a race night**
 
@@ -70,7 +70,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 **Advanced**
 
-"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to sail".
+"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to play".
 
 - **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
 - **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.

@@ -28,12 +28,6 @@ Got a game controller? Pair it and press a button. [Here's what the buttons do](
 
 ![A yellow float plane about to take off across the course in front of your boat](itch/screenshot-3.png)
 
-## Kid friendly
-
-Playing with kids? Pick "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
-
-The boat also turns itself out of the wind when a young sailor gets stuck, a penalty is never more than one spin, and everybody wins a silly award at the end. Want to race without the help? Turn off "Kid help".
-
 ## Fowl Play
 
 Too well behaved to win? Skip the race. You get three minutes on the lake, no spins and no apologies, and every bad deed scores.
@@ -43,6 +37,12 @@ Too well behaved to win? Skip the race. You get three minutes on the lake, no sp
 - The other boats see you coming and dodge. Each one only scores once.
 - Every beer you swipe adds 30 seconds, and seagulls fly in with more.
 - Your crimes go on the black duck leaderboard. Get enough points and you're banned from the lake.
+
+## Kid friendly
+
+Playing with kids? Pick "Kid friendly" on the start screen and the beer turns into fish and chips. When you owe a spin, a duck takes lunch to the committee in a toy sailboat, and your penalty waits until it gets there. If the seagull eats it or another boat runs it over, you spin after all. In Fowl Play, each basket adds 30 seconds, just like a beer.
+
+The boat also turns itself out of the wind when a young sailor gets stuck, a penalty is never more than one spin, and everybody wins a silly award at the end. Want to race without the help? Turn off "Kid help".
 
 ## Pick a race night
 
@@ -59,7 +59,7 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 A race takes about five minutes, and Fowl Play takes three to ten. On the main site, your best times and worst behavior go on permanent leaderboards that everyone shares. On itch.io they are saved on your own device.
 
-**New to sailing?** Tap "How to sail" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
+**New to sailing?** Tap "How to play" for short lessons from a duck with 87,000 hours of experience on the water (~10 years!), though it has no official training certification whatsoever...like most sailing education!
 
 - Drag the tiller to steer, and drag the water to look around.
 - Auto trim sets the sail for you. If you'd rather do it yourself, let the sail out or pull it in, and auto trim switches off. If the sail on the dial turns red, move it to the yellow line.
@@ -75,7 +75,7 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 
 ### Advanced
 
-"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to sail".
+"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to play".
 
 - **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
 - **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
@@ -108,13 +108,18 @@ The arrow keys can turn the view instead of sailing the boat. Switch them with t
 
 The pause screen shows how your race is going: your place, speed, penalties and more. "Details" shows how smoothly the game is running and which version you have, with a button to copy it all.
 
-### Lean to steer
+### Lean to steer, tip to trim
 
-On the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), phones and tablets can also steer by leaning, like a steering wheel. Turn on "Tilt steering" on the start screen or pause menu. However you hold it when you start is straight ahead. Dragging the tiller still works, and takes over from the lean.
+On the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), phones and tablets can also sail by tilting: lean like a steering wheel, and tip the phone up or down to move the sail. Turn on "Tilt steering" on the start screen or pause menu. However you hold it when you start is straight ahead. Dragging the tiller or the sail slider still works, and takes over from the tilt.
+
+The sail moves for as long as you keep the phone tipped, and stays where it is when you come back. A clear tip turns auto trim off. Tap "Auto trim off" to hand the sail back.
 
 | What it does                        | How                                                                      |
 | ----------------------------------- | ------------------------------------------------------------------------ |
 | Steer                               | Lean left or right                                                       |
+| Let the sail out                    | Tip the phone up, so the top of the screen rises                         |
+| Pull the sail in                    | Tip the phone down, so the top of the screen drops                       |
+| Swap up and down                    | "Tip up" on the start screen or pause menu                               |
 | Roll tack, on Advanced              | Lean a little to start the turn, then a lot when your tiller turns green |
 | Reset what counts as straight ahead | Tap "Set straight"                                                       |
 | Turn more or less for the same lean | "Tilt sensitivity" on the start screen or pause menu                     |
@@ -255,10 +260,11 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/deeds.ts`     | What each bad deed scores                                                                                          |
 | `src/awards.ts`    | The silly awards at the end of a Kid friendly race                                                                 |
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, `wire.ts` lists what is sent, and `qr.ts` draws the QR code |
+| `src/guide.ts`     | Pictures of the controls that show as a game begins                                                                |
 | `src/helm.ts`      | Sails a boat for each controller plugged into the TV                                                               |
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`. `speaker.ts` is its sound                      |
 | `src/tilt.ts`      | Tilt steering. `sensor.ts` reads the device, and `tune.ts` has sliders for testing                                 |
-| `src/school.ts`    | The How to sail pages                                                                                              |
+| `src/school.ts`    | The How to play pages                                                                                              |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks                                         |
 | `worker/`          | The Cloudflare site. `room.ts` runs races with friends, `scores.ts` the leaderboards and `door.ts` the daily limit |
 
