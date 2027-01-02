@@ -102,6 +102,10 @@ const T: Tuning = {
   swim: 45, // ducks this close swim over, and others fly in
   steal: 0.4,
   reach: 42,
+  notice: 0.7,
+  breath: 6,
+  copies: 3,
+  sulk: 15,
 };
 const COURSE: Course = {
   line: { z: 70, x0: -28, x1: 28 },
@@ -285,6 +289,12 @@ function create(opt: RaceOptions = {}): Race {
     dodgeH: 0,
     tack: 1,
     lastTack: -99,
+    foe: null,
+    copyAt: 0,
+    copyTo: 0,
+    copied: 0,
+    rested: 0,
+    eluded: -99,
     stage: 0,
     corridor: 45,
     legT: 0,
@@ -1047,6 +1057,75 @@ function create(opt: RaceOptions = {}): Race {
     } else if (!b.oops && (!down || (leg === 2 && far < 31) || b.twa < 99)) S.hoist(b, false);
   }
 
+  // Defending: on the way up to the top buoy, a computer boat that is ahead of a person stays straight upwind of them and copies their turns.
+  // It decides as soon as their bow swings up to the wind, so starting a turn and then turning back fools it. It also needs a breath between turns,
+  // so two quick ones leave it on the wrong side. Each person has at most one boat doing this to them.
+  const upwind = (b: Boat) =>
+    b.started && !b.finish && !b.owe && !b.part && !b.flat && !b.hold && b.leg < 3 * T.laps && b.leg % 3 === 0;
+  /** Where o is from b: how far downwind, and how far b is to the right of it, looking upwind. */
+  const below = (b: Boat, o: Boat) => {
+    const ux = Math.sin(S.windDir);
+    const uz = -Math.cos(S.windDir);
+    const dx = b.x - o.x;
+    const dz = b.z - o.z;
+    return { down: dx * ux + dz * uz, right: dz * ux - dx * uz };
+  };
+  function defend(b: Boat) {
+    if (S.level !== 'advanced' || S.free) return;
+    const m = COURSE.marks[0];
+    const fit = (o: Boat, near: number, far: number) => {
+      const { down } = below(b, o);
+      return (
+        upwind(b) &&
+        upwind(o) &&
+        o.leg === b.leg &&
+        !o.robot &&
+        o.twa < 75 &&
+        down > near &&
+        down < far &&
+        !S.plane.hot &&
+        !(S.t < b.bail + 6 && b.bail) &&
+        Math.hypot(m.x - b.x, m.z - b.z) > 42 &&
+        // once it can nearly point at the buoy, getting there comes first
+        Math.abs(wrap(Math.atan2(m.x - b.x, b.z - m.z) - S.windDir)) < 40 * D
+      );
+    };
+    const drop = () => Object.assign(b, { foe: null, copyAt: 0, copied: 0 });
+    if (!b.foe) {
+      if (S.t < b.rested) return;
+      const free = people.filter(o => {
+        const { right } = below(b, o);
+        return fit(o, 9, 38) && Math.abs(right) < (o.side === b.tack ? 20 : 7) && !S.boats.some(q => q.foe === o);
+      });
+      if (!free.length) return;
+      b.foe = free.sort((p, q) => below(b, p).down - below(b, q).down)[0];
+    }
+    const o = b.foe;
+    if (!fit(o, 5, 50)) return void drop();
+    const now = o.side; // which way they are zigzagging, as in tack
+    const off = Math.abs(below(b, o).right);
+    const settled = o.twa > 33;
+    // on the wrong side just after copying a turn, or too tired to copy another
+    const late = S.t < b.lastTack + T.breath || b.copied >= T.copies;
+    if ((now !== b.tack && settled && b.copied && late && S.t > b.lastTack + 1.2) || off > 30) {
+      o.eluded = S.t;
+      emit('eluded', { b: o, o: b });
+      b.rested = S.t + T.sulk;
+      return void drop();
+    }
+    const seen = o.twa < 28 && S.t > o.tackEnd ? -now : now;
+    if (!b.copyAt && seen !== b.tack && b.copied < T.copies) {
+      b.copyAt = Math.max(S.t + T.notice / b.skill, b.lastTack + T.breath);
+      b.copyTo = seen;
+    }
+    if (b.copyAt && S.t >= b.copyAt) {
+      b.tack = b.copyTo;
+      b.lastTack = S.t;
+      b.copyAt = 0;
+      b.copied++;
+    }
+  }
+
   function pilot(b: Boat) {
     if (S.t < b.gun - 1.5) {
       b.rudder = 0;
@@ -1082,12 +1161,14 @@ function create(opt: RaceOptions = {}): Race {
       const off = b.x - w.x;
       if (
         S.t - b.lastTack > 7 &&
-        (off * b.tack > b.corridor || (Math.sign(-rb) === b.tack && Math.abs(rb) > lim * 0.93))
+        ((!b.foe && off * b.tack > b.corridor) || (Math.sign(-rb) === b.tack && Math.abs(rb) > lim * 0.93))
       ) {
         b.tack *= -1;
         b.lastTack = S.t;
       }
-      want = S.windDir + b.tack * 45 * D;
+      // a boat that defends sails a little wider or closer to the wind, to slide across until it is straight upwind
+      const slide = b.foe && b.foe.side === b.tack ? clamp(-below(b, b.foe).right * b.tack * 1.2, -3, 13) : 0;
+      want = S.windDir + b.tack * (45 + slide) * D;
     } else b.tack = Math.sign(rb) || 1;
     // Stuck, or taking far too long over one leg: sail away for a few seconds and have another go.
     if (b.leg !== b.wasLeg) {
@@ -2354,6 +2435,7 @@ function create(opt: RaceOptions = {}): Race {
     fly(S.plane, dt);
     S.laneFor = b => inLane(b, 8);
     for (const b of S.boats) {
+      if (b.ai) defend(b);
       if (b.ai || b.robot) pilot(b);
       move(b, dt);
       drift(b, dt);

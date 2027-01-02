@@ -389,6 +389,28 @@ const sections = {
         label(190, 125, 'wondering why', C, 'start'),
     },
     {
+      h: 'Shake off a rival',
+      p: 'On the way up to the top buoy, a boat ahead may sit upwind of you, block your wind and copy your turns. To fool it, point up into the wind as if to turn, then turn back. It will turn without you. Two quick turns in a row work too.',
+      q: 'I tell people I am going left for bread. Then I go right, where the bread is.',
+      a:
+        wind(12, 18) +
+        `<g transform="translate(8 -5)">` +
+        line('M146 150L176 120Q184 108 180 98', C, 4, '2 10') +
+        line('M192 88L222 58', C, 4, '2 10') +
+        tip(227, 53, 45, C) +
+        line('M146 92L170 68Q178 52 162 40L142 24', R, 4, '2 10') +
+        tip(137, 20, -50, R) +
+        boat(144, 152, 45, 9, C, 0.85) +
+        boat(180, 98, 8, 0, Y, 0.85) +
+        boat(144, 94, 45, 9, R, 0.85) +
+        label(198, 104, 'Fake a turn', Y, 'start') +
+        label(222, 74, 'Clean wind', C, 'start') +
+        label(128, 30, 'Fooled', C, 'end') +
+        label(128, 156, 'You', C, 'end') +
+        label(128, 98, 'Rival', C, 'end') +
+        '</g>',
+    },
+    {
       h: 'Get to the buoy on the inside',
       p: 'Everyone passes the buoys on their left. Be nearer the buoy than the boat beside you when the first of you gets close, and it has to leave you room to turn. If you are on the outside or behind, you leave the room. Cutting in late does not count.',
       q: 'Same rule as bread. Get there first, on the inside, and look entitled.',

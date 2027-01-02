@@ -163,6 +163,7 @@ const BOAT = [
   ] as const),
   ...(['tip', 'flat', 'dry', 'clumsy', 'kiteOn', 'kite', 'fill', 'jib', 'strain', 'wet', 'kiteT', 'flew'] as const),
   ...(['broke', 'struck', 'flung', 'twirl', 'part', 'partEnd', 'partH', 'partRest', 'tack', 'lastTack'] as const),
+  ...(['foe', 'copyAt', 'copyTo', 'copied', 'rested', 'eluded'] as const),
   ...(['stage', 'back', 'asked', 'wasLeg', 'legT', 'slow', 'bail', 'round', 'roundT', 'kiteLeg', 'keenKite'] as const),
   ...(['oops', 'got', 'pts', 'did', 'tally', 'award', 'bounced', 'soaked', 'rammed', 'spooked'] as const),
   ...(['mob', 'bread', 'tossed', 'zone', 'room'] as const),
