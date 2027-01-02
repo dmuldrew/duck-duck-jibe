@@ -26,7 +26,7 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 ### Levels
 
 - The start screen picks one of three: Kid friendly, Normal (the default) or Advanced (`src/levels.ts`, `S.level`). Fowl Play follows it too, and everyone in a room shares one.
-- Only Advanced has wind shifts on the dial, roll tacks, stolen wind and room at the buoys. Their lessons have a section of their own in "How to play". Bread is on every level.
+- Only Advanced has a closer end of the start line, flying starts, wind shifts on the dial, roll tacks, stolen wind and room at the buoys. Its countdown is 25 seconds instead of 15. Their lessons have a section of their own in "How to play". Bread is on every level.
 - All levels share the same leaderboards.
 
 ### Bread

@@ -1,6 +1,8 @@
 // Duck, Duck, Jibe prototype: wind, sailing and race rules. No drawing here, so it can run in Node for tests.
 // Units: metres, seconds, radians. x = east, z = south. Heading 0 = north, clockwise positive.
 import { visit } from './nights.ts';
+import { BRISK, PROMPT, closeEnd, keenStart, lineUp, startWind } from './start.ts';
+import type { Spot } from './start.ts';
 import type {
   Approach,
   Bank,
@@ -40,6 +42,7 @@ const wrap = (a: number) => {
   a = (a + Math.PI) % TAU;
   return (a < 0 ? a + TAU : a) - Math.PI;
 };
+const RUNUP = 5; // seconds at full speed that computer boats leave themselves before the line
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const rng = (seed: number) => () => {
   seed |= 0;
@@ -80,6 +83,9 @@ const T: Tuning = {
   clear: 10,
   crash: 4.5,
   countdown: 15,
+  prestart: 25, // the same on the Advanced level, with time to pick an end of the line
+  jump: 0.25, // how much faster a flying start makes you, and for how many seconds
+  jumpFor: 5,
   laps: 2,
   boarders: [3, 2, 2, 1, 1],
   boardScare: 4,
@@ -190,7 +196,7 @@ function create(opt: RaceOptions = {}): Race {
   const friends = opt.friends ?? 0;
   const ph = [R() * 6, R() * 6, R() * 6];
   const S = {
-    t: opt.free ? (friends ? -8 : -4) : -T.countdown, // friends need a moment to load
+    t: opt.free ? (friends ? -8 : -4) : opt.level === 'advanced' ? -T.prestart : -T.countdown, // friends need a moment to load
     free: opt.free || 0,
     night: opt.night ?? 'classic',
     level: opt.level ?? 'normal',
@@ -206,6 +212,14 @@ function create(opt: RaceOptions = {}): Race {
     COURSE,
   } as unknown as Race; // the rest is filled in below
   const L: Line = COURSE.line;
+  const usual = (t: number) => {
+    const w = t + 40;
+    return (
+      T.shift * (0.55 * Math.sin(w / 19 + ph[0]) + 0.3 * Math.sin(w / 47 + ph[1]) + 0.25 * Math.sin(w / 8.3 + ph[2]))
+    );
+  };
+  const swings = keenStart(S) ? startWind(usual) : usual; // where the wind comes from, in degrees
+  S.windDir = swings(S.t) * D;
   const boat = (o: Partial<Boat> & { name: string; color: string }): Boat => ({
     x: 0,
     z: 0,
@@ -220,6 +234,8 @@ function create(opt: RaceOptions = {}): Race {
     sheet: 0.3,
     auto: true,
     started: false,
+    begun: -99,
+    jump: -99,
     below: true,
     leg: 0,
     crossed: false,
@@ -314,6 +330,29 @@ function create(opt: RaceOptions = {}): Race {
       );
   });
   const people = S.boats.filter(b => b.human);
+  const spots = new Map<Boat, Spot & { go: number }>();
+  if (keenStart(S)) {
+    // Everyone wants the closer end. They wait below the line, each far enough back to cross it at full speed on the same zigzag.
+    const N = rng((opt.seed ?? 1) + 4242);
+    const rivals = S.boats.filter(b => b.ai);
+    const end = closeEnd(S);
+    const places = lineUp(
+      rivals.map(b => b.skill),
+      end,
+      L.x1,
+      N,
+    );
+    // People begin off to the other side, looking across at the crowd, with time to sail over and join it
+    people.forEach((b, i) => Object.assign(b, { x: -end * (30 + i * 10), z: 108 + i * 4, h: end * 70 * D, side: end }));
+    const h = S.windDir - 45 * D;
+    rivals.forEach((b, i) => {
+      const spot = places[i];
+      const { x, at, back } = spot;
+      const far = (RUNUP + back) * polar(45, T.wind) * 0.5144 * T.speedUp * b.skill;
+      spots.set(b, { ...spot, go: at - back - RUNUP - T.gain });
+      Object.assign(b, { gun: 0, tack: -1, h, x: x - Math.sin(h) * far, z: L.z + Math.cos(h) * far });
+    });
+  }
   for (const b of people) b.help = S.kids;
 
   if (!S.free) for (const b of people) b.bread = T.bread;
@@ -1047,8 +1086,15 @@ function create(opt: RaceOptions = {}): Race {
     } else if (!b.oops && (!down || (leg === 2 && far < 31) || b.twa < 99)) S.hoist(b, false);
   }
 
+  /** Before the start on the Advanced level: wait, then sail up to the line in time. True while waiting. */
+  function waits(b: Boat, s: Spot & { go: number }) {
+    if (S.t < s.go) return true;
+    const soon = (b.z - L.z) / Math.max(1, Math.cos(b.h) * b.v); // seconds to the line at this speed
+    return b.z > L.z && b.v > 2 && S.t + soon < s.at - 0.3; // let the sail flap for a moment
+  }
   function pilot(b: Boat) {
-    if (S.t < b.gun - 1.5) {
+    const spot = b.started ? undefined : spots.get(b);
+    if (spot ? waits(b, spot) : S.t < b.gun - 1.5) {
       b.rudder = 0;
       b.hold = true;
       return;
@@ -1130,6 +1176,7 @@ function create(opt: RaceOptions = {}): Race {
     } // lights on: leave the lane
     for (const o of S.boats)
       if (o !== b) {
+        if (spot && o.ai && S.approach(b, o).gap > 4.5) continue; // side by side up to the line, on purpose
         const w = S.duty(b, o);
         if (w.give === b) avoid(o.x, o.z, 16, 1.6, w.rule === 18);
         else avoid(o.x, o.z, 7, 1.1);
@@ -1269,6 +1316,7 @@ function create(opt: RaceOptions = {}): Race {
           b.power *
           b.skill *
           (b.panic > S.t ? 1.4 : 1) *
+          (b.jump > S.t ? 1 + T.jump : 1) *
           kiteFly(b, dt, jibed) *
           (b.broke > 0 ? 0.5 : 1); // half speed on a torn sail
     if (b.finish) goal *= 0.5;
@@ -1352,6 +1400,9 @@ function create(opt: RaceOptions = {}): Race {
       }
       if (up && inside && b.below) {
         b.started = true;
+        b.begun = S.t;
+        const full = polar(45, b.wind) * 0.5144 * T.speedUp * b.skill;
+        if (keenStart(S) && S.t <= PROMPT && b.v >= full * BRISK && !b.owe) b.jump = S.t + T.jumpFor;
         emit('started', { b });
       }
       return;
@@ -2329,11 +2380,7 @@ function create(opt: RaceOptions = {}): Race {
   S.step = dt => {
     const before = S.t;
     S.t += dt;
-    const w = S.t + 40;
-    S.windDir =
-      T.shift *
-      D *
-      (0.55 * Math.sin(w / 19 + ph[0]) + 0.3 * Math.sin(w / 47 + ph[1]) + 0.25 * Math.sin(w / 8.3 + ph[2]));
+    S.windDir = swings(S.t) * D;
     blow(dt);
     for (const g of S.gusts)
       if (g !== puff) {

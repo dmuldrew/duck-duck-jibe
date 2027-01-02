@@ -25,7 +25,7 @@ export function quiet(opt: RaceOptions = {}) {
   for (const p of S.boarders) p.cool = 1e9;
   const [me, rival] = S.boats;
   put(rival, 0, 200, 0);
-  run(S, S.free ? 1 - S.t : 20);
+  run(S, (S.free ? 1 : 5) - S.t);
   Object.assign(me, { started: true });
   Object.assign(rival, { started: true, owe: 0, cool: 0 });
   S.events.length = 0;

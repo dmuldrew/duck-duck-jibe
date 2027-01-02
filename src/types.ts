@@ -101,6 +101,10 @@ export interface Boat extends Point {
 
   // The race
   started: boolean;
+  /** When it crossed the start line. */
+  begun: number;
+  /** Until when a flying start makes it faster. */
+  jump: number;
   below: boolean;
   /** Buoys rounded so far. */
   leg: number;
@@ -610,7 +614,7 @@ export interface Race {
   /** Seconds since the start signal. Negative during the countdown. */
   t: number;
   free: number;
-  /** Advanced turns on stolen wind, room at the buoys, wind shifts and roll tacks. */
+  /** Advanced turns on stolen wind, room at the buoys, wind shifts, roll tacks and the race for the closer end of the start line. */
   level: Level;
   /** The kid friendly level: fish and chips instead of beer, and a toy sailboat that delivers them. */
   kids: boolean;
@@ -693,6 +697,11 @@ export interface Tuning {
   clear: number;
   crash: number;
   countdown: number;
+  /** The countdown on the Advanced level. */
+  prestart: number;
+  /** A flying start: the extra share of speed, and how long it lasts. */
+  jump: number;
+  jumpFor: number;
   laps: number;
   boarders: number[];
   boardScare: number;
