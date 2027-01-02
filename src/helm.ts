@@ -98,6 +98,11 @@ function news(S: Race, b: Boat): string {
 /** Whoever is taking enough of this boat's wind to matter. */
 export const thief = (b: Boat) => (b.shade > 0.12 && !b.finish ? b.thief : null);
 export const ROBBED = (n: string) => `${n} is stealing your wind. Turn out of the calm water.`;
+/** The same, by a computer boat that defends. */
+export const GUARDED = (n: string) => `${n} copies your turns to block your wind. Start a turn, then turn back.`;
+export const SHOOK = 'You shook them off! Enjoy the clean wind.';
+/** What to say to a boat whose wind o is taking. */
+export const robbedBy = (b: Boat, o: Boat) => (o.foe === b ? GUARDED : ROBBED)(o.name);
 export const ROBBING = (n: string) => `You're stealing ${n}'s wind. Stay upwind to slow them down.`;
 /** The boat that this one is slowing down most, if any. */
 export const victim = (S: Race, b: Boat) =>
@@ -159,6 +164,7 @@ export function advice(
   if (near) return say('', 'Hold to ease sail');
   if (b.mob > 0.3) return say(MOBBED);
   if (S.canRoll(b)) return S.rollNow(b) ? say('', 'Steer hard now!') : say(GENTLY);
+  if (S.t < b.eluded + 3) return say(SHOOK);
   if (S.t < b.rollT + 2.5) return say(rolled(b));
   if (b.twa < 33)
     return say(helped(b) ? 'Turning you out of the wind.' : 'Pointing into the wind. Turn until the sail fills.');
@@ -174,7 +180,7 @@ export function advice(
   const at = S.target(b);
   // near a buoy, turning out of the calm water could mean missing it, or hitting a boat that is leaving room
   const busy = !S.free && !!at.out && Math.hypot(at.x - b.x, at.z - b.z) < 30;
-  const air = busy ? '' : o ? ROBBED(o.name) : v ? ROBBING(v.name) : '';
+  const air = busy ? '' : o ? robbedBy(b, o) : v ? ROBBING(v.name) : '';
   if (t || S.free) return say(t || air);
   const thrown = S.slices.find(s => s.left && !s.on && s.by && S.t < s.at + 4 && Math.hypot(s.x - b.x, s.z - b.z) < 70);
   if (thrown)

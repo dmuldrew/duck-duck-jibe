@@ -26,7 +26,8 @@ If a change alters one of the rules below, ask Daniel (@dmuldrew) first. They we
 ### Levels
 
 - The start screen picks one of three: Kid friendly, Normal (the default) or Advanced (`src/levels.ts`, `S.level`). Fowl Play follows it too, and everyone in a room shares one.
-- Only Advanced has wind shifts on the dial, roll tacks, stolen wind and room at the buoys. Their lessons have a section of their own in "How to play". Bread is on every level.
+- Only Advanced has wind shifts on the dial, roll tacks, stolen wind, rivals that defend and room at the buoys. Their lessons have a section of their own in "How to play". Bread is on every level.
+- A rival defends only against a person just behind it, on the way up to the top buoy, one rival to each person. It copies up to three turns. A fake turn or two quick ones always fool it, and then it leaves everyone alone for 15 seconds (`defend` in `src/sim.ts`).
 - All levels share the same leaderboards.
 
 ### Bread

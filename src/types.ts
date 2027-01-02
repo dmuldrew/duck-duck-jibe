@@ -194,6 +194,16 @@ export interface Boat extends Point {
   // How computer boats think
   tack: number;
   lastTack: number;
+  /** Advanced: the person behind that this computer boat is keeping in its calm water, or null. */
+  foe: Boat | null;
+  /** When it will copy their turn, or 0, and the side it will turn onto. Once it has made up its mind it can't change it. */
+  copyAt: number;
+  copyTo: number;
+  /** Turns copied so far, and when it may defend again after being fooled. */
+  copied: number;
+  rested: number;
+  /** When this person last got away from one. */
+  eluded: number;
   stage: number;
   corridor: number;
   back?: boolean;
@@ -518,6 +528,8 @@ export type RaceEvent =
   | { type: 'crumbs'; b: Boat; s: Slice }
   /** rollAt on the boat says how well it went. */
   | { type: 'roll'; b: Boat }
+  /** A person got away from a computer boat that was defending. */
+  | { type: 'eluded'; b: Boat; o: Boat }
   | { type: 'splash'; b: Boat; p: Boarder; more: boolean }
   | { type: 'jimothy'; b: Boat; p: Boarder }
   /** The goose took a board. No boat had anything to do with it. */
@@ -610,7 +622,7 @@ export interface Race {
   /** Seconds since the start signal. Negative during the countdown. */
   t: number;
   free: number;
-  /** Advanced turns on stolen wind, room at the buoys, wind shifts and roll tacks. */
+  /** Advanced turns on stolen wind, room at the buoys, wind shifts, roll tacks and rivals that defend. */
   level: Level;
   /** The kid friendly level: fish and chips instead of beer, and a toy sailboat that delivers them. */
   kids: boolean;
@@ -723,6 +735,11 @@ export interface Tuning {
   /** Stolen wind: the most that a boat can take, and how far downwind it reaches, in metres. */
   steal: number;
   reach: number;
+  /** Computer boats that defend: seconds to notice a turn, the fewest seconds between two turns, how many they copy, and seconds of rest after being fooled. */
+  notice: number;
+  breath: number;
+  copies: number;
+  sulk: number;
 }
 
 // ---- Baked scenery ----

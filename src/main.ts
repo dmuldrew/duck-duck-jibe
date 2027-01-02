@@ -41,7 +41,7 @@ import { NIGHTS, onNow } from './nights.ts';
 import { drawQR } from './qr.ts';
 import { createMenuPad, createPads, jolt, silent } from './pad.ts';
 import type { Pad } from './pad.ts';
-import { ROBBED, ROBBING, thief, victim } from './helm.ts';
+import { ROBBING, SHOOK, robbedBy, thief, victim } from './helm.ts';
 import { createPenance } from './penance.ts';
 import { createQuack } from './quack.ts';
 import { createScene } from './scene.ts';
@@ -1049,6 +1049,10 @@ function deal(e: RaceEvent) {
     slosh(b);
     return say(rolled(b), 3);
   }
+  if (e.type === 'eluded') {
+    tone(420, 760, 0.25, 'sine', 0.3);
+    return say(SHOOK, 3);
+  }
   if (e.type === 'hoist') {
     tone(200, 620, 0.7, 'sine', 0.3);
     return;
@@ -1290,7 +1294,7 @@ const air = () => {
   if (S.t < 0 || me.finish) return '';
   const o = thief(me);
   const v = victim(S, me);
-  return o ? ROBBED(o.name) : v ? ROBBING(v.name) : '';
+  return o ? robbedBy(me, o) : v ? ROBBING(v.name) : '';
 };
 /** The short way out of the landing lane, as seen from the boat. A TV has no map to go by. */
 const laneWay = () => {
