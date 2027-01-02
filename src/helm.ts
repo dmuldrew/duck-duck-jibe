@@ -6,6 +6,7 @@ import { TACK, shift, shouldTack } from './dial.ts';
 import type { Grip, Press } from './pad.ts';
 import { createPenance } from './penance.ts';
 import { COURSE, bestBoom, clamp, helped, rollWorth } from './sim.ts';
+import { begun, closeEnd, startTip } from './start.ts';
 import type { Boat, Race } from './types.ts';
 import { DO, throwAt } from './wire.ts';
 import type { Act, Move } from './wire.ts';
@@ -126,7 +127,7 @@ export function advice(
   aim: Aim | null = null,
 ): { t: string; act: string; bad: boolean } {
   const say = (t: string, act = '', bad = false) => ({ t, act, bad });
-  if (S.t < (S.free ? -4 : -9))
+  if (S.t < (S.free ? -4 : S.level === 'advanced' ? -19 : -9))
     return say(
       sideways
         ? 'The stick steers. Hold SL or SR to ease the sail in a gust.'
@@ -160,6 +161,7 @@ export function advice(
   if (b.mob > 0.3) return say(MOBBED);
   if (S.canRoll(b)) return S.rollNow(b) ? say('', 'Steer hard now!') : say(GENTLY);
   if (S.t < b.rollT + 2.5) return say(rolled(b));
+  if (closeEnd(S) && b.started && S.t < b.begun + 4) return say(begun(S, b));
   if (b.twa < 33)
     return say(helped(b) ? 'Turning you out of the wind.' : 'Pointing into the wind. Turn until the sail fills.');
   if (!b.auto && b.power < 0.72)
@@ -168,6 +170,8 @@ export function advice(
     return S.gull.s?.by === b && S.gull.mode === 'swoop'
       ? say('The seagull has spotted your lunch!', '', true)
       : say('Your lunch is on its way to the committee. Keep racing.');
+  const ready = startTip(S, b);
+  if (ready) return say(ready);
   const t = news(S, b);
   const o = S.t > 0 ? thief(b) : null;
   const v = S.t > 0 ? victim(S, b) : null;

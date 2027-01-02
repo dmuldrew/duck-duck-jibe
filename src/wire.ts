@@ -136,6 +136,8 @@ const BOAT = [
     'tackEnd',
     'hold',
     'started',
+    'begun',
+    'jump',
     'below',
     'leg',
     'crossed',

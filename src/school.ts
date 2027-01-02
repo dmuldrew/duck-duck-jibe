@@ -348,6 +348,26 @@ const sections = {
   ],
   advanced: [
     {
+      h: 'Win the start',
+      p: 'The wind makes one end of the start line closer to the first buoy. It glows green, and everyone wants it. Be at full speed as you cross, just as the clock hits zero, and you get a short boost. Too early and you have to go back.',
+      q: 'Arriving exactly on time is hard. I have been late for winter twice.',
+      a:
+        line('M266 12L256 40', B, 5) +
+        tip(254, 44, 200, B) +
+        label(270, 36, 'Wind', B, 'start') +
+        buoy(150, 22) +
+        line('M52 96H168', C, 4, '8 7') +
+        line('M168 96H226', G, 7) +
+        line('M52 96V72', C, 3) +
+        `<path d="M52 72h16v10H52z" fill="${R}"/><path d="M234 84h26l-5 22h-16z" fill="${C}" stroke="${K}" stroke-width="2"/>` +
+        boat(222, 132, -35, -12, Y) +
+        boat(192, 134, -35, -12, R) +
+        boat(104, 134, -35, -12, C) +
+        label(246, 148, 'Closer', G, 'start') +
+        label(88, 140, 'Farther', C, 'end') +
+        label(36, 60, '0:00', Y),
+    },
+    {
       h: 'Turn when the wind turns on you',
       p: 'The wind swings from side to side, so one side of your zigzag gets you up the course faster. When your dial says "Helps", you are on that side, so keep going. When it says "Hurts", the other side is better, so turn soon. Turning slows you down, so don\'t turn for every swing.',
       q: 'Bad wind is just good wind seen from the wrong side. Bread has no wrong side.',

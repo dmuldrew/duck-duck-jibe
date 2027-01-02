@@ -70,8 +70,9 @@ Every night has its own costumes, sails, scenery, music and surprise. Yes, the d
 
 **Advanced**
 
-"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to play".
+"Advanced" on the start screen adds five things real racers do. Each one has a lesson in "How to play".
 
+- **A better start.** The wind makes one end of the start line closer to the first buoy. It glows green, and everyone wants it. Cross at full speed just as the clock hits zero for a short boost.
 - **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
 - **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
 - **Stealing wind.** The water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.

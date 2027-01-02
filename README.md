@@ -75,8 +75,9 @@ A race takes about five minutes, and Fowl Play takes three to ten. On the main s
 
 ### Advanced
 
-"Advanced" on the start screen adds four things real racers do. Each one has a lesson in "How to play".
+"Advanced" on the start screen adds five things real racers do. Each one has a lesson in "How to play".
 
+- **A better start.** The wind makes one end of the start line closer to the first buoy. It glows green, and everyone wants it. Cross at full speed just as the clock hits zero for a short boost.
 - **Wind shifts.** The wind swings from side to side. If the dial says "Helps", keep going. If it says "Hurts", it's a good time for your next turn.
 - **Roll tacks.** Turning through the wind? Start gently, then steer hard when your tiller turns green. Your crew rocks the boat and you come out faster. With keys, let go for a moment, then press again.
 - **Stealing wind.** The water just downwind of every boat goes calm. Put yours over a rival to slow it down, and stay out of theirs.
@@ -243,6 +244,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/awards.ts`    | The silly awards at the end of a Kid friendly race                                                                 |
 | `src/friends.ts`   | Joins a race with a friend. `sync.ts` keeps it smooth, `wire.ts` lists what is sent, and `qr.ts` draws the QR code |
 | `src/guide.ts`     | Pictures of the controls that show as a game begins                                                                |
+| `src/start.ts`     | The start on the Advanced level: the closer end of the line, where rivals line up, and the boost                   |
 | `src/helm.ts`      | Sails a boat for each controller plugged into the TV                                                               |
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`. `speaker.ts` is its sound                      |
 | `src/school.ts`    | The How to play pages                                                                                              |

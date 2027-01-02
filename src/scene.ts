@@ -7,6 +7,7 @@ import * as looks from './looks.ts';
 import { NIGHTS } from './nights.ts';
 import { createSeattle } from './seattle.ts';
 import { Solid } from './solid.ts';
+import { closeEnd } from './start.ts';
 import { COURSE, D, LANE, T, bestBoom, clamp, edge, shore, wrap } from './sim.ts';
 import type { Model } from './solid.ts';
 import type { Boarder, Boat, Colour, Duck, Night, NightId, Point, Race, Skiff, Vec, Vec3 } from './types.ts';
@@ -817,15 +818,18 @@ export function createScene(canvas: HTMLCanvasElement) {
   };
   const lineMat = glow(
     'duck-line',
-    `precision highp float; varying vec3 vP; uniform float uTime; void main() { float d = step(.45, fract(vP.x * .28)); gl_FragColor = vec4(1.0, .95, .75, d * .85); }`,
+    `precision highp float; varying vec3 vP; uniform float uTime; uniform float uEnd; void main() {
+      float thin = step(abs(vP.z - ${L.z.toFixed(1)}), .3), d = step(.45, fract(vP.x * .28)) * thin;
+      float near = step(${(L.x1 / 2).toFixed(1)}, vP.x * uEnd); // the end that is closer to the first buoy, on the Advanced level
+      gl_FragColor = vec4(mix(vec3(1.0, .95, .75), vec3(.55, .95, .42), near), mix(d * .85, .7 + .25 * sin(uTime * 4.0), near)); }`,
   );
   {
     const s = Solid();
     s.quad(
-      [L.x0, 0.06, L.z + 0.3],
-      [L.x1, 0.06, L.z + 0.3],
-      [L.x1, 0.06, L.z - 0.3],
-      [L.x0, 0.06, L.z - 0.3],
+      [L.x0, 0.06, L.z + 0.9],
+      [L.x1, 0.06, L.z + 0.9],
+      [L.x1, 0.06, L.z - 0.9],
+      [L.x0, 0.06, L.z - 0.9],
       [255, 255, 255],
     );
     add(new pc.MeshInstance(s.mesh(dev), lineMat));
@@ -1559,6 +1563,8 @@ export function createScene(canvas: HTMLCanvasElement) {
     waterMat.setParameter('uSun', sunArr);
     waterMat.setParameter('uHaze', haze);
     waterMat.setParameter('uTime', time % 600);
+    lineMat.setParameter('uTime', calm ? 0 : time);
+    lineMat.setParameter('uEnd', S.t < 6 ? closeEnd(S) : 0);
     waterMat.setParameter('uWind', [Math.sin(S.windDir), -Math.cos(S.windDir)]);
     waterMat.setParameter('uGust[0]', gust);
   };

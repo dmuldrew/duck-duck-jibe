@@ -30,6 +30,7 @@ import {
 } from './friends.ts';
 import type { Link } from './friends.ts';
 import { drawGuide, guideEnd } from './guide.ts';
+import { begun, closeEnd, startTip } from './start.ts';
 import { DODGE, GENTLY, HOLD, MOBBED, aimWords, rolled } from './helm.ts';
 import { three } from './leaders.ts';
 import { LEVELS } from './levels.ts';
@@ -261,6 +262,7 @@ const {
   quack,
   honk,
   horn,
+  flying,
   firework,
   surprise,
 } = createEffects(
@@ -1212,7 +1214,10 @@ function deal(e: RaceEvent) {
     );
   }
   if (e.type === 'early') say('Too early! Drop back below the line, then cross it again.', 6, true);
-  if (e.type === 'started') say('You are racing. Zigzag up to the top buoy.', 5);
+  if (e.type === 'started') {
+    if (me.jump > S.t) flying();
+    say(begun(S, me), 5);
+  }
   if (e.type === 'mark') {
     tone(520, 520, 0.12, 'triangle', 0.5);
     tone(780, 780, 0.22, 'triangle', 0.5, 0.12);
@@ -1300,6 +1305,8 @@ const laneWay = () => {
 function coach() {
   // one line of help at a time, most urgent first
   if (S.free) return tease();
+  const ready = startTip(S, me);
+  if (ready) return ready;
   if (S.t < -4) return 'Get moving below the line, then cross it when the clock runs out. Ignore their flag.';
   if (me.finish) return 'Finished!';
   if (me.owe) return '';
@@ -2492,6 +2499,15 @@ function map() {
   g.moveTo(X(COURSE.line.x0), Y(COURSE.line.z));
   g.lineTo(X(COURSE.line.x1), Y(COURSE.line.z));
   g.stroke();
+  if (closeEnd(S) && !me.started) {
+    // the end that is closer to the first buoy
+    g.strokeStyle = '#8be36b';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(X(closeEnd(S) * COURSE.line.x1), Y(COURSE.line.z));
+    g.lineTo(X((closeEnd(S) * COURSE.line.x1) / 2), Y(COURSE.line.z));
+    g.stroke();
+  }
   const go = S.target(me);
   for (const m of COURSE.marks) {
     g.fillStyle = '#ff7a2f';
