@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
-import type { Browser } from 'playwright';
+import type { Browser, BrowserContextOptions } from 'playwright';
 import { build, preview } from 'vite';
 import type { ToPlayer } from '../../src/wire.ts';
 import { BEAT, createRoom } from '../../worker/room.ts';
@@ -26,7 +26,12 @@ interface Trouble {
 const heard: string[] = [];
 /** Runs the Cloudflare site and one room, and hands over a way to open pages on it. */
 async function lake(
-  play: (site: string, visit: (address: string) => Promise<Page>, room: Room, line: Trouble) => Promise<void>,
+  play: (
+    site: string,
+    visit: (address: string, more?: BrowserContextOptions) => Promise<Page>,
+    room: Room,
+    line: Trouble,
+  ) => Promise<void>,
 ) {
   const outDir = await mkdtemp(join(tmpdir(), 'duck-'));
   await build({ mode: 'cloudflare', logLevel: 'error', build: { outDir, emptyOutDir: true } });
@@ -54,8 +59,8 @@ async function lake(
     },
   };
   const errors: string[] = [];
-  const visit = async (address: string) => {
-    const context = await browser.newContext({ viewport: { width: 700, height: 480 } });
+  const visit = async (address: string, more: BrowserContextOptions = {}) => {
+    const context = await browser.newContext({ viewport: { width: 700, height: 480 }, ...more });
     context.setDefaultTimeout(60_000);
     context.on('weberror', e => errors.push(String(e.error())));
     await context.route('**/api/runs', route => route.fulfill({ json: [] }));
@@ -404,6 +409,65 @@ test('one person plays on a TV, with a phone as the controller', () =>
     await bo.locator('#hud').waitFor();
     assert.equal(await bo.locator('#remote').isVisible(), false);
     await bo.locator('#guide').waitFor(); // with pictures of the controls there, which are not the four pads
+  }));
+
+test('a phone that is a controller steers by leaning, and holding a thumb still sets straight', () =>
+  lake(async (site, visit, room, line) => {
+    const tv = await visit(`${site}watch`);
+    await tv.click('#wnew');
+    const code = await tv.locator('#wbig', { hasText: /./ }).textContent();
+    const bo = await visit(site, { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+    await bo.context().addInitScript(() => {
+      const w = window as unknown as { gamma: number };
+      w.gamma = 0;
+      Object.assign(DeviceOrientationEvent, { requestPermission: async () => 'granted' });
+      setInterval(
+        () => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 0, gamma: w.gamma })),
+        16,
+      );
+    });
+    await bo.evaluate(() => localStorage.setItem('duck-tilt', '1')); // chosen on an earlier visit
+    await bo.goto(`${site}?race=${code}`);
+    await bo.fill('#fname', 'Bo');
+    await bo.click('#fgo');
+    await bo.locator('#fgo:enabled', { hasText: 'Start race' }).click();
+    await bo.locator('#rsteer', { hasText: 'Hold to set straight' }).waitFor();
+    await tv.locator('.pane .note', { hasText: 'Lean your phone' }).waitFor();
+    /** Long enough to set straight and turn the rudder, however slowly the phone draws. */
+    const settle = () =>
+      bo.evaluate(async () => {
+        const from = performance.now();
+        for (let n = 0; n < 8 || performance.now() - from < 1000; n++) await new Promise(requestAnimationFrame);
+      });
+    await settle();
+    await bo.evaluate(() => {
+      (window as unknown as { gamma: number }).gamma = 25;
+    });
+    await tv.waitForFunction(() => window.duck.S.boats[0].rudder > 0.9);
+    const at = (await bo.locator('#rsteer').boundingBox())!;
+    await bo.mouse.move(at.x + 60, at.y + 60);
+    // A short touch changes nothing
+    await bo.tap('#rsteer');
+    await settle();
+    assert.ok(await bo.evaluate(() => window.duck.S.boats[0].rudder > 0.9));
+    await bo.mouse.down();
+    await bo.waitForFunction(() => Math.abs(window.duck.S.boats[0].rudder) < 0.02);
+    await bo.mouse.up();
+    await settle();
+    assert.ok(await bo.evaluate(() => Math.abs(window.duck.S.boats[0].rudder) < 0.02));
+
+    // Tilt is still on when they play again, and straight is how the phone is held by then
+    line.skip(1000);
+    await bo.locator('#again:enabled', { hasText: 'Play again' }).waitFor();
+    await bo.waitForTimeout(800);
+    await bo.tap('#again');
+    await bo.locator('#rsteer', { hasText: 'Hold to set straight' }).waitFor();
+    await settle();
+    assert.ok(await bo.evaluate(() => Math.abs(window.duck.S.boats[0].rudder) < 0.02));
+    await bo.evaluate(() => {
+      (window as unknown as { gamma: number }).gamma = 0;
+    });
+    await tv.waitForFunction(() => window.duck.S.boats[0].rudder < -0.9);
   }));
 
 test('everyone plays again on a TV without a new code, even after a phone was locked', () =>

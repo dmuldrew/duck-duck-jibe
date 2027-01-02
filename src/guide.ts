@@ -1,6 +1,6 @@
 // The little pictures of the controls that show beside the lake as a game begins. Each player gets the ones for what is in their hands.
-/** What somebody steers with: fingers on the lake itself, a keyboard, a controller, half a pair of Joy-Cons, or a phone with the lake on a TV. */
-export type Hands = 'touch' | 'keys' | 'pad' | 'half' | 'phone';
+/** What somebody steers with: fingers on the lake itself, tilt with a finger for the rest, a keyboard, a controller, half a pair of Joy-Cons, or a phone with the lake on a TV. */
+export type Hands = 'touch' | 'tilt' | 'keys' | 'pad' | 'half' | 'phone';
 
 /** The pictures go away at this time on the race clock: as the last five seconds are counted, or just after Fowl Play begins. */
 export const guideEnd = (free: number) => (free ? 5 : -5);
@@ -80,6 +80,15 @@ const phone = (p: Part) =>
       (p === 'steer' ? arrows(30, 35, 20) : p === 'trim' ? upDown(58, 35, 9) : ''),
   );
 
+// ---- Tilt ----
+const leaning = pic(
+  `<g transform="rotate(14 36 22)"><rect x="25" y="7" width="22" height="31" rx="4" fill="${CREAM}"/><rect x="28" y="11" width="16" height="23" rx="1.5" fill="${DULL}"/></g>${arrows(36, 22, 27)}`,
+);
+/** From the side, with the top of the phone to the right. */
+const tipped = pic(
+  `<path d="M14 35L50 22" stroke="${CREAM}" stroke-width="7" stroke-linecap="round"/><path d="M17 31.500L48 20.300" stroke="${DULL}" stroke-width="2.500"/>${upDown(61, 21, 16)}`,
+);
+
 // ---- Touch ----
 const slide = pic(
   `<rect x="6" y="6" width="60" height="18" rx="6" fill="${DULL}"/><rect x="26" y="8" width="20" height="14" rx="4" fill="${CREAM}"/>${arrows(36, 15, 27)}${hand(36, 16)}`,
@@ -91,10 +100,16 @@ const look = pic(
 
 /** spare = can be left out where there is little room. */
 type Tile = [picture: string, words: string, spare?: boolean];
-/** arrows = the arrow keys steer too, instead of turning the view. */
-export function guide(hands: Hands, free: boolean, arrows = true): Tile[] {
+/** arrows = the arrow keys steer too, instead of turning the view. upIn = tipping a phone up pulls the sail in. */
+export function guide(hands: Hands, free: boolean, arrows = true, upIn = false): Tile[] {
   // Nobody says sorry or has any bread in Fowl Play
   const race = (t: Tile): Tile[] => (free ? [] : [t]);
+  if (hands === 'tilt')
+    return [
+      [leaning, 'Lean to steer'],
+      [tipped, `Tip up: sail ${upIn ? 'in' : 'out'}. Down: ${upIn ? 'out' : 'in'}.`],
+      [press, 'Tap or hold buttons as they appear', true],
+    ];
   if (hands === 'touch')
     return [
       [slide, 'Drag to steer'],
@@ -123,12 +138,12 @@ export function guide(hands: Hands, free: boolean, arrows = true): Tile[] {
 }
 
 /** Puts the pictures in a box, or hides it when there are none to show. */
-export function drawGuide(box: HTMLElement, hands: Hands | null, free: boolean, arrows = true) {
-  const now = hands ? `${hands} ${free} ${arrows}` : '';
+export function drawGuide(box: HTMLElement, hands: Hands | null, free: boolean, arrows = true, upIn = false) {
+  const now = hands ? `${hands} ${free} ${arrows} ${upIn}` : '';
   if (box.hidden === !!hands) box.hidden = !hands;
   if (!hands || box.dataset.now === now) return;
   box.dataset.now = now;
-  box.innerHTML = guide(hands, free, arrows)
+  box.innerHTML = guide(hands, free, arrows, upIn)
     .map(([picture, words, spare]) => `<div${spare ? ' class="spare"' : ''}>${picture}<span>${words}</span></div>`)
     .join('');
 }

@@ -228,6 +228,8 @@ test('in the kid friendly version, lunch sets off by itself and nothing mentions
       const { S } = window.duck;
       S.t = 20;
       S.gull.t = 1e9;
+      // nothing to startle or bump into, which would earn another penalty
+      for (const o of [...S.ducks, ...S.boarders, ...S.boats.slice(1)]) o.x += 5000;
       Object.assign(S.boats[0], { started: true, x: -60, z: 0, owe: 360, spun: 0, sorry: true, beer: 1 });
     });
     await page.locator('#owe', { hasText: 'Spin on hold' }).waitFor();

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { guide } from '../src/guide.ts';
 import type { Hands } from '../src/guide.ts';
 
-const ALL: Hands[] = ['touch', 'keys', 'pad', 'half', 'phone'];
+const ALL: Hands[] = ['touch', 'tilt', 'keys', 'pad', 'half', 'phone'];
 const words = (hands: Hands, free: boolean) => guide(hands, free).map(([, t]) => t);
 
 test('everybody is shown how to steer, whatever they hold', () => {

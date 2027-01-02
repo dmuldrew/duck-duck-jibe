@@ -108,6 +108,24 @@ The arrow keys can turn the view instead of sailing the boat. Switch them with t
 
 The pause screen shows how your race is going: your place, speed, penalties and more. "Details" shows how smoothly the game is running and which version you have, with a button to copy it all.
 
+### Lean to steer, tip to trim
+
+On the [main site](https://duck-duck-jibe.dmuldrew.workers.dev), phones and tablets can also sail by tilting: lean like a steering wheel, and tip the phone up or down to move the sail. Turn on "Tilt steering" on the start screen or pause menu. However you hold it when you start is straight ahead. Dragging the tiller or the sail slider still works, and takes over from the tilt.
+
+The sail moves for as long as you keep the phone tipped, and stays where it is when you come back. A clear tip turns auto trim off. Tap "Auto trim off" to hand the sail back.
+
+| What it does                        | How                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| Steer                               | Lean left or right                                                       |
+| Let the sail out                    | Tip the phone up, so the top of the screen rises                         |
+| Pull the sail in                    | Tip the phone down, so the top of the screen drops                       |
+| Swap up and down                    | "Tip up" on the start screen or pause menu                               |
+| Roll tack, on Advanced              | Lean a little to start the turn, then a lot when your tiller turns green |
+| Reset what counts as straight ahead | Tap "Set straight"                                                       |
+| Turn more or less for the same lean | "Tilt sensitivity" on the start screen or pause menu                     |
+
+When the phone is a controller for a TV, hold a thumb still on the steering pad to set straight.
+
 ## Play with a game controller
 
 Sail on your own with a Switch, Xbox or PlayStation controller, in a race or in Fowl Play. This is new, so expect a few rough edges.
@@ -245,6 +263,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 | `src/guide.ts`     | Pictures of the controls that show as a game begins                                                                |
 | `src/helm.ts`      | Sails a boat for each controller plugged into the TV                                                               |
 | `src/watch.ts`     | The split screen for a TV or laptop, on its own page, `watch.html`. `speaker.ts` is its sound                      |
+| `src/tilt.ts`      | Tilt steering. `sensor.ts` reads the device, and `tune.ts` has sliders for testing                                 |
 | `src/school.ts`    | The How to play pages                                                                                              |
 | `src/lakeunion.ts` | Baked data for the hills, buildings and trees. `ducks.ts` holds the quacks                                         |
 | `worker/`          | The Cloudflare site. `room.ts` runs races with friends, `scores.ts` the leaderboards and `door.ts` the daily limit |
@@ -257,7 +276,7 @@ The build uses relative links, so `dist/` works in any folder on any web host.
 
 - Distances are in metres, times in seconds and angles in radians. `x` points east and `z` south. A heading of 0 is north and turns clockwise.
 - In the browser's console, `duck.S` is the race being sailed, and `duckNight('pirate')` changes the night.
-- Tilt steering is switched off until it has had more testing. Set `TILT` to `true` in `src/main.ts` to try it.
+- `FEEL` in `src/tilt.ts` sets how tilt steering feels. Previews have sliders for it on the pause menu once tilt is on. Add `#tune` to the address to get them on the main site.
 
 Every change to `main` is checked, built and uploaded to [itch.io](https://dmuldrew.itch.io/duck-duck-jibe) by `.github/workflows/itch.yml`. The text and pictures for that page are in [`itch/`](itch).
 

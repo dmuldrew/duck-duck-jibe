@@ -96,6 +96,8 @@ The phone still sails its own copy of the race, but doesn't draw it. It works ou
 
 As a game begins, each view on the TV shows small pictures of its player's controls: a phone, a controller or half a pair of Joy-Cons (`src/guide.ts`). They go away five seconds before a race starts. Somebody who chose to see the lake on their own device gets them there instead.
 
+With tilt steering on, leaning the phone steers, tipping it up or down moves the sail, and holding a thumb still on the steering pad sets straight. Sliding a thumb still wins.
+
 ## Controllers plugged into the TV
 
 A game controller connected to the TV's computer takes a seat of its own, over its own connection (`sit` in `src/watch.ts`). To the room it looks like any other player. The watch page has no copy of the race that runs ahead for it, so `src/helm.ts` only turns the sticks and buttons into moves, aims bread, works off penalties and picks the words. The boat turns when the room's answer comes back, as it does on the TV with a phone.
